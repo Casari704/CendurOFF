@@ -229,3 +229,24 @@ body.pl-cross-mode #map{cursor:crosshair;}
 
 /* v4.97: na telefonu bez přiblížení o 3 kroky (+3 / −3), stačí + a − */
 @media (max-width:760px){ #pl-mapctl .pl-z3{display:none;} }
+
+/* ---------- v5.08: hledání míst ---------- */
+#pl-search{position:absolute;z-index:950;top:8px;left:8px;right:76px;max-width:520px;background:var(--surface);
+  border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,0.3);padding:6px;}
+#pl-search[hidden]{display:none;}
+#pl-search-form{display:flex;gap:6px;margin:0;}
+#pl-search-q{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);}
+#pl-search-form button{height:40px;margin:0;border:0;border-radius:8px;padding:0 12px;font-weight:700;background:var(--moss);color:#fff;font-size:0.9rem;}
+#pl-search-form #pl-search-x{background:transparent;color:var(--ink-soft);font-size:1.5rem;padding:0 8px;}
+#pl-search-res{max-height:min(50vh,340px);overflow-y:auto;margin-top:4px;}
+#pl-search-res:empty{display:none;}
+.pl-sr{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:7px 6px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;color:var(--ink);font-family:'Roboto',sans-serif;}
+.pl-sr:first-child{border-top:0;}
+.pl-sr-t{flex:1;min-width:0;}
+.pl-sr-t b{display:block;font-size:0.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pl-sr-t small{display:block;font-size:0.76rem;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pl-sr-tag{flex:none;font-size:0.64rem;font-weight:700;letter-spacing:0.03em;padding:2px 5px;border-radius:4px;background:var(--line);color:var(--ink-soft);}
+.pl-sr-msg{padding:8px 6px;font-size:0.85rem;color:var(--ink-soft);}
+.pl-sr-pin{width:18px;height:18px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.5);}
+@media (max-width:760px){ #pl-search{left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 70px);} }
+@media (max-height:520px){ #pl-search{right:calc(env(safe-area-inset-right,0px) + 62px);} #pl-search-res{max-height:40vh;} }

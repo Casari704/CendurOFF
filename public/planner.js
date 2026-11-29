@@ -1196,6 +1196,105 @@ window.CendurZoom.tap(document.getElementById('pl-locate'), ()=>{
 });
 
 // ---------------------------------------------------------------
+// v5.08: hledání míst – Mapy.com i OpenStreetMap (Nominatim) najednou, nezávisle na zvoleném podkladu
+//  hledá se až po Enter / „Hledat“ (šetří data a Nominatim našeptávání zakazuje); souřadnice „50.12, 17.34“ se vezmou přímo
+// ---------------------------------------------------------------
+const srEl = document.getElementById('pl-search'), srQ = document.getElementById('pl-search-q'), srRes = document.getElementById('pl-search-res');
+let srPin = null, srSeq = 0;
+function srOpen(){ srEl.hidden = false; srQ.focus(); srQ.select(); }
+function srClose(){ srEl.hidden = true; srRes.innerHTML = ''; srSeq++; }
+document.getElementById('pl-search-btn').addEventListener('click', () => srEl.hidden ? srOpen() : srClose());
+document.getElementById('pl-search-x').addEventListener('click', srClose);
+srQ.addEventListener('keydown', e => { if(e.key === 'Escape') srClose(); });
+
+function srNorm(t){ return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+async function srMapy(q){
+  if(!mapyKey()) return [];
+  const c = map.getCenter();
+  const url = MAPY_API + '/geocode?lang=cs&limit=6&query=' + encodeURIComponent(q) +
+    '&preferNear=' + c.lng.toFixed(5) + ',' + c.lat.toFixed(5) + '&apikey=' + encodeURIComponent(mapyKey());
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('Mapy.com ' + r.status);
+  const j = await r.json();
+  return (j.items || []).filter(i => i.position).map(i => ({
+    name: i.name || i.label || q, sub: [i.label, i.location].filter(Boolean).join(' · '),
+    lat: i.position.lat, lng: i.position.lon, zoom: /^regional\.(country|region)/.test(i.type || '') ? 9 : /^regional\.municipality/.test(i.type || '') ? 13 : 16,
+    src: ['Mapy']
+  }));
+}
+async function srOsm(q){
+  const b = map.getBounds();
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=cs&q=' + encodeURIComponent(q) +
+    '&viewbox=' + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(v => v.toFixed(5)).join(',');
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('OSM ' + r.status);
+  return (await r.json()).map(i => {
+    const parts = (i.display_name || '').split(', ');
+    const bb = i.boundingbox && i.boundingbox.map(Number);
+    const span = bb ? Math.max(bb[1] - bb[0], bb[3] - bb[2]) : 0;
+    return { name: i.name || parts[0] || q, sub: parts.slice(1, 4).join(', '), lat: Number(i.lat), lng: Number(i.lon),
+      zoom: span > 3 ? 7 : span > 0.5 ? 10 : span > 0.08 ? 13 : 16, src: ['OSM'] };
+  });
+}
+function srMerge(a, b){
+  // stejné místo z obou zdrojů (do 300 m a shodný začátek názvu) se spojí do jednoho řádku s dvěma příznaky
+  const out = a.slice();
+  b.forEach(o => {
+    const dup = out.find(m => !m.src.includes('OSM') && haversine([m.lat, m.lng], [o.lat, o.lng]) < 300 &&
+      (srNorm(m.name).startsWith(srNorm(o.name)) || srNorm(o.name).startsWith(srNorm(m.name))));
+    if(dup) dup.src.push('OSM'); else out.push(o);
+  });
+  return out.slice(0, 10);
+}
+function srShowPin(m){
+  map.closePopup();
+  if(srPin) srPin.remove();
+  const ll = [m.lat, m.lng];
+  srPin = L.marker(ll, { icon: L.divIcon({ className:'', html:'<div class="pl-sr-pin"></div>', iconSize:[18,18], iconAnchor:[9,9] }), keyboard:false }).addTo(map);
+  const el = document.createElement('div');
+  el.className = 'pl-popup';
+  el.innerHTML = '<b>' + escapeHtml(m.name) + '</b><div class="pl-pop-row">' + escapeHtml(m.sub || '') + '</div>' +
+    '<div class="pl-pop-btns"><button type="button" class="pl-sr-add">+ Přidat bod sem</button><button type="button" class="pl-sr-del">Zrušit</button></div>';
+  el.querySelector('.pl-sr-add').addEventListener('click', () => { map.closePopup(); srPin.remove(); srPin = null; addPoint(L.latLng(m.lat, m.lng)); });
+  el.querySelector('.pl-sr-del').addEventListener('click', () => { map.closePopup(); if(srPin){ srPin.remove(); srPin = null; } });
+  L.popup({ offset:[0,-6], closeButton:true, autoPanPadding:[30,30] }).setLatLng(ll).setContent(el).openOn(map);
+}
+function srDraw(list, note){
+  srRes.innerHTML = '';
+  if(!list.length){ srRes.innerHTML = '<div class="pl-sr-msg">' + escapeHtml(note || 'Nic nenalezeno.') + '</div>'; return; }
+  list.forEach(m => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pl-sr';
+    b.innerHTML = '<span class="pl-sr-t"><b>' + escapeHtml(m.name) + '</b><small>' + escapeHtml(m.sub || '') + '</small></span>' +
+      m.src.map(t => '<span class="pl-sr-tag">' + t + '</span>').join('');
+    b.addEventListener('click', () => {
+      map.setView([m.lat, m.lng], Math.max(m.zoom || 14, 5));
+      srShowPin(m);
+      if(window.matchMedia('(max-width:760px)').matches) srClose();   // na telefonu uvolnit mapu
+    });
+    srRes.appendChild(b);
+  });
+  if(note){ const n = document.createElement('div'); n.className = 'pl-sr-msg'; n.textContent = note; srRes.appendChild(n); }
+}
+document.getElementById('pl-search-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = srQ.value.trim();
+  if(!q) return;
+  const my = ++srSeq;
+  const co = q.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/);
+  if(co){
+    const lat = Number(co[1].replace(',', '.')), lng = Number(co[2].replace(',', '.'));
+    if(Math.abs(lat) <= 90 && Math.abs(lng) <= 180){ srDraw([{ name: lat.toFixed(5) + ', ' + lng.toFixed(5), sub:'Souřadnice', lat, lng, zoom:16, src:[] }]); return; }
+  }
+  srRes.innerHTML = '<div class="pl-sr-msg">Hledám…</div>';
+  const [a, b] = await Promise.allSettled([srMapy(q), srOsm(q)]);
+  if(my !== srSeq) return;   // mezitím nové hledání / zavřeno
+  const fails = [a.status === 'rejected' && 'Mapy.com', b.status === 'rejected' && 'OpenStreetMap'].filter(Boolean);
+  const list = srMerge(a.status === 'fulfilled' ? a.value : [], b.status === 'fulfilled' ? b.value : []);
+  srDraw(list, fails.length ? ('Hledání v ' + (fails.length > 1 ? 'obou zdrojích' : (fails[0] === 'Mapy.com' ? 'Mapy.com' : 'OpenStreetMap')) + ' se nepodařilo' + (list.length ? ' – ukázáno jen z druhého zdroje.' : '.')) : '');
+});
+
+// ---------------------------------------------------------------
 // Ostatní trasy CendurOFF (podklad + výběr k úpravě)
 // ---------------------------------------------------------------
 let allRoutes = [];
