@@ -618,6 +618,23 @@ function initMap(){
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
   baseCtl.bindButton(document.getElementById('satellite-btn'), openLayerMenu);
   baseCtl.renderMenu(document.getElementById('layer-menu'));
+  // v5.09: hledání míst (Mapy.com + OpenStreetMap) – po výběru nabídka navigace, stejná jako po dlouhém stisku
+  const placeSearch = window.CendurSearch.init({
+    map, button: document.getElementById('search-btn'), className: 'atlas',
+    onSelect: m => {
+      const pt = [m.lat, m.lng];
+      CendurHeader.ask({
+        title: m.name || 'Místo',
+        msg: m.sub || (pt[0].toFixed(5) + ', ' + pt[1].toFixed(5)),
+        choices: [
+          { label:'Navigovat sem offroadem', sub:'po stezkách a značených cestách', cls:'atlas', fn: () => { placeSearch.clearPin(); if(requireLogin('navigaci')) destStart(pt, 'teren', m.name); } },
+          { label:'Navigovat sem po cestách', sub:'po silnicích, nejkratší cesta', cls:'rb', fn: () => { placeSearch.clearPin(); if(requireLogin('navigaci')) destStart(pt, 'silnice', m.name); } },
+          { label:'Zavřít', cls:'no', fn: () => placeSearch.clearPin() }
+        ],
+        onClose: () => placeSearch.clearPin()
+      });
+    }
+  });
   // samostatná vrstva pro každý typ trasy: offroad dole, cenduro nad ním, transportní
   // nahoře; úplně navrch právě vybraná (modrá) trasa
   ROUTE_TYPE_ORDER.forEach(t=>{ map.createPane('route-' + t).style.zIndex = ROUTE_TYPES[t].z; });

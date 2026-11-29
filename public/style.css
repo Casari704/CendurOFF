@@ -1162,3 +1162,34 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn{ displ
 #route-legend{margin-top:6px;}
 #route-list h2{padding-top:10px;padding-bottom:10px;}
 @media (max-width:760px){ #route-tools{padding:4px 10px 6px;} #route-list h2{padding:8px 14px;} }
+
+/* ---------- v5.09: hledání míst (Atlas i Plánovač, public/placesearch.js) ---------- */
+#c-search{position:absolute;z-index:1260;max-width:520px;background:var(--surface);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,0.3);padding:6px;}
+#c-search[hidden]{display:none;}
+#c-search-form{display:flex;gap:6px;margin:0;}
+#c-search-q{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);}
+#c-search-form button{height:40px;margin:0;border:0;border-radius:8px;padding:0 12px;font-weight:700;background:var(--moss);color:#fff;font-size:0.9rem;}
+#c-search-form #c-search-x{background:transparent;color:var(--ink-soft);font-size:1.5rem;padding:0 8px;}
+#c-search-res{max-height:min(50vh,340px);overflow-y:auto;margin-top:4px;}
+#c-search-res:empty{display:none;}
+.c-sr{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:8px 6px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;color:var(--ink);font-family:'Roboto',sans-serif;}
+.c-sr:first-child{border-top:0;}
+.c-sr-t{flex:1;min-width:0;}
+.c-sr-t b{display:block;font-size:0.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c-sr-t small{display:block;font-size:0.76rem;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c-sr-tag{flex:none;font-size:0.64rem;font-weight:700;letter-spacing:0.03em;padding:2px 5px;border-radius:4px;background:var(--line);color:var(--ink-soft);}
+.c-sr-msg{padding:8px 6px;font-size:0.85rem;color:var(--ink-soft);}
+.c-sr-pin{width:18px;height:18px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.5);}
+
+/* Atlas: tlačítko lupy sedí vedle tlačítka podkladů (stejná řada nahoře) */
+#search-btn{position:fixed;top:calc(var(--hdr-bottom, 68px) + 8px);right:calc(16px + 64px + 12px);z-index:950;}
+#c-search.atlas{top:8px;right:calc(16px + 2 * (64px + 12px));left:auto;width:min(440px,calc(100% - 200px));}
+@media (max-width:760px){
+  #search-btn{right:108px;bottom:auto;z-index:1250;width:42px;height:42px;font-size:1.2rem;border-radius:11px;}
+  /* na telefonu pod řadou tlačítek přes celou šířku */
+  #c-search.atlas{top:58px;left:8px;right:8px;width:auto;max-width:none;}
+}
+/* jízdní režim: lupa je pod tlačítkem podkladů vlevo, panel vedle sloupce tlačítek */
+body.ride-ui #search-btn{ position:fixed; z-index:960; display:flex; align-items:center; justify-content:center;
+  width:var(--rb); height:var(--rb); min-width:0; padding:0; border-radius:12px; top:calc(var(--rt) + var(--step)); left:var(--rl); right:auto; bottom:auto; }
+body.ride-ui #c-search.atlas{ position:fixed; z-index:1260; top:var(--rt); left:calc(var(--rl) + var(--step)); right:calc(var(--rr) + var(--step)); width:auto; max-width:none; }
