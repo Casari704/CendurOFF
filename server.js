@@ -528,6 +528,8 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     route.owner_id = req.user.id;
     route.owner_display = req.user.displayName;
     res.status(201).json(route);
+    // v5.10: automatická novinka v Komunitě (záznamy jízd ze Stopaře se nehlásí)
+    if (req.body.fromRecording !== true && app.locals.announceRoute) app.locals.announceRoute(route.id);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Trasu se nepodařilo uložit.' });

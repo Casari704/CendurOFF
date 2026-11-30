@@ -210,6 +210,19 @@
     art.querySelector(':scope > .k-esum').setAttribute('aria-expanded', on ? 'true' : 'false');
   }
   document.addEventListener('keydown', e => { const s = e.target.closest && e.target.closest('.k-esum'); if(s && (e.key === 'Enter' || e.key === ' ') && !s.parentNode.classList.contains('k-event')){ e.preventDefault(); s.click(); } });
+  // v5.10: náhled trasy z uložených bodů (čistá čára, žádná mapa ani stahování navíc) – pro automatické novinky o nových trasách
+  function routeSvg(prev){
+    if(!prev || !prev.d) return '';
+    const pad = 9, S = Math.max(prev.w, prev.h) + pad * 2, ox = (S - prev.w) / 2, oy = (S - prev.h) / 2;
+    const pts = prev.d.split(' ').map(q => q.split(',').map(Number)).map(q => [(q[0] + ox).toFixed(1), (q[1] + oy).toFixed(1)]);
+    if(pts.length < 2) return '';
+    const a = pts[0], b = pts[pts.length - 1];
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S.toFixed(1) + ' ' + S.toFixed(1) + '"><rect width="100%" height="100%" fill="#e7eddc"/>' +
+      '<polyline points="' + pts.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<polyline points="' + pts.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#c4561a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="4.4" fill="#2f7d32" stroke="#fff" stroke-width="1.6"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="4.4" fill="#b3261e" stroke="#fff" stroke-width="1.6"/></svg>';
+  }
+  const routeSvgUri = prev => { const v = routeSvg(prev); return v ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v) : ''; };
   function postEl(kind, p){
     const art = document.createElement('article'); art.className = 'k-post'; art.dataset.id = p.id; art.dataset.photos = JSON.stringify(p.photos || []);
     art.dataset.title = p.title;
@@ -231,13 +244,23 @@
       });
       art.appendChild(g);
     }
+    const rUri = p.route_id && p.meta ? routeSvgUri(p.meta.prev) : '';
+    if(p.route_id){
+      const rl = document.createElement('a'); rl.className = 'k-rlink'; rl.href = 'index.html?trasa=' + p.route_id;
+      if(rUri){ const im = document.createElement('img'); im.alt = 'Náhled trasy'; im.src = rUri; rl.appendChild(im); }
+      const tx = document.createElement('span'); tx.textContent = 'Zobrazit trasu v Atlasu'; rl.appendChild(tx);
+      art.appendChild(rl);
+    }
     const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'k-cbtn'; cb.dataset.comments = p.id;
     cb.textContent = 'Komentáře (' + (p.comments || 0) + ')';
     art.appendChild(cb);
     const cs = document.createElement('div'); cs.className = 'k-comments'; cs.hidden = true; art.appendChild(cs);
     const d = new Date(p.created_at);
-    const sum = cardSum(p.photos && p.photos.length ? API() + '/api/posts/photo/' + p.photos[0] : '', '<b>' + d.getDate() + '</b><small>' + MON[d.getMonth()] + '</small>', p.title,
-      [['', d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear()], ['', cPlural(p.comments || 0), 'k-ccnt']],
+    const rm = p.route_id && p.meta ? p.meta : null;
+    const sum = cardSum(p.photos && p.photos.length ? API() + '/api/posts/photo/' + p.photos[0] : rUri, '<b>' + d.getDate() + '</b><small>' + MON[d.getMonth()] + '</small>', p.title,
+      [['', d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear()],
+       ...(rm ? [['', String(rm.km).replace('.', ',') + ' km' + (rm.sot != null ? ' · šotolina ' + rm.sot + ' %' : '')]] : []),
+       ['', cPlural(p.comments || 0), 'k-ccnt']],
       String(p.text || '').replace(/\s+/g, ' ').slice(0, 140));
     return collapseCard(art, sum);
   }

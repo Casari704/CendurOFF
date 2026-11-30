@@ -382,6 +382,14 @@ function mount(app, { pool }){
     building.set(key, { p, ctx });
     return p;
   }
+  // v5.10: povrch trasy pro jiné moduly (novinka o nové trase) – vezme uložený výpočet, nebo ho spočítá na pozadí
+  app.locals.routeTerrain = async (id, points) => {
+    await ensure();
+    const hash = crypto.createHash('md5').update(JSON.stringify(points)).digest('hex');
+    const c = await pool.query('SELECT hash, data FROM route_terrain WHERE route_id = $1', [id]);
+    if(c.rows[0] && c.rows[0].hash === hash) return JSON.parse(c.rows[0].data);
+    return JSON.parse(await computeTerrain(id, hash, points, 1));
+  };
   // v4.43: data z OSM pro Roadbook editor (stejný tvar jako RB.downloadOsm) – posílá se zabalené
   app.get('/api/routes/:id/osm', async (req, res) => {
     const id = parseInt(req.params.id, 10);

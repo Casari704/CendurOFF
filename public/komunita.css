@@ -274,3 +274,7 @@ select.k-in{background:#fff;}
 .k-t th,.k-t td{padding:6px 10px;font-size:0.86rem;}
 .k-t th{font-size:0.72rem;}
 .k-ach span{font-size:1rem;}
+
+/* v5.10: automatická novinka o nové trase – náhled a odkaz do Atlasu */
+.k-rlink{display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:700;font-size:0.9rem;}
+.k-rlink img{width:96px;height:96px;border-radius:8px;flex:none;display:block;}

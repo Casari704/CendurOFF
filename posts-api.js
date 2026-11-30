@@ -21,6 +21,34 @@ const MAX_TITLE = 120, MAX_TEXT = 8000;
 const PAGE = 10;
 const DATA_URL = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 
+// v5.10: text a náhled automatické novinky o trase (mimo mount, ať jde otestovat)
+const nf = (n, d) => Number(n).toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
+function routeNews(name, nick, km, gain, surface) {
+  const bits = ['Délka ' + nf(km, km >= 100 ? 0 : 1) + ' km'];
+  if (surface) {
+    const sot = Math.round((surface.sotolina || 0) * 100), hl = Math.round((surface.hlina || 0) * 100);
+    bits.push('šotolina ' + sot + ' %');
+    if (hl > 0) bits.push('hlína a ostatní ' + hl + ' %');
+  }
+  if (gain > 0) bits.push('převýšení ' + nf(gain, 0) + ' m');
+  return 'Přibyla nová trasa „' + name + '“ od ' + (nick || 'uživatele') + '.\n' + bits.join(' · ') + '.';
+}
+// jednoduchý náhled trasy: ≤ 60 bodů v souřadnicích 0–100 (bez mapových podkladů, takže nic nestojí navíc)
+function routePreview(points) {
+  const pts = (points || []).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (pts.length < 2) return null;
+  const step = Math.max(1, Math.ceil(pts.length / 60)), pick = [];
+  for (let i = 0; i < pts.length; i += step) pick.push(pts[i]);
+  if (pick[pick.length - 1] !== pts[pts.length - 1]) pick.push(pts[pts.length - 1]);
+  const lat0 = pts.reduce((a, p) => a + p[0], 0) / pts.length, kx = Math.cos(lat0 * Math.PI / 180);
+  const xy = pick.map(p => [p[1] * kx, -p[0]]);
+  const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX - minX, maxY - minY) || 1e-6, sc = 100 / span;
+  const w = +((maxX - minX) * sc).toFixed(1), h = +((maxY - minY) * sc).toFixed(1);
+  return { w, h, d: xy.map(p => ((p[0] - minX) * sc).toFixed(1) + ',' + ((p[1] - minY) * sc).toFixed(1)).join(' ') };
+}
+
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   let ready = null;
   function ensure() {
@@ -37,6 +65,10 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
           updated_at TIMESTAMPTZ
         )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_posts_kind ON posts(kind, id DESC)`);
+        // v5.10: automatická novinka o nové trase (route_id = trasa, meta = náhled a čísla)
+        await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS route_id INTEGER`);
+        await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS meta JSONB`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_posts_route ON posts(route_id) WHERE route_id IS NOT NULL`);
         await pool.query(`CREATE TABLE IF NOT EXISTS post_photos (
           id SERIAL PRIMARY KEY,
           post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -77,14 +109,17 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const kind = String(req.query.kind || '');
       if (!KINDS.includes(kind)) return res.status(400).json({ error: 'Neznámá kategorie.' });
       const before = Number(req.query.before);
+      const args = [kind, PAGE + 1];
+      let beforeSql = '';
+      if (Number.isFinite(before) && before > 0) { args.push(before); beforeSql = 'AND p.id < $3'; }
+      // novinky o trasách smazaných z Atlasu se nezobrazují
       const r = await pool.query(
-        `SELECT p.id, p.kind, p.title, p.body AS text, p.created_at, p.updated_at, p.user_id, u.display_name AS nick, u.role,
+        `SELECT p.id, p.kind, p.title, p.body AS text, p.created_at, p.updated_at, p.user_id, p.route_id, p.meta, u.display_name AS nick, u.role,
                 COALESCE((SELECT json_agg(ph.id ORDER BY ph.pos, ph.id) FROM post_photos ph WHERE ph.post_id = p.id), '[]'::json) AS photos,
                 (SELECT COUNT(*)::int FROM post_comments c WHERE c.post_id = p.id) AS comments
-         FROM posts p LEFT JOIN users u ON u.id = p.user_id
-         WHERE p.kind = $1 ${Number.isFinite(before) && before > 0 ? 'AND p.id < $3' : ''}
-         ORDER BY p.id DESC LIMIT $2`,
-        Number.isFinite(before) && before > 0 ? [kind, PAGE + 1, before] : [kind, PAGE + 1]);
+         FROM posts p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN routes rt ON rt.id = p.route_id
+         WHERE p.kind = $1 AND (p.route_id IS NULL OR rt.deleted_at IS NULL) ${beforeSql}
+         ORDER BY p.id DESC LIMIT $2`, args);
       const more = r.rows.length > PAGE;
       res.json({ posts: r.rows.slice(0, PAGE), more });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Články se nepodařilo načíst.' }); }
@@ -128,6 +163,37 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.status(201).json({ id });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Článek se nepodařilo uložit.' }); }
   });
+
+  // ---------- v5.10: automatická novinka o nové trase ----------
+  //  volá se ze server.js po uložení trasy (app.locals.announceRoute); příspěvek se vytvoří hned,
+  //  procento šotoliny se doplní, jakmile je spočítaný povrch trasy (OSM)
+  const DAY_CAP = 5;   // nejvýš tolik novinek o trasách od jednoho uživatele za den (ochrana před zahlcením)
+  async function announceRoute(routeId) {
+    await ensure();
+    const r = await pool.query(
+      `SELECT r.id, r.name, r.owner_id, r.points, r.distance_km, r.elev_gain_m, r.route_type, r.deleted_at, u.display_name AS nick
+       FROM routes r LEFT JOIN users u ON u.id = r.owner_id WHERE r.id = $1`, [routeId]);
+    const rt = r.rows[0];
+    if (!rt || rt.deleted_at) return;
+    const cap = await pool.query(`SELECT COUNT(*)::int n FROM posts WHERE route_id IS NOT NULL AND user_id = $1 AND created_at > now() - interval '1 day'`, [rt.owner_id]);
+    if (cap.rows[0].n >= DAY_CAP) return;
+    const km = Number(rt.distance_km) || 0, gain = Number(rt.elev_gain_m) || 0;
+    const name = clean(rt.name, 80);
+    const meta = { type: rt.route_type, km: +km.toFixed(1), gain: Math.round(gain), prev: routePreview(rt.points) };
+    const ins = await pool.query(
+      `INSERT INTO posts (kind, user_id, title, body, route_id, meta) VALUES ('aktuality', $1, $2, $3, $4, $5) RETURNING id`,
+      [rt.owner_id, ('Nová trasa: ' + name).slice(0, MAX_TITLE), routeNews(name, rt.nick, km, gain, null), rt.id, JSON.stringify(meta)]);
+    const postId = ins.rows[0].id;
+    if (!app.locals.routeTerrain) return;
+    try {
+      const t = await app.locals.routeTerrain(rt.id, rt.points);
+      if (!t || !t.surface) return;
+      meta.sot = Math.round((t.surface.sotolina || 0) * 100);
+      meta.hl = Math.round((t.surface.hlina || 0) * 100);
+      await pool.query('UPDATE posts SET body = $2, meta = $3 WHERE id = $1', [postId, routeNews(name, rt.nick, km, gain, t.surface), JSON.stringify(meta)]);
+    } catch (e) { console.error('Novinka o trase: povrch se nepodařilo zjistit:', e.message); }
+  }
+  app.locals.announceRoute = id => announceRoute(id).catch(e => console.error('Novinka o trase:', e.message));
 
   // ---------- komentáře (v4.68): čtení veřejné, psát smí každý přihlášený ----------
   const MAX_COMMENT = 1000, PER_MIN = 6;
@@ -195,4 +261,4 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 }
 
-module.exports = { mount };
+module.exports = { mount, _test: { routeNews, routePreview } };
