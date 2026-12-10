@@ -87,4 +87,6 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .s-seg .s-btn:first-child{border-radius:8px 0 0 8px;}
 .s-seg .s-btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px;}
 
-#s-pts-ways{list-style:none;margin:6px 0 0;padding:0;color:#1E2A1E;font-size:0.92rem;line-height:1.6;} #s-pts-ways li.s-hint{color:#52604C;font-size:0.8rem;}
+#s-pts-ways,#s-pts-hist{list-style:none;margin:6px 0 0;padding:0;font-size:0.92rem;line-height:1.6;}
+#s-pts-ways li,#s-pts-hist li{opacity:1;color:#1E2A1E;}
+#s-pts-ways li.s-hint{color:#52604C;font-size:0.8rem;}
