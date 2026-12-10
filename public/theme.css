@@ -3,7 +3,7 @@
 .primary-btn,.ghost-btn,.danger-btn,.k-btn,.k-ghost,.k-file,.a-btn,.s-btn,.m-btn,.admin-btn,.logout-btn,.pl-file-btn,.pl-grid button,.btn,.map-btn,.set-main-btn,.rec-btn{border-radius:var(--r-sm);}
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{border-radius:var(--r-sm);}
 .ghost-btn,.s-btn,.k-ghost,.k-file,.a-btn,.admin-btn,.logout-btn,.pl-file-btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s,color .15s;}
-.ghost-btn:hover,.s-btn:hover,.k-ghost:hover,.k-file:hover,.a-btn:hover:hover{border-color:var(--gold-line-hi);}
+.ghost-btn:hover,.s-btn:hover,.k-ghost:hover,.k-file:hover,.a-btn:hover{border-color:var(--gold-line-hi);}
 .primary-btn,.k-btn,.m-btn-moss,.m-btn-rust,.pl-grid button{border:1px solid var(--gold-line);transition:background-color .15s,border-color .15s;}
 .primary-btn:hover,.k-btn:hover,.m-btn-moss:hover,.m-btn-rust:hover{border-color:var(--gold-line-hi);}
 .btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s;} .btn:hover{border-color:var(--gold-line-hi);}
