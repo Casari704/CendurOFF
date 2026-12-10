@@ -106,6 +106,11 @@
             <option value="">— vyberte typ trasy —</option>
             <option value="transport">Transportní</option><option value="cenduro">Cenduro</option><option value="offroad">Offroad</option>
           </select>
+          <label for="ride-scope">Kam trasu uložit</label>
+          <select id="ride-scope">
+            <option value="online">Veřejný atlas (vidí všichni)</option>
+            <option value="personal">Soukromý atlas (jen já)</option>
+          </select>
           <div class="form-msg" id="ride-msg"></div>
           <button class="primary-btn" id="ride-save" type="button">Uložit do CendurOFF</button>
           <div class="ride-row">
@@ -3334,6 +3339,7 @@ function resetRideForm(){
   document.getElementById('ride-name').value = '';
   document.getElementById('ride-desc').value = '';
   document.getElementById('ride-type').value = '';
+  document.getElementById('ride-scope').value = 'online';
   document.getElementById('ride-msg').textContent = '';
 }
 
@@ -3395,12 +3401,12 @@ if(recBtn){
       const route = await api('/api/routes', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ name, description, routeType, fromRecording: true, points: rec.points.map(p=>[p[0],p[1],p[2]]) })
+        body: JSON.stringify({ name, description, routeType, fromRecording: true, scope: document.getElementById('ride-scope').value === 'personal' ? 'personal' : 'online', points: rec.points.map(p=>[p[0],p[1],p[2]]) })
       });
       closeRideDialog();
       resetRideForm();
       recClear();
-      toast('Jízda byla uložena do CendurOFF.');
+      toast(route.scope === 'personal' ? 'Jízda byla uložena do soukromého atlasu.' : 'Jízda byla uložena do veřejného atlasu.');
       if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
       await loadRoutes();
       openDetail(route.id);
