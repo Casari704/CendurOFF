@@ -9,13 +9,16 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.20">
-<link rel="stylesheet" href="public/faq.css?v=5.20">
+<link rel="stylesheet" href="public/style.css?v=5.21">
+<link rel="stylesheet" href="public/faq.css?v=5.21">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
   .a-wrap h2{font-size:1.3rem;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
   .a-wrap h2 small{font-family:'Roboto',sans-serif;font-weight:500;font-size:0.85rem;color:var(--ink-soft);}
+  .a-sub{font-size:1rem;margin:14px 0 6px;} .a-sub small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px;}
+  .a-cfg td:nth-child(3){color:var(--ink-soft);font-size:.85rem;} .a-cfg input{width:86px;text-align:right;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;}
+  .a-cfgbox{max-height:none !important;} .a-cfg{table-layout:fixed;} .a-cfg th:nth-child(1){width:42%;} .a-cfg th:nth-child(2){width:120px;}
   .a-box{overflow:auto;max-height:510px;background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;}
   table.a-t{width:100%;border-collapse:collapse;font-size:0.9rem;}
   .a-t th,.a-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap;}
@@ -86,7 +89,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:6px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.20">
+<link rel="stylesheet" href="public/theme.css?v=5.21">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -114,8 +117,12 @@
 
   <section id="a-pts-sec" hidden>
     <h2>Body <small>ceny, odměny a limity; zůstatek člena jde upravit ručně (každá změna je v historii)</small></h2>
-    <div class="a-box" style="padding:10px"><form id="a-pts-cfg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px"></form>
-      <p style="margin:10px 0 0"><button class="a-btn green" type="button" id="a-pts-save">Uložit nastavení</button> <span id="a-pts-sum" class="a-note"></span></p></div>
+    <h3 class="a-sub">Příjmy <small>za co členové body dostávají</small></h3>
+    <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-in"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
+    <h3 class="a-sub">Výdaje <small>za co členové body utrácejí</small></h3>
+    <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-out"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:10px 0 14px"><button class="a-btn green" type="button" id="a-pts-save">Uložit nastavení</button> <span id="a-pts-sum" class="a-note"></span></p>
+    <h3 class="a-sub">Členové <small>zůstatky a ruční úpravy</small></h3>
     <div class="a-box"><table class="a-t" id="a-pts"><thead><tr>
       <th>Přezdívka</th><th class="num">Body</th><th class="num">Extra sloty</th><th></th>
     </tr></thead><tbody></tbody></table></div>
@@ -144,11 +151,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.20"></script>
-<script src="public/errors.js?v=5.20"></script>
-<script src="public/rider.js?v=5.20"></script>
-<script src="public/header.js?v=5.20"></script>
-<script src="public/pwa.js?v=5.20"></script>
+<script src="public/config.js?v=5.21"></script>
+<script src="public/errors.js?v=5.21"></script>
+<script src="public/rider.js?v=5.21"></script>
+<script src="public/header.js?v=5.21"></script>
+<script src="public/pwa.js?v=5.21"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -506,14 +513,30 @@
   $('a-pending').addEventListener('click', () => { const sec = $('a-users-sec'); setFold(sec, true, true); sec.scrollIntoView({ behavior:'smooth', block:'start' }); });
 
   // ---------- v5.12: body ----------
-  const PTS_LABELS = { start_credit:'Startovní kredit (b.)', download_price:'Cena stažení cizí trasy (b.)', slots_free:'Sloty osobního atlasu zdarma', slot_price:'Cena dalšího slotu (b.)',
-    reward_route:'Odměna: nová trasa', reward_route_min_km:'Nejkratší trasa s odměnou (km)', reward_photo:'Odměna: fotka k trase', reward_review:'Odměna: recenze s textem',
-    reward_place:'Odměna: nové místo', reward_event:'Odměna: nová akce', daily_cap:'Max. automatických bodů za den' };
+  const PTS_IN = [
+    ['start_credit','Startovní kredit','jednou pro každého nového člena'],
+    ['reward_route','Nová trasa v online atlasu','ne za odvozené / duplicitní trasy'],
+    ['reward_route_min_km','Nejkratší trasa s odměnou','v km, ne v bodech'],
+    ['reward_photo','Fotka k trase','max. 3 odměněné na trasu'],
+    ['reward_review','Recenze s textem','aspoň 10 slov, jednou na trasu'],
+    ['reward_place','Nové místo',''],
+    ['reward_event','Nová akce',''],
+    ['reward_rank','Nová hodnost','jednorázový bonus, mimo denní strop'],
+    ['reward_badge','Nový odznak','jednorázový bonus, mimo denní strop'],
+    ['daily_cap','Strop automatických bodů za den','trasy, fotky, recenze, místa, akce']];
+  const PTS_OUT = [
+    ['download_price','Stažení cizí trasy','vlastní a už stažené trasy zdarma'],
+    ['slot_price','Další slot osobního atlasu',''],
+    ['slots_free','Sloty osobního atlasu zdarma','počet tras, ne body']];
+  function fillCfg(id, rows, cfg){
+    const tb = $(id).querySelector('tbody'); tb.innerHTML = '';
+    rows.forEach(r => { const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(r[1]) + '</td><td class="num"><input type="number" min="0" data-k="' + r[0] + '"></td><td>' + esc(r[2]) + '</td>';
+      tr.querySelector('input').value = cfg[r[0]]; tb.appendChild(tr); });
+  }
   async function loadPoints(){
     const c = await api('/api/admin/points/config');
-    const f = $('a-pts-cfg'); f.innerHTML = '';
-    Object.keys(PTS_LABELS).forEach(k => { const l = document.createElement('label'); l.style.cssText = 'display:flex;flex-direction:column;font-size:.85rem;gap:2px'; l.append(PTS_LABELS[k]);
-      const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.dataset.k = k; i.value = c.config[k]; l.appendChild(i); f.appendChild(l); });
+    fillCfg('a-pts-in', PTS_IN, c.config); fillCfg('a-pts-out', PTS_OUT, c.config);
     const s = await api('/api/admin/points/summary'); $('a-pts-sum').textContent = 'Vydáno ' + s.issued + ' b. · utraceno ' + s.spent + ' b.' + (s.issued ? ' (' + Math.round(100 * s.spent / s.issued) + ' %)' : '');
     const us = await api('/api/admin/points/users'); const tb = $('a-pts').querySelector('tbody'); tb.innerHTML = '';
     us.forEach(u => { const tr = document.createElement('tr');
@@ -531,7 +554,7 @@
       tb.appendChild(tr); });
   }
   $('a-pts-save').addEventListener('click', async () => {
-    const body = {}; $('a-pts-cfg').querySelectorAll('input').forEach(i => { body[i.dataset.k] = Number(i.value); });
+    const body = {}; $('a-pts-sec').querySelectorAll('.a-cfg input').forEach(i => { body[i.dataset.k] = Number(i.value); });
     try{ await api('/api/admin/points/config', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); toast('Uloženo.'); loadPoints(); }catch(e){ toast(e.message); }
   });
 

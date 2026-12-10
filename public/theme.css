@@ -6,5 +6,4 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .ghost-btn:hover,.s-btn:hover,.k-ghost:hover,.k-file:hover,.a-btn:hover,.m-btn-ghost-dark:hover{border-color:var(--gold-line-hi);}
 .primary-btn,.k-btn,.m-btn-moss,.m-btn-rust,.pl-grid button{border:1px solid var(--gold-line);transition:background-color .15s,border-color .15s;}
 .primary-btn:hover,.k-btn:hover,.m-btn-moss:hover,.m-btn-rust:hover{border-color:var(--gold-line-hi);}
-.k-tab,.k-chip,.f-toc a,.panel-tab{border-radius:var(--r-sm);}
 .btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s;} .btn:hover{border-color:var(--gold-line-hi);}

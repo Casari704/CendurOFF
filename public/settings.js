@@ -21,7 +21,7 @@
 
   // ---------- body (v5.12) ----------
   const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot osobního atlasu', admin:'Úprava adminem', clawback:'Vrácená odměna',
-    earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce' };
+    earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce', bonus_rank:'Nová hodnost', bonus_badge:'Nový odznak' };
   async function loadPoints(){
     if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body
     try{
@@ -106,6 +106,7 @@
       const p = await api('/api/profile');
       $('s-bike').value = p.bike || '';
       showProfile(p); showAchievements(p);
+      try{ const c = await api('/api/points/rules'); if(c.reward_rank) $('s-rank-bonus').textContent = 'Za každou novou hodnost +' + c.reward_rank + ' b.'; if(c.reward_badge) $('s-badge-bonus').textContent = 'Za každý nový odznak +' + c.reward_badge + ' b.'; }catch(e){}
       if(location.hash === '#odznaky') setTimeout(() => { const el = $('s-ach-card'); if(el) el.scrollIntoView({ block:'start' }); }, 50);
     }catch(e){ $('s-km').textContent = 'profil se nepodařilo načíst'; }
   }

@@ -47,6 +47,8 @@ const DEFAULTS = {
   reward_review: 1,        // recenze s textem
   reward_place: 3,         // nové místo
   reward_event: 5,         // nová akce
+  reward_rank: 100,        // nová hodnost (jednorázově)
+  reward_badge: 150,       // nový odznak (jednorázově)
   daily_cap: 100,          // nejvíc automatických bodů za den
 };
 const KEYS = Object.keys(DEFAULTS);
@@ -172,6 +174,9 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const cfg = await config();
       let amt = Math.round(Number(amount != null ? amount : cfg['reward_' + kind]) || 0);
       if (amt <= 0) return 0;
+      if (kind === 'rank' || kind === 'badge') {   // jednorázové bonusy se do denního stropu nepočítají
+        return (await add(userId, amt, 'bonus_' + kind, note, ref)) ? amt : 0;
+      }
       const room = cfg.daily_cap - await earnedToday(userId);
       if (room <= 0) return 0;
       amt = Math.min(amt, room);

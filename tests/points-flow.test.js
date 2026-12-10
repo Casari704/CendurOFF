@@ -85,3 +85,12 @@ test('admin stahuje zdarma a body nesbírá; odměna má denní strop a vrací s
   await app.locals.points.clawback(77);
   assert.strictEqual(db.ledger.filter(l => l.source === 'clawback')[0].amount, -30);
 });
+
+test('hodnost +100 a odznak +150 jsou jednorázové a mimo denní strop', async () => {
+  const { call, app } = makeEnv();
+  await call('GET', '/api/points/me', { id: 1, role: 'user' });
+  assert.strictEqual(await app.locals.points.award(1, 'event', 100, 'x', 'e1'), 100);      // strop vyčerpán
+  assert.strictEqual(await app.locals.points.award(1, 'rank', null, 'h', 'rank:rank:10'), 100);
+  assert.strictEqual(await app.locals.points.award(1, 'rank', null, 'h', 'rank:rank:10'), 0); // podruhé nic
+  assert.strictEqual(await app.locals.points.award(1, 'badge', null, 'o', 'badge:stopar'), 150);
+});

@@ -9,6 +9,8 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .s-card h2{font-size:0.8rem;letter-spacing:0.18em;text-transform:uppercase;color:#8A6A25;margin:12px 0 2px;font-family:'Roboto',sans-serif;font-weight:700;}
 .s-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line);}
 .s-card h2 + .s-row{border-top:0;}
+.s-bonus{display:block;color:#8A6A25;font-weight:700;margin-top:4px;}
+.s-bonus:empty{display:none;}
 .s-row[hidden],.s-btn[hidden]{display:none;}
 .s-txt{flex:1;min-width:0;display:flex;flex-direction:column;}
 .s-txt b{font-family:'Exo 2',sans-serif;font-size:1.05rem;font-weight:700;}

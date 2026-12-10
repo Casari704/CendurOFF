@@ -97,6 +97,7 @@ const BADGE_RULES = {
   kartograf: s => s.ownRoutes >= 10 && s.ownRiddenByOthers >= 8,
   rbautor:   s => s.rbAuthor >= 1
 };
+let awardHook = null;   // nastaví mount(): připíše body za novou hodnost / odznak
 async function riderBadges(pool, uid){
   const stats = await riderStats(pool, uid);
   const now = [];
@@ -110,6 +111,7 @@ async function riderBadges(pool, uid){
   if (Object.keys(add).length) {
     await pool.query('UPDATE users SET badges_earned = badges_earned || $2::jsonb WHERE id = $1', [uid, JSON.stringify(add)]);
     Object.assign(earned, add);
+    if (awardHook) for (const id of Object.keys(add)) { try { await awardHook(uid, id.startsWith('rank:') ? 'rank' : 'badge', id); } catch (e) { console.error(e); } }
   }
   return { stats, earned };
 }
@@ -117,6 +119,7 @@ async function riderBadges(pool, uid){
 function cut(v, n){ return v == null ? null : String(v).slice(0, n); }
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
+  awardHook = async (uid, kind, id) => { if (app.locals.points) await app.locals.points.award(uid, kind, null, kind === 'rank' ? 'Nová hodnost' : 'Nový odznak', kind + ':' + id); };
   let ready = null;
   function ensure() {
     if (!ready) {
