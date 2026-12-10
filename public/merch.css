@@ -42,8 +42,6 @@ header.topbar{position:sticky;top:0;}
 .m-btn-moss:hover{background:var(--moss-dark);color:#fff;}
 .m-btn-gold{background:var(--gold);color:var(--bg-app);}
 .m-btn-gold:hover{background:#D9AE55;color:var(--bg-app);}
-.m-btn-ghost-dark{color:#EFEAD8;border-color:rgba(239,234,216,0.35);font-weight:500;}
-.m-btn-ghost-dark:hover{background:rgba(255,255,255,0.08);color:#EFEAD8;}
 
 /* obsah */
 .m-main{padding-top:56px;padding-bottom:72px;display:flex;flex-direction:column;gap:64px;}
