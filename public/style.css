@@ -720,6 +720,8 @@ header.topbar{
 #rec-panel.compact .rec-stats span{ display:none; }
 #rec-panel.compact .rec-stats b{ font-size:1rem; }
 #rec-panel.compact .rec-stats div{ min-width:0; }
+#rec-panel.compact .rec-stats{ gap:10px; }
+#rec-panel.compact .rec-stats > div:nth-child(2) b{ border-left:1px solid var(--line); padding-left:10px; }
 #rec-panel.compact #rec-dist::after{ content:' km'; font-family:'Roboto',sans-serif; font-weight:500; font-size:0.8rem; }
 
 /* okno s návodem na přidání na plochu */
