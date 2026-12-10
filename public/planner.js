@@ -1242,6 +1242,7 @@ async function loadRouteList(){
   }
   drawOthers();
 }
+window.addEventListener('cendur:scope', () => { loadRouteList(); });   // v5.15: přepnutí Atlas / Moje trasy v menu
 function drawOthers(){
   othersLayer.clearLayers();
   if(!settings.showRoutes && !joinMode) return;

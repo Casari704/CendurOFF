@@ -11,7 +11,7 @@ html,body{margin:0;}
 body{font-family:'Roboto',system-ui,sans-serif;color:var(--ink);background:var(--page);line-height:1.5;}
 h1,h2,h3{font-family:'Exo 2',sans-serif;margin:0;}
 a{color:var(--rust-dark);}
-a:hover{color:var(--rust);}
+a:not(.tm-tile):not(.tm-s):not(.nav-link):not(.brand-link):hover{color:var(--rust);}
 img{max-width:100%;}
 
 /* hlavička je společná (style.css + header.js); tady jen přilepení k hornímu okraji při rolování */

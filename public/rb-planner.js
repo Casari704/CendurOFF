@@ -582,6 +582,13 @@ function statusText(id){
   if((se && se.dirty) || hasDraft(id)) parts.push('rozpracováno');
   return parts.length ? ' · ' + parts.join(' · ') : '';
 }
+window.addEventListener('cendur:scope', async () => {   // v5.15: přepnutí Atlas / Moje trasy v menu
+  try{
+    const list = await api('/api/routes');
+    routes = window.CendurHeader.filterScope(list);
+    fillRouteSelect(); renderStatus(); drawAllRoutes();
+  }catch(e){ toast('Trasy se nepodařilo načíst: ' + e.message, 5000); }
+});
 function fillRouteSelect(){
   const sel = $('rb-route'), cur = route ? String(route.id) : sel.value;
   const mine = currentUser ? routes.filter(r => r.owner_id === currentUser.id) : [];

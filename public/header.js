@@ -81,7 +81,7 @@
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;}
       .tm-head .tm-uv span{margin-left:0;}
       .tm-scope{display:none;margin-top:6px;text-align:right;}
-      #tile-menu.home .tm-scope{display:block;}
+      #tile-menu.open .tm-scope{display:block;}
       .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid #3A4A3C;border-radius:8px;padding:6px 8px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
       .tm-scope small{display:block;font-size:0.72rem;color:#C9B87A;margin-top:2px;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
