@@ -17,17 +17,17 @@
       desc:'Černá mikina na zip s motivem „Kde asfalt končí, my začínáme“. Zlatý a stříbrný reflexní potisk – ve dne decentní, v noci v protisvětle svítí.',
       bullets:['Na hrudi logo CendurOFF ve zlaté a stříbrné','Na zádech svislý reflexní nápis CendurOFF','Na rukávu motto „Kde asfalt končí, my začínáme“'],
       sizes:'S, M, L, XL, XXL', colors:[], price:'Připravujeme', folder:'mikina', images:[M+'mikina/01-mikina-predek.PNG', M+'mikina/02-mikina-zada.png', M+'mikina/hoodie_main_left.PNG'] },
-    { id:'cenduroff-asfalt-zlate', cat:'cenduroff', name:'Asfalt – reflexní + zlatý potisk', tag:'', desc:'', bullets:[],
+    { id:'cenduroff-asfalt-zlate', points:500, cat:'cenduroff', name:'Asfalt – reflexní + zlatý potisk', tag:'', desc:'', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_reflective_back.PNG', M+'cenduroff/asfalt_reflective_front.PNG'] },
-    { id:'cenduroff-asfalt-zluty', cat:'cenduroff', name:'Asfalt – reflexní + žlutý fluo potisk', tag:'', desc:'', bullets:[],
+    { id:'cenduroff-asfalt-zluty', points:500, cat:'cenduroff', name:'Asfalt – reflexní + žlutý fluo potisk', tag:'', desc:'', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + žlutý fluo potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_yelow_back.PNG', M+'cenduroff/asfalt_yelow_front.PNG'] },
-    { id:'ochranari-rescue', cat:'ochranari', name:'Rescue Team – Listonoh', tag:'SPOLEK PRO OCHRANU LISTONOHŮ',
+    { id:'ochranari-rescue', points:500, cat:'ochranari', name:'Rescue Team – Listonoh', tag:'SPOLEK PRO OCHRANU LISTONOHŮ',
       desc:'Na hrudi logo CendurOFF s listonohem, na zádech velký listonoh letní ve zlaté a stříbrné a nápis RESCUE TEAM.', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }, { name:'Zelená (momentálně není)', hex:'#4B5A2C' }], price:'700 kč', folder:'ochranari', images:[M+'ochranari/Rescue_back.PNG', M+'ochranari/Rescue_front.PNG'] },
-    { id:'nightride-edition', cat:'nightride', name:'Night Ride Edition', tag:'REFLEXNÍ',
+    { id:'nightride-edition', points:500, cat:'nightride', name:'Night Ride Edition', tag:'REFLEXNÍ',
       desc:'Černé triko s nápisem ve stříbrné reflexní barvě. Ve dne nenápadné, v noci velmi silně odráží světlo.', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá', hex:BLACK }], price:'Připravujeme', folder:'nightride', images:[M+'nightride/triko-night-ride.png'] },
-    { id:'samolepka-cenduroff', cat:'samolepky', name:'Samolepka CendurOFF', tag:'',
+    { id:'samolepka-cenduroff', points:100, cat:'samolepky', name:'Samolepka CendurOFF', tag:'',
       desc:'Kulatá samolepka s logem – na kufr, nádrž, helmu nebo notebook. Ať je vidět, kdo jezdí na advíku offroadem!', bullets:[],
       sizes:'', colors:[], price:'20 Kč', folder:'samolepka', images:[M+'samolepka/Logo-Výstřižek_black.PNG', M+'samolepka/samolepka-cenduroff.png'] },
   ];
@@ -36,6 +36,9 @@
   if(!root) return;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const clone = o => JSON.parse(JSON.stringify(o));
+  const CAT_DEF = {}; CATS.forEach(c => { CAT_DEF[c.id] = { title:c.title, intro:c.intro }; });
+  let catOv = {}, catForm = null;
+  const catOf = c => Object.assign({}, CAT_DEF[c.id], catOv[c.id] || {});
   let products = clone(SEED), isAdmin = false, editMode = false, formId = null, dirty = false;
 
   const token = () => { try{ return localStorage.getItem('cenduroff.token'); }catch(e){ return null; } };
@@ -66,6 +69,7 @@
     if((p.bullets || []).length) h += '<ul>' + p.bullets.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>';
     if((p.colors || []).length) h += '<div class="m-label">Barvy</div><div class="m-colors">' + p.colors.map(c => '<span><i style="background:' + esc(c.hex) + ';border-color:' + esc(c.hex) + '"></i>' + esc(c.name) + '</span>').join('') + '</div>';
     if(p.sizes) h += '<p class="m-meta">Velikosti ' + esc(p.sizes) + '</p>';
+    if(p.points > 0) h += '<p class="m-points">Tímto nákupem získáš <b>' + p.points + ' ' + (p.points === 1 ? 'bod' : p.points < 5 ? 'body' : 'bodů') + '</b>.</p>';
     h += '<div class="m-buy"><div class="m-price">' + esc(p.price || 'Připravujeme') + '</div><a class="m-btn m-btn-moss" href="' + mail + '">Objednat e-mailem</a></div>';
     if(editMode) h += '<div class="m-edit-bar"><button type="button" data-a="edit" data-id="' + esc(p.id) + '">Upravit</button>' +
       '<button type="button" data-a="up" data-id="' + esc(p.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Posunout nahoru">↑</button>' +
@@ -82,7 +86,8 @@
       f('Odrážky (jedna na řádek, volitelné)', '<textarea data-k="bullets" rows="3">' + esc((p.bullets || []).join('\n')) + '</textarea>') +
       f('Barvy (jedna na řádek: název | #barva)', '<textarea data-k="colors" rows="3" placeholder="Černá (Reflexní + zlatý potisk) | #1C1C1C">' + esc((p.colors || []).map(c => c.name + ' | ' + c.hex).join('\n')) + '</textarea>') +
       '<div class="m-f-row">' + f('Velikosti', '<input data-k="sizes" maxlength="60" placeholder="S–XXL" value="' + esc(p.sizes) + '">') +
-      f('Cena', '<input data-k="price" maxlength="40" placeholder="700 kč" value="' + esc(p.price) + '">') + '</div>' +
+      f('Cena', '<input data-k="price" maxlength="40" placeholder="700 kč" value="' + esc(p.price) + '">') +
+      f('Body za nákup', '<input data-k="points" type="number" min="0" placeholder="0 = nezobrazit" value="' + (p.points || '') + '">') + '</div>' +
       f('Složka s fotkami na GitHubu (public/img/merch/…; volitelné)', '<input data-k="folder" maxlength="60" placeholder="např. cenduroff" value="' + esc(p.folder) + '">') +
       '<div class="m-note">' + (p.images && p.images.length && !p.folder ? 'Fotky jsou teď vepsané pevně (' + p.images.length + ' ks). Když vyplníš složku, zobrazí se všechny fotky z ní.' : 'Zobrazí se všechny fotky ze složky, řazené podle názvu.') + '</div>' +
       '<div class="m-edit-bar"><button type="button" class="m-ok" data-a="done" data-id="' + esc(p.id) + '">Hotovo</button> <button type="button" data-a="cancel">Zrušit</button></div>' +
@@ -97,7 +102,12 @@
     CATS.forEach(c => {
       const list = products.filter(p => p.cat === c.id);
       if(!list.length && !editMode) return;
-      h += '<section class="m-section" id="m-cat-' + c.id + '"><div class="m-head"><h2>' + esc(c.title) + '</h2>' + para(c.intro) + '</div>';
+      const cc = catOf(c);
+      h += '<section class="m-section" id="m-cat-' + c.id + '">';
+      if(editMode && catForm === c.id) h += '<div class="m-form m-catform"><label class="m-f"><span>Název kategorie</span><input data-ck="title" maxlength="80" value="' + esc(cc.title) + '"></label>' +
+        '<label class="m-f"><span>Popis kategorie (volitelné)</span><textarea data-ck="intro" rows="4" maxlength="2000">' + esc(cc.intro) + '</textarea></label>' +
+        '<div class="m-edit-bar"><button type="button" class="m-ok" data-a="catdone" data-cat="' + c.id + '">Hotovo</button> <button type="button" data-a="catcancel">Zrušit</button></div></div>';
+      else h += '<div class="m-head"><h2>' + esc(cc.title) + '</h2>' + para(cc.intro) + (editMode ? '<div class="m-edit-bar"><button type="button" data-a="catedit" data-cat="' + c.id + '">Upravit kategorii</button></div>' : '') + '</div>';
       list.forEach((p, i) => { h += formId === p.id ? form(p) : card(p, i, list); });
       if(editMode) h += '<div><button type="button" class="m-add" data-a="add" data-cat="' + c.id + '">+ Přidat produkt do „' + esc(c.title) + '“</button></div>';
       h += '</section>';
@@ -116,6 +126,7 @@
       const parts = line.split('|'); const hex = (parts.length > 1 ? parts.pop() : '').trim();
       return { name: parts.join('|').trim(), hex: /^#[0-9a-f]{6}$/i.test(hex) ? hex : BLACK };
     });
+    p.points = Math.max(0, parseInt(v('points'), 10) || 0);
     p.folder = v('folder').trim().replace(/[^\w-]/g, '');
   }
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -128,13 +139,16 @@
     const a = idxs[pos], b = idxs[to]; [products[a], products[b]] = [products[b], products[a]];
   }
 
-  let backup = null;
+  let backup = null, catBackup = null;
   root.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-a]'); if(!b) return;
     const a = b.dataset.a, id = b.dataset.id;
-    if(a === 'enter'){ backup = clone(products); editMode = true; dirty = false; }
-    else if(a === 'exit'){ if(dirty && backup) products = backup; editMode = false; formId = null; dirty = false; }
+    if(a === 'enter'){ backup = clone(products); catBackup = clone(catOv); editMode = true; dirty = false; }
+    else if(a === 'exit'){ if(dirty && backup){ products = backup; catOv = catBackup; } editMode = false; formId = null; catForm = null; dirty = false; }
     else if(a === 'edit'){ formId = id; }
+    else if(a === 'catedit'){ catForm = b.dataset.cat; }
+    else if(a === 'catcancel'){ catForm = null; }
+    else if(a === 'catdone'){ const t = root.querySelector('[data-ck=title]').value.trim(), i2 = root.querySelector('[data-ck=intro]').value.trim(); catOv[b.dataset.cat] = { title: t || CAT_DEF[b.dataset.cat].title, intro: i2 }; catForm = null; dirty = true; }
     else if(a === 'cancel'){ if(formId && find(formId) && find(formId)._new) products = products.filter(p => p.id !== formId); formId = null; }
     else if(a === 'done'){ const p = find(id); readForm(p); delete p._new; formId = null; dirty = true; }
     else if(a === 'up' || a === 'down'){ move(id, a === 'up' ? -1 : 1); dirty = true; }
@@ -151,8 +165,8 @@
       b.disabled = true; b.textContent = 'Ukládám…';
       try{
         const body = products.map(p => { const c = Object.assign({}, p); delete c._new; return c; });
-        const r = await api('/api/admin/merch', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ products: body }) });
-        products = r.products; dirty = false; editMode = false; formId = null;
+        const r = await api('/api/admin/merch', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ products: body, cats: catOv }) });
+        products = r.products; catOv = r.cats || {}; dirty = false; editMode = false; formId = null;
       }catch(e){ alert('Uložení se nepovedlo: ' + e.message); b.disabled = false; b.textContent = 'Uložit změny'; return; }
     }
     render();
@@ -162,7 +176,7 @@
   render();
   // uložené produkty ze serveru (když žádné nejsou nebo server neodpoví, zůstanou výchozí)
   fetch(API + '/api/merch', { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
-    if(d && Array.isArray(d.products) && !editMode){ products = d.products; render(); }
+    if(d && !editMode){ if(d.cats) catOv = d.cats; if(Array.isArray(d.products)) products = d.products; render(); }
   }).catch(() => {});
   // role admina
   if(token()) api('/api/auth/me').then(u => { if(u && u.role === 'admin'){ isAdmin = true; if(!editMode) render(); } }).catch(() => {});

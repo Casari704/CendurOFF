@@ -12,3 +12,10 @@ test('merch sanitize: chyby', () => {
   assert.throws(() => sanitize([Object.assign({}, base, { folder:'../x' })]));
   assert.throws(() => sanitize('x'));
 });
+test('merch: body a kategorie', () => {
+  const { sanitizeCats } = require('../merch-api');
+  assert.strictEqual(sanitize([Object.assign({}, base, { points:'500' })])[0].points, 500);
+  assert.strictEqual(sanitize([Object.assign({}, base, { points:-5 })])[0].points, 0);
+  const c = sanitizeCats({ cenduroff:{ title:' Nový ', intro:'x' }, hack:{ title:'a' }, ochranari:{ title:'' } });
+  assert.deepStrictEqual(c, { cenduroff:{ title:'Nový', intro:'x' } });
+});

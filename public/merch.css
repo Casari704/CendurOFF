@@ -150,3 +150,6 @@ header.topbar{position:sticky;top:0;}
 .m-f input,.m-f textarea{font:inherit;font-weight:400;font-size:0.95rem;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;box-sizing:border-box;}
 .m-f-row{display:flex;gap:10px;flex-wrap:wrap;}
 .m-note{font-size:0.8rem;color:var(--ink-soft);}
+
+.m-points{font-size:0.92rem !important;color:var(--moss-dark) !important;}
+.m-catform{padding:0;max-width:720px;}

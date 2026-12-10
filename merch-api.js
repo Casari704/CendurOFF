@@ -34,9 +34,20 @@ function sanitize(list) {
       sizes: str(p.sizes, 60),
       colors,
       price: str(p.price, 40),
+      points: Math.max(0, Math.min(1000000, parseInt(p.points, 10) || 0)),
       folder, images,
     };
   });
+}
+
+function sanitizeCats(c) {
+  const out = {};
+  if (c && typeof c === 'object') CATS.forEach(id => {
+    const x = c[id]; if (!x || typeof x !== 'object') return;
+    const title = str(x.title, 80); if (!title) return;
+    out[id] = { title, intro: str(x.intro, 2000) };
+  });
+  return out;
 }
 
 function mount(app, { pool, requireAuth, isAdmin }) {
@@ -49,21 +60,24 @@ function mount(app, { pool, requireAuth, isAdmin }) {
 
   app.get('/api/merch', whenReady, async (req, res) => {
     try {
-      const r = await pool.query(`SELECT value FROM merch_store WHERE key = 'products'`);
+      const r = await pool.query(`SELECT key, value FROM merch_store WHERE key IN ('products','cats')`);
+      const m = {}; r.rows.forEach(x => { m[x.key] = x.value; });
       res.set('Cache-Control', 'no-cache');
-      res.json({ products: r.rows[0] ? r.rows[0].value : null });
+      res.json({ products: m.products || null, cats: m.cats || {} });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
   });
 
   app.put('/api/admin/merch', whenReady, requireAuth, adminOnly, async (req, res) => {
-    let clean;
-    try { clean = sanitize(req.body && req.body.products); } catch (e) { return res.status(400).json({ error: e.message }); }
+    let clean, cats;
+    try { clean = sanitize(req.body && req.body.products); cats = sanitizeCats(req.body && req.body.cats); } catch (e) { return res.status(400).json({ error: e.message }); }
     try {
       await pool.query(`INSERT INTO merch_store (key, value) VALUES ('products', $1::jsonb)
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [JSON.stringify(clean)]);
-      res.json({ products: clean });
+      await pool.query(`INSERT INTO merch_store (key, value) VALUES ('cats', $1::jsonb)
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [JSON.stringify(cats)]);
+      res.json({ products: clean, cats });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Uložení se nepovedlo.' }); }
   });
 }
 
-module.exports = { mount, sanitize, CATS };
+module.exports = { mount, sanitize, sanitizeCats, CATS };
