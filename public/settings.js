@@ -23,6 +23,7 @@
   const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot osobního atlasu', admin:'Úprava adminem', clawback:'Vrácená odměna',
     earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce' };
   async function loadPoints(){
+    if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body
     try{
       const d = await api('/api/points/me');
       if(window.CendurHeader) window.CendurHeader.setPoints(d.balance, d.unlimited);
@@ -37,7 +38,7 @@
     }catch(e){ $('s-pts').textContent = '—'; }
   }
   document.addEventListener('click', async e => {
-    if(e.target.id !== 's-slot-buy') return;
+    if(!e.target || e.target.id !== 's-slot-buy') return;
     try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
   });
 
