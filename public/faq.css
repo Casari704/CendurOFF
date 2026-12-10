@@ -10,7 +10,7 @@ body.faq-page header.topbar{position:sticky;top:0;}
 .f-toc a:hover{border-color:var(--moss);color:var(--moss-dark);}
 .f-wrap section{margin:0 0 26px;scroll-margin-top:80px;}
 .f-wrap h2{font-size:1.35rem;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);}
-.f-wrap details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:0 16px;}
+.f-wrap details{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;margin:0 0 8px;padding:0 16px;}
 .f-wrap details[open]{padding-bottom:12px;border-color:var(--moss);}
 .f-wrap summary{cursor:pointer;font-family:'Exo 2',sans-serif;font-weight:700;font-size:1.02rem;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;}
 .f-wrap summary::-webkit-details-marker{display:none;}
