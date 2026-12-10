@@ -860,6 +860,11 @@ try {
 } catch (e) {
   console.error('Body: modul se nepodařilo připojit:', e);
 }
+try {
+  require('./merch-api').mount(app, { pool, requireAuth, isAdmin });
+} catch (e) {
+  console.error('Merch: modul se nepodařilo připojit:', e);
+}
 require('./roadbook-api').mount(app, { pool, requireAuth, optionalAuth, canEdit });
 // Admin (v2.5) – archiv smazaných tras a statistiky projetí tras
 require('./admin-api').mount(app, { pool, requireAuth, isAdmin, atLeast });

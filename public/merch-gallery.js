@@ -42,12 +42,14 @@
     return update;
   }
 
-  document.querySelectorAll('[data-merch-folder]').forEach(el => {
+  function initAll(root){ (root || document).querySelectorAll('.mg:not([data-mg-ok])').forEach(el => {
+    el.dataset.mgOk = '1';
     // kolik obrázků je vidět najednou (data-per-view, výchozí 2,25); když je jich méně, roztáhnou se
     if(el.dataset.perView) el.style.setProperty('--mg-n', el.dataset.perView);
     el.style.setProperty('--mg-count', el.querySelectorAll('.mg-track img').length || 1);
     const update = setup(el);
     const folder = el.dataset.merchFolder, label = el.dataset.merchLabel || '';
+    if(!folder) return;
     listFolder(folder).then(files => {
       if(!files.length) return;
       el.querySelector('.mg-track').innerHTML = files.map(f =>
@@ -56,5 +58,7 @@
       el.style.setProperty('--mg-count', files.length);
       update();
     }).catch(() => { /* zůstanou obrázky z HTML */ });
-  });
+  }); }
+  window.MerchGallery = { init: initAll };
+  initAll(document);
 })();

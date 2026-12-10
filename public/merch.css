@@ -133,3 +133,20 @@ header.topbar{position:sticky;top:0;}
 .mg-dark{background:var(--bg-app);}
 .m-sticker-g{flex:1 1 360px;}
 .m-sticker-g .mg-track img{max-height:340px;object-fit:contain;}
+
+/* v5.25: produkty kreslené z dat + úpravy adminem */
+.m-root{display:flex;flex-direction:column;gap:64px;}
+.m-section .m-head p+p{margin-top:2px;}
+.m-pname{font-weight:800;font-size:1.35rem;}
+.m-admin-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:0.9rem;color:var(--ink-soft);}
+.m-edit-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.m-edit-bar button,.m-admin-top button,.m-add{font:inherit;font-size:0.88rem;font-weight:700;padding:7px 12px;border-radius:10px;border:1px solid rgba(199,154,62,.6);background:#fff;color:var(--ink);cursor:pointer;}
+.m-edit-bar button:disabled,.m-admin-top button:disabled{opacity:.4;cursor:default;}
+.m-edit-bar .m-ok,.m-admin-top .m-ok{background:var(--moss);border-color:var(--moss);color:#fff;}
+.m-edit-bar .m-del{color:#A33;border-color:#C98;}
+.m-add{background:transparent;border-style:dashed;}
+.m-form{padding:22px;display:flex;flex-direction:column;gap:10px;width:100%;}
+.m-f{display:flex;flex-direction:column;gap:3px;font-size:0.82rem;font-weight:700;color:var(--ink-soft);flex:1;}
+.m-f input,.m-f textarea{font:inherit;font-weight:400;font-size:0.95rem;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;box-sizing:border-box;}
+.m-f-row{display:flex;gap:10px;flex-wrap:wrap;}
+.m-note{font-size:0.8rem;color:var(--ink-soft);}
