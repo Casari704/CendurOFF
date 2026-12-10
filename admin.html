@@ -9,13 +9,15 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.22">
-<link rel="stylesheet" href="public/faq.css?v=5.22">
+<link rel="stylesheet" href="public/style.css?v=5.23">
+<link rel="stylesheet" href="public/faq.css?v=5.23">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
   .a-wrap h2{font-size:1.3rem;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
   .a-wrap h2 small{font-family:'Roboto',sans-serif;font-weight:500;font-size:0.85rem;color:var(--ink-soft);}
+  .pt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;} .pt-line input{width:120px;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;box-sizing:border-box;} .pt-line input[type=text]{width:220px;} .pt-line input#pt-slots{width:70px;}
+  .a-pfold > summary{cursor:pointer;list-style:none;} .a-pfold > summary::-webkit-details-marker{display:none;} .a-pfold > summary h2{display:inline-block;margin:0;} .a-pfold > summary h2::before{content:'▸ ';} .a-pfold[open] > summary h2::before{content:'▾ ';}
   .a-sub{font-size:1rem;margin:14px 0 6px;} .a-sub small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px;}
   .a-cfg td:nth-child(3){color:var(--ink-soft);font-size:.85rem;} .a-cfg input{width:86px;text-align:right;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;}
   .a-cfgbox{max-height:none !important;} .a-cfg{table-layout:fixed;} .a-cfg th:nth-child(1){width:42%;} .a-cfg th:nth-child(2){width:120px;}
@@ -89,7 +91,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:6px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.22">
+<link rel="stylesheet" href="public/theme.css?v=5.23">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -102,7 +104,7 @@
   <section id="a-users-sec" hidden>
     <h2>Uživatelé <small>přihlášení = zadal jméno a heslo (počítá se od verze 2.9.2) · aktivní = naposledy použil web nebo aplikaci (přesnost ~10 min)</small></h2>
     <div class="a-box"><table class="a-t" id="a-users"><thead><tr>
-      <th data-k="display_name">Přezdívka</th><th data-k="username">E-mail / login</th><th data-k="km">Hodnost</th><th class="num" data-k="km">Km</th><th class="num" data-k="routes">Tras</th><th class="num" data-k="rides">Projetí</th><th data-k="badges">Odznaky</th><th data-k="last_seen_at">Naposledy aktivní</th><th class="num" data-k="logins_30d">Přihlášení za 30 dní</th><th class="num" data-k="logins_total">Přihlášení celkem</th><th data-k="created_at">Registrace</th><th></th>
+      <th data-k="display_name">Přezdívka</th><th data-k="username">E-mail / login</th><th data-k="km">Hodnost</th><th class="num" data-k="km">Km</th><th class="num" data-k="routes">Tras</th><th class="num" data-k="rides">Projetí</th><th data-k="badges">Odznaky</th><th class="num" data-k="pts">Body</th><th class="num" data-k="slots">Sloty</th><th data-k="last_seen_at">Naposledy aktivní</th><th class="num" data-k="logins_30d">Přihlášení za 30 dní</th><th class="num" data-k="logins_total">Přihlášení celkem</th><th data-k="created_at">Registrace</th><th></th>
     </tr></thead><tbody></tbody></table></div>
   </section>
 
@@ -116,16 +118,13 @@
 
 
   <section id="a-pts-sec" hidden>
-    <h2>Body <small>ceny, odměny a limity; zůstatek člena jde upravit ručně (každá změna je v historii)</small></h2>
+    <details class="a-pfold"><summary><h2>Body <small>ceny, odměny a limity; body a sloty členů se upravují v přehledu uživatelů (rozbalit řádek tlačítkem Body)</small></h2></summary>
     <h3 class="a-sub">Příjmy <small>za co členové body dostávají</small></h3>
     <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-in"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
     <h3 class="a-sub">Výdaje <small>za co členové body utrácejí</small></h3>
     <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-out"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
     <p style="margin:10px 0 14px"><button class="a-btn green" type="button" id="a-pts-save">Uložit nastavení</button> <span id="a-pts-sum" class="a-note"></span></p>
-    <h3 class="a-sub">Členové <small>zůstatky a ruční úpravy</small></h3>
-    <div class="a-box"><table class="a-t" id="a-pts"><thead><tr>
-      <th>Přezdívka</th><th class="num">Body</th><th class="num">Extra sloty</th><th></th>
-    </tr></thead><tbody></tbody></table></div>
+    </details>
   </section>
 
   <section id="a-arch-sec" hidden>
@@ -151,11 +150,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.22"></script>
-<script src="public/errors.js?v=5.22"></script>
-<script src="public/rider.js?v=5.22"></script>
-<script src="public/header.js?v=5.22"></script>
-<script src="public/pwa.js?v=5.22"></script>
+<script src="public/config.js?v=5.23"></script>
+<script src="public/errors.js?v=5.23"></script>
+<script src="public/rider.js?v=5.23"></script>
+<script src="public/header.js?v=5.23"></script>
+<script src="public/pwa.js?v=5.23"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -312,9 +311,12 @@
   let users = [], me = null;
   // v4.23: řazení uživatelů klepnutím na záhlaví (stejně jako u tras)
   let uSortK = null, uSortDesc = true, uSortTh = -1;
+  let ptsMap = {}, ptsId = null;   // v5.23: body a sloty členů (jen admin)
   const uVal = (u, k) => {
     const R = window.CendurRider, st = u.stats || {};
     if(k === 'km') return +st.km || 0;
+    if(k === 'pts') return (ptsMap[u.id] || {}).balance || 0;
+    if(k === 'slots') return (ptsMap[u.id] || {}).extra_slots || 0;
     if(k === 'badges') return R && u.stats ? R.achievements(st, u.earned).filter(a => a.got).length : 0;
     if(/_at$/.test(k)) return u[k] ? new Date(u[k]).getTime() : 0;
     return u[k];
@@ -330,6 +332,44 @@
     if(!canChange) return '<span class="a-role-fixed">' + ROLE_NAMES[cur] + '</span>';
     return '<label class="a-role">Role <select data-role="' + u.id + '">' + opts.map(r => '<option value="' + r + '"' + (r === cur ? ' selected' : '') + '>' + ROLE_NAMES[r] + '</option>').join('') + '</select></label>';
   }
+  const isStaffRole = u => u.role === 'admin' || u.role === 'moderator';
+  function ptsCells(u){
+    const p = ptsMap[u.id];
+    if(!p) return '<td class="num">—</td><td class="num">—</td>';
+    return '<td class="num">' + (isStaffRole(u) ? '∞' : p.balance) + '</td><td class="num">' + p.extra_slots + '</td>';
+  }
+  function ptsRow(u){
+    const p = ptsMap[u.id] || { balance: 0, extra_slots: 0 };
+    return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Body: ' + esc(u.display_name) + '</b> · zůstatek ' + (isStaffRole(u) ? '∞' : p.balance + ' b.') + ' · extra sloty ' + p.extra_slots +
+      '<p class="pt-line"><input type="number" id="pt-amt" placeholder="+ / − body" > <input type="text" id="pt-note" placeholder="Poznámka" maxlength="200" > ' +
+      '<button class="a-btn green" type="button" data-pt-adjust="' + u.id + '">Upravit body</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|500|Nákup trika">+ Triko 500</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|100|Nákup samolepky">+ Samolepka 100</button></p>' +
+      '<p class="pt-line">Extra sloty soukromého atlasu: <input type="number" id="pt-slots" min="0" value="' + p.extra_slots + '" > <button class="a-btn" type="button" data-pt-slots="' + u.id + '">Uložit sloty</button></p>' +
+      '<div id="pt-hist" class="a-note">Načítám historii…</div><button class="a-btn" type="button" data-pt-close="1">Zavřít</button></div></td></tr>';
+  }
+  async function loadPtsMap(){
+    if(!isAdminMe()) return;
+    try{ const l = await api('/api/admin/points/users'); ptsMap = {}; l.forEach(x => { ptsMap[x.id] = x; }); }catch(e){}
+  }
+  async function loadPtsHist(id){
+    try{
+      const h = await api('/api/admin/points/users/' + id);
+      const el = $('pt-hist'); if(!el) return;
+      el.textContent = h.length ? h.slice(0, 15).map(x => (x.amount > 0 ? '+' : '') + x.amount + ' b. · ' + (x.note || x.source) + ' · ' + new Date(x.created_at).toLocaleDateString('cs-CZ')).join('\n') : 'Zatím žádné pohyby.';
+      el.style.whiteSpace = 'pre-line';
+    }catch(e){}
+  }
+  async function ptsSend(id, body){
+    try{ await api('/api/admin/points/users/' + id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); toast('Body upraveny.'); await loadPtsMap(); renderUsers(users); loadPtsHist(id); }catch(e){ toast(e.message); }
+  }
+  $('a-users').addEventListener('click', async ev => {
+    const pb = ev.target.closest('[data-pts]'), pa = ev.target.closest('[data-pt-adjust]'), pq = ev.target.closest('[data-pt-quick]'), ps = ev.target.closest('[data-pt-slots]'), pc = ev.target.closest('[data-pt-close]');
+    if(pb){ const id = Number(pb.dataset.pts); ptsId = ptsId === id ? null : id; resetId = null; removeId = null; await loadPtsMap(); renderUsers(users); if(ptsId) loadPtsHist(ptsId); return; }
+    if(pc){ ptsId = null; renderUsers(users); return; }
+    if(pa){ const amt = Number($('pt-amt').value); if(!amt){ toast('Zadej počet bodů (+ nebo −).'); return; } ptsSend(Number(pa.dataset.ptAdjust), { amount: amt, note: $('pt-note').value }); return; }
+    if(pq){ const [id, amt, note] = pq.dataset.ptQuick.split('|'); ptsSend(Number(id), { amount: Number(amt), note }); return; }
+    if(ps){ const id = Number(ps.dataset.ptSlots);
+      try{ await api('/api/admin/points/users/' + id + '/slots', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ extra: Number($('pt-slots').value) }) }); toast('Sloty uloženy.'); await loadPtsMap(); renderUsers(users); loadPtsHist(id); }catch(e){ toast(e.message); } }
+  });
   function renderUsers(list){
     users = list;
     const R = window.CendurRider;
@@ -355,12 +395,13 @@
       '<td>' + esc(u.username) + '</td>' +
       '<td>' + (b ? b.icon + ' ' + esc(b.name) : '—') + '</td><td class="num">' + (u.stats ? R.fmtKm(st.km).replace(' km', '') : '—') + '</td><td class="num">' + u.routes + '</td><td class="num">' + u.rides + '</td>' +
       '<td class="a-ach">' + (ach.length ? ach.map(a => '<span title="' + esc(a.name) + '">' + a.icon + '</span>').join('') : '—') + '</td>' +
+      ptsCells(u) +
       '<td>' + ago(u.last_seen_at) + '</td><td class="num big">' + u.logins_30d + '</td><td class="num big">' + u.logins_total + '</td>' +
       '<td>' + fmtDate(u.created_at) + '</td>' +
-      '<td>' + (u.is_approved ? (me && u.id !== me.id ? roleSelect(u) + (isAdminMe() ? '<button class="a-btn" type="button" data-reset="' + u.id + '">Resetovat heslo</button><button class="a-btn red" type="button" data-remove="' + u.id + '">Smazat účet</button>' : '') : '') : '<button class="a-btn green" type="button" data-approve="' + u.id + '">✓ Schválit</button><button class="a-btn red" type="button" data-reject="' + u.id + '">Zamítnout</button>') + '</td></tr>' +
-      (removeId === u.id ? removeRow(u) : '') + (resetId === u.id ? resetRow(u) : '');
+      '<td>' + (u.is_approved ? (me && u.id !== me.id ? roleSelect(u) + (isAdminMe() ? '<button class="a-btn" type="button" data-pts="' + u.id + '">Body</button><button class="a-btn" type="button" data-reset="' + u.id + '">Resetovat heslo</button><button class="a-btn red" type="button" data-remove="' + u.id + '">Smazat účet</button>' : '') : '') : '<button class="a-btn green" type="button" data-approve="' + u.id + '">✓ Schválit</button><button class="a-btn red" type="button" data-reject="' + u.id + '">Zamítnout</button>') + '</td></tr>' +
+      (removeId === u.id ? removeRow(u) : '') + (resetId === u.id ? resetRow(u) : '') + (ptsId === u.id ? ptsRow(u) : '');
     }).join('')
-      : '<tr><td colspan="12" class="a-empty">Žádní uživatelé.</td></tr>';
+      : '<tr><td colspan="14" class="a-empty">Žádní uživatelé.</td></tr>';
     const heads = Array.from($('a-users').querySelectorAll('thead th')).map(th => th.textContent.replace(/ [▲▼]$/, ''));
     tb.querySelectorAll('tr[data-uid] td').forEach(td => { const l = heads[td.cellIndex]; if(l && td.cellIndex > 0 && td.cellIndex < heads.length - 1) td.dataset.l = l; });
   }
@@ -378,12 +419,12 @@
   let resetId = null, resetShown = null;   // v4.60: reset hesla
   function resetRow(u){
     if(resetShown && resetShown.id === u.id){
-      return '<tr class="det a-remove"><td colspan="12"><div class="a-remove-in"><b>Dočasné heslo pro ' + esc(u.display_name) + '</b>' +
+      return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Dočasné heslo pro ' + esc(u.display_name) + '</b>' +
         '<p style="font-size:1.4rem;letter-spacing:.08em;font-family:monospace;user-select:all;margin:6px 0">' + esc(resetShown.password) + '</p>' +
         '<p class="a-note">Ukáže se jen teď. Pošli ho uživateli (' + esc(u.username) + '); po přihlášení si musí nastavit vlastní heslo.</p>' +
         '<button class="a-btn go" type="button" data-reset-copy="1">Zkopírovat</button><button class="a-btn" type="button" data-reset-close="1">Hotovo</button></div></td></tr>';
     }
-    return '<tr class="det a-remove"><td colspan="12"><div class="a-remove-in"><b>Resetovat heslo: ' + esc(u.display_name) + ' (' + esc(u.username) + ')</b>' +
+    return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Resetovat heslo: ' + esc(u.display_name) + ' (' + esc(u.username) + ')</b>' +
       '<p>Vytvoří se dočasné heslo a stávající přestane platit. Uživatel si po přihlášení musí zvolit nové.</p>' +
       '<button class="a-btn red" type="button" data-reset-ok="' + u.id + '">Vytvořit dočasné heslo</button><button class="a-btn" type="button" data-reset-close="1">Zrušit</button></div></td></tr>';
   }
@@ -392,7 +433,7 @@
     const others = users.filter(x => x.is_approved && x.id !== u.id);
     const pre = others.find(x => /^john[_ .-]?doe$/i.test(x.username)) || others.find(x => /archiv/i.test(x.username + " " + x.display_name)) || others.find(x => me && x.id === me.id);
     const total = (u.routes || 0) + (u.routes_archived || 0);
-    return '<tr class="det a-remove"><td colspan="12"><div class="a-remove-in">' +
+    return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in">' +
       '<b>Smazat účet ' + esc(u.display_name) + ' (' + esc(u.username) + ')</b>' +
       (u.routes || u.routes_archived
         ? '<p>Má <b>' + (u.routes || 0) + '</b> ' + (u.routes === 1 ? 'trasu' : (u.routes > 1 && u.routes < 5) ? 'trasy' : 'tras') + (u.routes_archived ? ' a ' + u.routes_archived + ' v archivu smazaných' : '') + '. Všechny se převedou na účet: ' +
@@ -538,20 +579,6 @@
     const c = await api('/api/admin/points/config');
     fillCfg('a-pts-in', PTS_IN, c.config); fillCfg('a-pts-out', PTS_OUT, c.config);
     const s = await api('/api/admin/points/summary'); $('a-pts-sum').textContent = 'Vydáno ' + s.issued + ' b. · utraceno ' + s.spent + ' b.' + (s.issued ? ' (' + Math.round(100 * s.spent / s.issued) + ' %)' : '');
-    const us = await api('/api/admin/points/users'); const tb = $('a-pts').querySelector('tbody'); tb.innerHTML = '';
-    us.forEach(u => { const tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + esc(u.display_name) + '</td><td class="num">' + (u.role === 'admin' || u.role === 'moderator' ? '∞' : u.balance) + '</td><td class="num">' + u.extra_slots + '</td><td></td>';
-      const td = tr.lastChild;
-      const btn = (t, fn) => { const b = document.createElement('button'); b.className = 'a-btn'; b.type = 'button'; b.textContent = t; b.addEventListener('click', fn); td.appendChild(b); };
-      btn('Upravit body', async () => { const v = prompt('Kolik bodů přičíst (záporné = odečíst)? ' + u.display_name); if(v == null) return; const note = prompt('Poznámka (např. triko, mikina)?', '') || '';
-        try{ await api('/api/admin/points/users/' + u.id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: Number(v), note }) }); loadPoints(); }catch(e){ toast(e.message); } });
-      const quick = (t, amt, note) => btn(t, async () => { if(!confirm(u.display_name + ': přičíst ' + amt + ' b. (' + note + ')?')) return;
-        try{ await api('/api/admin/points/users/' + u.id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: amt, note }) }); loadPoints(); }catch(e){ toast(e.message); } });
-      quick('+ Triko 500', 500, 'Nákup trika'); quick('+ Samolepka 100', 100, 'Nákup samolepky');
-      btn('Sloty', async () => { const v = prompt('Počet dokoupených slotů pro ' + u.display_name, u.extra_slots); if(v == null) return;
-        try{ await api('/api/admin/points/users/' + u.id + '/slots', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ extra: Number(v) }) }); loadPoints(); }catch(e){ toast(e.message); } });
-      btn('Historie', async () => { const h = await api('/api/admin/points/users/' + u.id); alert(h.length ? h.map(x => (x.amount > 0 ? '+' : '') + x.amount + '  ' + (x.note || x.source) + '  ' + new Date(x.created_at).toLocaleDateString('cs-CZ')).join('\n') : 'Zatím nic.'); });
-      tb.appendChild(tr); });
   }
   $('a-pts-save').addEventListener('click', async () => {
     const body = {}; $('a-pts-sec').querySelectorAll('.a-cfg input').forEach(i => { body[i.dataset.k] = Number(i.value); });
@@ -561,7 +588,7 @@
   async function loadAll(){
     if(!isAdminMe()){ renderUsers(await api('/api/admin/users')); return; }   // moderátor vidí jen uživatele
     const [s, ar, us] = await Promise.all([ api('/api/admin/stats'), api('/api/admin/archive'), api('/api/admin/users') ]);
-    stats = s; arch = ar; renderStats(); renderArch(); renderUsers(us);
+    stats = s; arch = ar; await loadPtsMap(); renderStats(); renderArch(); renderUsers(us);
     try{ await loadErrs(); $('a-err-sec').hidden = false; }catch(e){}
     try{ await loadPoints(); $('a-pts-sec').hidden = false; }catch(e){}
   }
