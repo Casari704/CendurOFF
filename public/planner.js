@@ -1220,6 +1220,7 @@ async function loadRouteList(){
   const sel = document.getElementById('pl-route-select') || document.createElement('select');
   try{
     allRoutes = await api('/api/routes');
+    if(window.CendurHeader && window.CendurHeader.filterScope) allRoutes = window.CendurHeader.filterScope(allRoutes);   // v5.14
     allRoutes.sort((a,b)=> String(a.name||'').localeCompare(String(b.name||''), 'cs', { sensitivity:'base', numeric:true }));
   }catch(e){
     sel.innerHTML = '<option value="">Trasy se nepodařilo načíst</option>';

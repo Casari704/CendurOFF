@@ -659,12 +659,14 @@ function initMap(){
   if(legend) legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<span>${typeDot(t)}${ROUTE_TYPES[t].label}</span>`).join('');
 }
 
+window.addEventListener('cendur:scope', () => { loadRoutes(); });
 async function loadRoutes(){
   const listEl = document.getElementById('route-items');
   const countEl = document.getElementById('route-count');
   let routes = [];
   try{
     routes = await api('/api/routes');
+    if(window.CendurHeader && window.CendurHeader.filterScope) routes = window.CendurHeader.filterScope(routes);   // v5.14: Atlas / Moje trasy / Vše
     // seznam tras abecedně podle názvu (česká abeceda: Č po C, Ch po H; čísla podle hodnoty)
     routes.sort((a,b)=> String(a.name||'').localeCompare(String(b.name||''), 'cs', { sensitivity:'base', numeric:true }));
     if(window.CendurRides) window.CendurRides.setRoutes(routes);   // v2.5: počítání projetí tras
@@ -1757,7 +1759,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
       body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast(route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 3500);
+    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v Moje trasy. Zobrazíš ji přepnutím v hlavním menu.' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();

@@ -80,6 +80,10 @@
       .tm-head span{margin-left:auto;font-size:0.82rem;color:#C9B87A;text-align:right;}
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;}
       .tm-head .tm-uv span{margin-left:0;}
+      .tm-scope{display:none;margin-top:6px;text-align:right;}
+      #tile-menu.home .tm-scope{display:block;}
+      .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid #3A4A3C;border-radius:8px;padding:6px 8px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
+      .tm-scope small{display:block;font-size:0.72rem;color:#C9B87A;margin-top:2px;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.12em;color:#C9B87A;font-weight:700;margin:2px 2px -4px;}
@@ -125,7 +129,8 @@
       `<a class="tm-tile ${cls}${id===page ? ' cur' : ''}" href="${href}" data-page="${id}">${title}${sub ? '<small>' + sub + '</small>' : ''}</a>`;
     document.body.insertAdjacentHTML('beforeend', `
 <div id="tile-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
-  <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small></div></div>
+  <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
+    <div class="tm-scope" id="tm-scope-wrap" hidden><select id="tm-scope" aria-label="Které trasy zobrazit"><option value="atlas">Atlas</option><option value="mine">Moje trasy</option><option value="all">Vše</option></select><small id="tm-scope-note"></small></div></div></div>
   <div class="tm-col"><div class="tm-lbl">JÍZDA</div><div class="tm-grp tm-one">
     ${T('tm-an','atlas','index.html','ATLAS','mapa, navigace, roadbook, stopař')}
   </div></div>
@@ -280,8 +285,36 @@
   }
   if(ptsBtn) ptsBtn.addEventListener('click', ()=>{ if(page !== 'nastaveni') location.href = 'nastaveni.html#body'; else { const c = document.getElementById('s-body'); if(c) c.scrollIntoView({ behavior:'smooth' }); } });
 
+  // v5.14: které trasy se zobrazují – Atlas (sdílené) / Moje trasy (osobní) / Vše; volí se v hlavním menu, platí pro Atlas, plánovač i roadbook
+  const SCOPE_KEY = 'cenduroff.scope';
+  const SCOPE_NOTE = { atlas:'sdílené s ostatními', mine:'jen moje, nikdo jiný je nevidí', all:'Atlas i moje trasy dohromady' };
+  function scopeMode(){
+    if(!user) return 'atlas';
+    let v = null; try{ v = localStorage.getItem(SCOPE_KEY); }catch(e){}
+    return SCOPE_NOTE[v] ? v : 'atlas';
+  }
+  function filterScope(list){
+    const m = scopeMode();
+    if(m === 'all') return list;
+    return list.filter(r => m === 'mine' ? r.scope === 'personal' : r.scope !== 'personal');
+  }
+  const scopeSel = document.getElementById('tm-scope');
+  function showScope(){
+    const w = document.getElementById('tm-scope-wrap');
+    if(!w || !scopeSel) return;
+    w.hidden = !user;
+    scopeSel.value = scopeMode();
+    document.getElementById('tm-scope-note').textContent = SCOPE_NOTE[scopeSel.value];
+  }
+  if(scopeSel) scopeSel.addEventListener('change', () => {
+    try{ localStorage.setItem(SCOPE_KEY, scopeSel.value); }catch(e){}
+    document.getElementById('tm-scope-note').textContent = SCOPE_NOTE[scopeSel.value];
+    window.dispatchEvent(new CustomEvent('cendur:scope'));
+  });
+
   function setUser(u){
     user = u || null;
+    showScope();
     if(user) refreshPoints(); else setPoints(null);
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
     userBtn.hidden = !user;
@@ -433,7 +466,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

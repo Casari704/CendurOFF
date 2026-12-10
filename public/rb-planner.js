@@ -656,6 +656,7 @@ function snapshot(){
 async function openRoute(id){
   const r = routes.find(x => x.id === id);
   if(!r){ toast('Trasa nenalezena.'); return; }
+  if(r.scope === 'personal'){ toast('Roadbook jde vytvořit jen u tras v Atlasu. Trasu nejdřív zveřejni.', 5000); return; }
   if(route && route.id === id && !pickMode) return;
   if(route && route.id === id && pickMode){ setPickMode(false); return; }
   snapshot();
@@ -802,7 +803,7 @@ function showMobileBlock(){
   setTimeout(() => map.invalidateSize(), 50);
   try{
     const [list, sums] = await Promise.all([ api('/api/routes'), api('/api/roadbooks').catch(() => []) ]);
-    routes = list; rbSummary = {};
+    routes = (window.CendurHeader && window.CendurHeader.filterScope) ? window.CendurHeader.filterScope(list) : list; rbSummary = {};
     (sums || []).forEach(s => { rbSummary[s.route_id] = s; });
   }catch(e){ toast('Trasy se nepodařilo načíst: ' + e.message, 6000); }
   fillRouteSelect();
