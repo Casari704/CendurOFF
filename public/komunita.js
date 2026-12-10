@@ -542,7 +542,7 @@
   function eClose(){
     const f = eEl('k-eform'); f.hidden = true; f.reset(); ev.files = []; ev.old = []; ev.editId = 0;
     f.querySelector('.k-err').textContent = ''; f.querySelector('.k-thumbs').innerHTML = '';
-    f.querySelector('.k-files').hidden = false; f.querySelector('button[type=submit]').textContent = 'Přidat akci';
+    f.querySelector('.k-files').hidden = false; f.classList.remove('k-editing'); f.querySelector('button[type=submit]').textContent = 'Přidat akci';
     f.querySelector('.k-fhint').textContent = 'Nejvýš 3 fotky, první je hlavní';
   }
   (function(){
@@ -632,7 +632,7 @@
       if(ed){
         const d = JSON.parse(art.dataset.ev); eClose();
         f.title.value = d.title; f.dfrom.value = d.date_from; f.dto.value = d.date_to && d.date_to !== d.date_from ? d.date_to : ''; f.place.value = d.place; f.description.value = d.description || ''; f.url.value = d.url || '';
-        ev.editId = Number(ed.dataset.eedit); ev.old = (d.photos || []).slice(); ev.files = []; drawEThumb(); f.querySelector('button[type=submit]').textContent = 'Uložit změny';
+        ev.editId = Number(ed.dataset.eedit); ev.old = (d.photos || []).slice(); ev.files = []; drawEThumb(); f.classList.add('k-editing'); f.querySelector('button[type=submit]').textContent = 'Uložit změny';
         f.hidden = false; f.scrollIntoView({ block:'nearest' }); f.title.focus(); return;
       }
       const dl = e.target.closest('[data-edel]');
@@ -721,7 +721,7 @@
   }
   function pClose(){
     const f = eEl('k-pform'); f.hidden = true; f.reset(); pl.files = []; pl.old = []; pl.editId = 0;
-    f.querySelector('.k-err').textContent = ''; f.querySelector('.k-files').hidden = false; f.querySelector('button[type=submit]').textContent = 'Přidat místo'; drawPThumbs();
+    f.querySelector('.k-err').textContent = ''; f.querySelector('.k-files').hidden = false; f.classList.remove('k-editing'); f.querySelector('button[type=submit]').textContent = 'Přidat místo'; drawPThumbs();
   }
   function parseCoords(v){
     v = String(v || '').trim(); if(!v) return { lat:'', lon:'' };
@@ -809,7 +809,7 @@
         const d = JSON.parse(art.dataset.pl); pClose();
         f.name.value = d.name; f.category.value = d.category; f.locality.value = d.locality || '';
         f.coords.value = d.lat != null ? d.lat + ', ' + d.lon : ''; f.description.value = d.description || ''; f.url.value = d.url || '';
-        pl.editId = Number(ed.dataset.pedit); pl.old = JSON.parse(art.dataset.photos || '[]'); drawPThumbs(); f.querySelector('button[type=submit]').textContent = 'Uložit změny';
+        pl.editId = Number(ed.dataset.pedit); pl.old = JSON.parse(art.dataset.photos || '[]'); drawPThumbs(); f.classList.add('k-editing'); f.querySelector('button[type=submit]').textContent = 'Uložit změny';
         f.hidden = false; f.scrollIntoView({ block:'nearest' }); f.name.focus(); return;
       }
       const dl = e.target.closest('[data-pdel]');

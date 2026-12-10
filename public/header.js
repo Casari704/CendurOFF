@@ -323,8 +323,35 @@
     window.dispatchEvent(new CustomEvent('cendur:scope'));
   });
 
+  // v5.30: body z pravidel – prvky s data-pts="klíč" a data-pts-tpl="text {p}" se samy vyplní aktuální hodnotou z adminu
+  //  (jedna nepovinná cache v sessionStorage na 5 min; admin/moderátor body nesbírají, takže u nich se nápověda skryje)
+  let ptsStaff = false, ptsP = null;
+  const bodu = n => n + ' ' + (n === 1 ? 'bod' : (n >= 2 && n <= 4) ? 'body' : 'bodů');
+  function ptsRules(){
+    if(ptsP) return ptsP;
+    ptsP = (async () => {
+      try{ const c = JSON.parse(sessionStorage.getItem('cenduroff.ptsrules') || 'null'); if(c && Date.now() - c.t < 300000) return c.r; }catch(e){}
+      const r = await fetch((window.CENDUROFF_API_URL || '') + '/api/points/rules'); if(!r.ok) throw new Error('rules');
+      const d = await r.json(); try{ sessionStorage.setItem('cenduroff.ptsrules', JSON.stringify({ t:Date.now(), r:d })); }catch(e){}
+      return d;
+    })().catch(() => { ptsP = null; return null; });
+    return ptsP;
+  }
+  function fillPts(force){
+    const els = document.querySelectorAll(force ? '[data-pts]' : '[data-pts]:not([data-pts-ok])'); if(!els.length) return;
+    ptsRules().then(r => { if(!r) return; els.forEach(el => {
+      const n = Number(r[el.dataset.pts]);
+      el.dataset.ptsOk = '1';
+      if(!n || ptsStaff){ el.hidden = true; return; }
+      el.textContent = (el.dataset.ptsTpl || '{p}').replace('{p}', bodu(n)).replace('{km}', r.reward_route_min_km || 0);
+      el.hidden = false;
+    }); });
+  }
+  { let q = 0; new MutationObserver(() => { if(!q){ q = 1; requestAnimationFrame(() => { q = 0; fillPts(false); }); } }).observe(document.documentElement, { childList:true, subtree:true });
+    document.addEventListener('DOMContentLoaded', () => fillPts(false)); }
   function setUser(u){
     user = u || null;
+    ptsStaff = !!(user && (user.role === 'admin' || user.role === 'moderator')); fillPts(true);
     showScope();
     if(user) refreshPoints(); else setPoints(null);
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
@@ -477,7 +504,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

@@ -7,3 +7,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .primary-btn,.k-btn,.m-btn-moss,.m-btn-rust,.pl-grid button{border:1px solid var(--gold-line);transition:background-color .15s,border-color .15s;}
 .primary-btn:hover,.k-btn:hover,.m-btn-moss:hover,.m-btn-rust:hover{border-color:var(--gold-line-hi);}
 .btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s;} .btn:hover{border-color:var(--gold-line-hi);}
+
+/* v5.30: nápověda k bodům (plní header.js z pravidel v adminu) */
+.pts-hint{display:block;font-size:0.82rem;color:#8A6B1F;margin:4px 0;}
+.pts-hint[hidden]{display:none !important;}
+.k-form.k-editing .pts-hint{display:none !important;}

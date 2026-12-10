@@ -1053,6 +1053,7 @@ function reviewFormHtml(mine){
   return `
     <div class="review-form" id="review-form"${mine ? ' style="display:none;"' : ''}>
       <textarea id="review-text" maxlength="4000" placeholder="Napiš svou zkušenost s trasou (max. 200 slov)…">${mine ? escapeHtml(mine.text) : ''}</textarea>
+      ${mine ? '' : '<small class="pts-hint" data-pts="reward_review" data-pts-tpl="Touto recenzí (od 10 slov) získáš {p}." hidden></small>'}
       <div class="review-form-foot">
         <span class="review-counter" id="review-counter">0 / 200 slov</span>
         <div class="review-form-actions">
@@ -1430,7 +1431,8 @@ async function openDetail(id){
         <h3>Doplnit trasu</h3>
         <p class="hint">Chybí trase fotky nebo popis? Můžeš je doplnit. Autor trasy (${escapeHtml(route.owner_display)}) je pořád nadřazený – může je kdykoli vyměnit nebo smazat.</p>
         ${photos.length < 3 ? `<label class="contrib-label" for="photo-input">Přidat fotku (zbývá ${3 - photos.length} z 3)</label>
-        <input type="file" id="photo-input" accept="image/*">` : ''}
+        <input type="file" id="photo-input" accept="image/*">
+        <small class="pts-hint" data-pts="reward_photo" data-pts-tpl="Touto fotkou získáš {p}." hidden></small>` : ''}
         ${!route.description || route.description_by === currentUser.id ? `<label class="contrib-label" for="contrib-desc">${route.description ? 'Upravit tvůj popis' : 'Napsat popis trasy'}</label>
         <textarea id="contrib-desc" maxlength="5000" placeholder="Jaká je trasa, povrch, obtížnost, na co si dát pozor…">${escapeHtml(route.description || '')}</textarea>
         <button class="primary-btn" id="contrib-desc-save" type="button">Uložit popis</button>` : ''}

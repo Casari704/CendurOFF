@@ -37,6 +37,16 @@
       if(!d.history.length){ const li = document.createElement('li'); li.textContent = 'Zatím nic.'; ul.appendChild(li); }
     }catch(e){ $('s-pts').textContent = '—'; }
   }
+  async function loadWays(){
+    const ul = $('s-pts-ways'); if(!ul || !window.CendurHeader) return;
+    const c = await window.CendurHeader.ptsRules(); if(!c) return; const b = window.CendurHeader.bodu;
+    const row = (k, t) => c[k] > 0 ? '<li>' + t.replace('{p}', '<b>' + b(c[k]) + '</b>') + '</li>' : '';
+    ul.innerHTML = '<li><b>Získáš:</b></li>' +
+      row('reward_route', 'nová trasa ve veřejném atlasu (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'fotka k trase: {p}') + row('reward_review', 'recenze trasy (od 10 slov): {p}') +
+      row('reward_place', 'nové místo v Komunitě: {p}') + row('reward_event', 'nová akce v Komunitě: {p}') + row('reward_rank', 'každá nová hodnost: {p}') + row('reward_badge', 'každý nový odznak: {p}') +
+      (c.daily_cap > 0 ? '<li class="s-hint">Za běžnou aktivitu nejvýš ' + b(c.daily_cap) + ' denně (hodnosti a odznaky se do limitu nepočítají).</li>' : '') +
+      '<li><b>Utratíš:</b></li>' + row('download_price', 'stažení cizí trasy: {p}') + row('slot_price', 'další slot soukromého atlasu: {p}') + (c.slots_free ? '<li>Tras v soukromém atlasu zdarma: ' + c.slots_free + '.</li>' : '');
+  }
   document.addEventListener('click', async e => {
     if(!e.target || e.target.id !== 's-slot-buy') return;
     try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
@@ -49,7 +59,7 @@
     if(!user){ location.replace('index.html?next=' + encodeURIComponent('nastaveni.html')); return; }
     document.body.classList.remove('auth-pending');
     if(window.CendurHeader) window.CendurHeader.setUser(user);
-    loadPoints();
+    loadPoints(); loadWays();
     $('s-name').textContent = user.displayName;
     $('s-role').textContent = ({ admin:'administrátor', moderator:'moderátor', reporter:'reporter' }[user.role] || 'uživatel') + (user.username && user.username.toLowerCase() !== String(user.displayName).toLowerCase() ? ' · přihlašovací jméno ' + user.username : '');
     $('s-admin-row').hidden = user.role !== 'admin' && user.role !== 'moderator';
@@ -106,7 +116,6 @@
       const p = await api('/api/profile');
       $('s-bike').value = p.bike || '';
       showProfile(p); showAchievements(p);
-      try{ const c = await api('/api/points/rules'); if(c.reward_rank) $('s-rank-bonus').textContent = 'Za každou novou hodnost +' + c.reward_rank + ' b.'; if(c.reward_badge) $('s-badge-bonus').textContent = 'Za každý nový odznak +' + c.reward_badge + ' b.'; }catch(e){}
       if(location.hash === '#odznaky') setTimeout(() => { const el = $('s-ach-card'); if(el) el.scrollIntoView({ block:'start' }); }, 50);
     }catch(e){ $('s-km').textContent = 'profil se nepodařilo načíst'; }
   }
