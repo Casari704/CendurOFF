@@ -74,11 +74,11 @@ test('málo bodů = 402 a nic se neúčtuje; slot stojí 30 b', async () => {
   assert.strictEqual(r.data.balance, 75);
 });
 
-test('admin stahuje zdarma a body nesbírá; odměna má denní strop a vrací se při smazání', async () => {
+test('admin se počítá jako ostatní (platí i sbírá); odměna má denní strop a vrací se při smazání', async () => {
   const { call, app, db } = makeEnv();
   let r = await call('POST', '/api/points/download', { id: 2, role: 'admin' }, { routeIds: [11] });
-  assert.strictEqual(r.data.charged, 0);
-  assert.strictEqual(await app.locals.points.award(2, 'route', null, 'x', 'r1'), 0);
+  assert.strictEqual(r.data.charged, 10);
+  assert.strictEqual(await app.locals.points.award(2, 'route', null, 'x', 'r1'), 30);
   assert.strictEqual(await app.locals.points.award(1, 'route', null, 'x', 'route77'), 30);
   assert.strictEqual(await app.locals.points.award(1, 'route', null, 'x', 'route77'), 0);   // stejná trasa podruhé nic
   assert.strictEqual(await app.locals.points.award(1, 'event', 90, 'x', 'e1'), 70);        // strop 100 / den

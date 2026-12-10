@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.32">
-<link rel="stylesheet" href="public/faq.css?v=5.32">
+<link rel="stylesheet" href="public/style.css?v=5.33">
+<link rel="stylesheet" href="public/faq.css?v=5.33">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -91,7 +91,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:6px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.32">
+<link rel="stylesheet" href="public/theme.css?v=5.33">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -150,11 +150,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.32"></script>
-<script src="public/errors.js?v=5.32"></script>
-<script src="public/rider.js?v=5.32"></script>
-<script src="public/header.js?v=5.32"></script>
-<script src="public/pwa.js?v=5.32"></script>
+<script src="public/config.js?v=5.33"></script>
+<script src="public/errors.js?v=5.33"></script>
+<script src="public/rider.js?v=5.33"></script>
+<script src="public/header.js?v=5.33"></script>
+<script src="public/pwa.js?v=5.33"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -332,15 +332,14 @@
     if(!canChange) return '<span class="a-role-fixed">' + ROLE_NAMES[cur] + '</span>';
     return '<label class="a-role">Role <select data-role="' + u.id + '">' + opts.map(r => '<option value="' + r + '"' + (r === cur ? ' selected' : '') + '>' + ROLE_NAMES[r] + '</option>').join('') + '</select></label>';
   }
-  const isStaffRole = u => u.role === 'admin' || u.role === 'moderator';
   function ptsCells(u){
     const p = ptsMap[u.id];
     if(!p) return '<td class="num">—</td><td class="num">—</td>';
-    return '<td class="num">' + (isStaffRole(u) ? '∞' : p.balance) + '</td><td class="num">' + p.extra_slots + '</td>';
+    return '<td class="num">' + p.balance + '</td><td class="num">' + p.extra_slots + '</td>';
   }
   function ptsRow(u){
     const p = ptsMap[u.id] || { balance: 0, extra_slots: 0 };
-    return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Body: ' + esc(u.display_name) + '</b> · zůstatek ' + (isStaffRole(u) ? '∞' : p.balance + ' b.') + ' · extra sloty ' + p.extra_slots +
+    return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Body: ' + esc(u.display_name) + '</b> · zůstatek ' + (p.balance + ' b.') + ' · extra sloty ' + p.extra_slots +
       '<p class="pt-line"><input type="number" id="pt-amt" placeholder="+ / − body" > <input type="text" id="pt-note" placeholder="Poznámka" maxlength="200" > ' +
       '<button class="a-btn green" type="button" data-pt-adjust="' + u.id + '">Upravit body</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|500|Nákup trika">+ Triko 500</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|100|Nákup samolepky">+ Samolepka 100</button></p>' +
       '<p class="pt-line">Extra sloty soukromého atlasu: <input type="number" id="pt-slots" min="0" value="' + p.extra_slots + '" > <button class="a-btn" type="button" data-pt-slots="' + u.id + '">Uložit sloty</button></p>' +

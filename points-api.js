@@ -5,7 +5,7 @@
 //  - points_ledger: každá změna zůstatku je řádek (nic se nepřepisuje potichu)
 //  - users.extra_slots: dokoupené sloty osobního atlasu (routes.scope = 'personal')
 //  - route_downloads: stažená trasa zůstane zdarma napořád
-//  - admin a moderátor stahují zdarma a body nesbírají ani neutrácí
+//  - admin a moderátor se počítají stejně jako ostatní členové (od v5.33)
 //
 // Připojení: require('./points-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
 // ---------------------------------------------------------------
@@ -104,7 +104,8 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     r.rows.forEach(x => { if (x.key in DEFAULTS && Number.isFinite(Number(x.value))) c[x.key] = Number(x.value); });
     return c;
   }
-  const staff = role => role === 'admin' || role === 'moderator';
+  // v5.33: admin a moderátor se počítají stejně jako ostatní (sbírají i utrácejí body); body si admin upraví v administraci
+  const staff = () => false;
   async function userRow(id) {
     const r = await pool.query('SELECT id, role, is_approved, created_at, extra_slots FROM users WHERE id = $1', [id]);
     return r.rows[0];
