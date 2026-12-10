@@ -78,13 +78,13 @@
       .tm-head img{height:34px;border-radius:5px;}
       .tm-head b{font-family:'Exo 2',sans-serif;font-size:1.35rem;font-weight:700;}
       .tm-head span{margin-left:auto;font-size:0.82rem;color:#C9B87A;text-align:right;}
-      .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;}
+      .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
+      .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;} .tm-head .tm-uv .tm-scope{order:3;flex-basis:100%;}
       .tm-head .tm-uv span{margin-left:0;}
       .tm-sc{font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
       .tm-scope{display:none;margin-top:6px;text-align:right;}
       #tile-menu.open .tm-scope{display:block;}
       .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid #3A4A3C;border-radius:8px;padding:6px 8px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
-      .tm-scope small{display:block;font-size:0.72rem;color:#C9B87A;margin-top:2px;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
@@ -136,7 +136,7 @@
     document.body.insertAdjacentHTML('beforeend', `
 <div id="tile-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
   <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
-    <div class="tm-scope" id="tm-scope-wrap" hidden><select id="tm-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select><small id="tm-scope-note"></small></div></div></div>
+    <div class="tm-scope" id="tm-scope-wrap" hidden><select id="tm-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select></div></div></div>
   <div class="tm-col"><div class="tm-lbl">JÍZDA</div><div class="tm-grp tm-one">
     ${T('tm-an','atlas','index.html','ATLAS<span class="tm-sc" id="tm-atlas-sc"></span>','mapa, navigace, roadbook, stopař')}
   </div></div>
@@ -316,11 +316,9 @@
     w.hidden = !user;
     scopeSel.value = scopeMode();
     showTileScope();
-    document.getElementById('tm-scope-note').textContent = SCOPE_NOTE[scopeSel.value];
   }
   if(scopeSel) scopeSel.addEventListener('change', () => {
     try{ localStorage.setItem(SCOPE_KEY, scopeSel.value); }catch(e){}
-    document.getElementById('tm-scope-note').textContent = SCOPE_NOTE[scopeSel.value];
     showTileScope();
     window.dispatchEvent(new CustomEvent('cendur:scope'));
   });
