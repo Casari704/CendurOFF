@@ -811,7 +811,7 @@ body.ride-ui.recording #selection-bar{ bottom:var(--rbm); }
 body.ride-ui #layer-menu{ max-width:calc(100vw - var(--rb) - 32px); }
 /* hlášky v jízdním režimu nahoře pod lištou záznamu, ať nezakrývají šipku a trasu před ní */
 body.ride-ui .toast{
-  bottom:auto; top:calc(var(--rt) + var(--rb) + 10px);
+  bottom:auto; top:max(calc(var(--rt) + var(--rb) + 10px), calc(var(--rec-bottom, 0px) + 10px));
   max-width:calc(100vw - (var(--rb) + var(--re) * 2) * 2 - 8px); text-align:center;
 }
 

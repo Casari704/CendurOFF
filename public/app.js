@@ -2274,14 +2274,28 @@ function freeDistM(route, la, lo, limit){
   }
   return Math.sqrt(best);
 }
-// v4.49: lišta Stopaře za jízdy pod hláškami nahoře (dřív ležela přes „Volná jízda“)
+// v5.39: lišta Stopaře za jízdy drží pevné místo nahoře (neposkakuje) a hlášky (Volná jízda, GPS, mimo trasu) i toasty jsou pod ní.
+//  Dřív ležela lišta pod hláškami, takže každá nová hláška ji posunula nebo ji překryla.
 function placeRecPanel(){
   const rp = document.getElementById('rec-panel'), hud = document.getElementById('free-hud');
   if(!rp) return;
-  if(!document.body.classList.contains('ride-ui') || !rp.classList.contains('open') || !hud || !hud.classList.contains('open') || !hud.offsetHeight){ rp.style.top = ''; return; }
-  const top = Math.round(hud.getBoundingClientRect().bottom + 8) + 'px';
-  if(rp.style.top !== top) rp.style.top = top;
+  const root = document.documentElement;
+  rp.style.top = '';
+  if(!document.body.classList.contains('ride-ui') || !rp.classList.contains('open')){
+    if(hud && hud.style.top) hud.style.top = '';
+    root.style.removeProperty('--rec-bottom'); return;
+  }
+  const b = Math.round(rp.getBoundingClientRect().bottom);
+  root.style.setProperty('--rec-bottom', b + 'px');
+  if(hud){ const t = (b + 8) + 'px'; if(hud.style.top !== t) hud.style.top = t; }
 }
+(function(){
+  const rp = document.getElementById('rec-panel'); if(!rp) return;
+  let raf = 0; const soon = () => { if(!raf) raf = requestAnimationFrame(() => { raf = 0; placeRecPanel(); }); };
+  if(window.ResizeObserver) new ResizeObserver(soon).observe(rp);
+  new MutationObserver(soon).observe(rp, { attributes:true, attributeFilter:['class'] });
+  new MutationObserver(soon).observe(document.body, { attributes:true, attributeFilter:['class'] });
+})();
 window.addEventListener('resize', () => setTimeout(placeRecPanel, 300));
 function freeEnsureHud(){
   if(document.getElementById('free-hud')) return;
