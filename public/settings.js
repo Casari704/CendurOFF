@@ -42,10 +42,10 @@
     const c = await window.CendurHeader.ptsRules(); if(!c) return; const b = window.CendurHeader.bodu;
     const row = (k, t) => c[k] > 0 ? '<li>' + t.replace('{p}', '<b>' + b(c[k]) + '</b>') + '</li>' : '';
     ul.innerHTML = '<li><b>Získáš:</b></li>' +
-      row('reward_route', 'nová trasa ve veřejném atlasu (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'fotka k trase: {p}') + row('reward_review', 'recenze trasy (od 10 slov): {p}') +
-      row('reward_place', 'nové místo v Komunitě: {p}') + row('reward_event', 'nová akce v Komunitě: {p}') + row('reward_rank', 'každá nová hodnost: {p}') + row('reward_badge', 'každý nový odznak: {p}') +
-      (c.daily_cap > 0 ? '<li class="s-hint">Za běžnou aktivitu nejvýš ' + b(c.daily_cap) + ' denně (hodnosti a odznaky se do limitu nepočítají).</li>' : '') +
-      '<li><b>Utratíš:</b></li>' + row('download_price', 'stažení cizí trasy: {p}') + row('slot_price', 'další slot soukromého atlasu: {p}') + (c.slots_free ? '<li>Tras v soukromém atlasu zdarma: ' + c.slots_free + '.</li>' : '');
+      row('reward_route', 'Přidání nové trasy do veřejného atlasu (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'Přidání fotky k trase: {p}') + row('reward_review', 'Napsání recenze trasy (od 10 slov): {p}') +
+      row('reward_place', 'Přidání nového místa: {p}') + row('reward_event', 'Přidání nové akce: {p}') + row('reward_rank', 'Získání nové hodnosti: {p}') + row('reward_badge', 'Získání nového odznaku: {p}') +
+      (c.daily_cap > 0 ? '<li class="s-hint">Maximálně ' + b(c.daily_cap) + ' denně (hodnosti a odznaky se nepočítají).</li>' : '') +
+      '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromého atlasu: {p}') + (c.slots_free ? '<li>Tras v soukromém atlasu zdarma: ' + c.slots_free + '.</li>' : '');
   }
   document.addEventListener('click', async e => {
     if(!e.target || e.target.id !== 's-slot-buy') return;
