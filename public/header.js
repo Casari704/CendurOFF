@@ -38,7 +38,7 @@
     .concat(MENU_PAGES.map((p, i)=>Object.assign({ sep: i === 0 }, p)))
     .concat(HELP_PAGES.map((p, i)=>Object.assign({ sep: i === 0 }, p)));
   // v3.2: Nastavení účtu je samostatná stránka (nastaveni.html)
-  const SETTINGS_PAGE = { id:'nastaveni', label:'Nastavení účtu', href:'nastaveni.html' };
+  const SETTINGS_PAGE = { id:'nastaveni', label:'Můj účet', href:'nastaveni.html' };
   const current = ALL_PAGES.find(p=>p.id===page) || (page === 'admin' ? ADMIN_PAGE : page === 'nastaveni' ? SETTINGS_PAGE : PAGES[0]);
 
   // v2.11: hlavička je jen tenký pruh – „← Zpět“ na dlaždice, název stránky a tlačítka stránky.
@@ -146,7 +146,7 @@
   </div></div>
   <div class="tm-side">
     <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Komunita</a>
-    <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Nastavení účtu</button>
+    <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Můj účet</button>
     <a class="tm-s${page==='faq' ? ' cur' : ''}" href="faq.html">Nápověda</a>
     <a class="tm-s${page==='merch' ? ' cur' : ''}" href="merch.html">Merch</a>
   </div>
@@ -334,7 +334,7 @@
     const tu = document.getElementById('tm-user');
     if(tu) tu.textContent = user ? user.displayName + ({ admin:' · admin', moderator:' · moderátor', reporter:' · reporter' }[user.role] || '') : '';
     const ta = document.getElementById('tm-account');
-    if(ta) ta.textContent = user ? 'Nastavení účtu' : 'Přihlásit se';
+    if(ta) ta.textContent = user ? 'Můj účet' : 'Přihlásit se';
     window.dispatchEvent(new Event('resize')); // hlavička mohla změnit výšku (mobil)
   }
 
