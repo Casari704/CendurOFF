@@ -16,7 +16,7 @@ body.kom-page header.topbar{position:sticky;top:0;}
 
 .k-note{margin:0 0 10px;color:var(--ink-soft);font-size:0.9rem;}
 /* tabulka: ~10 řádků, zbytek se posouvá; hlavička a první sloupec zůstávají vidět */
-.k-box{overflow:auto;max-height:510px;background:var(--surface);border:1px solid var(--line);border-radius:10px;}
+.k-box{overflow:auto;max-height:510px;background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;}
 table.k-t{width:100%;border-collapse:collapse;font-size:0.92rem;}
 .k-t th,.k-t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap;}
 .k-t th{position:sticky;top:0;z-index:3;background:var(--surface);box-shadow:0 1px 0 var(--line);font-family:'Exo 2',sans-serif;font-size:0.8rem;letter-spacing:0.5px;text-transform:uppercase;color:var(--ink-soft);}
@@ -72,7 +72,7 @@ textarea.k-in{resize:vertical;}
 .k-th button{position:absolute;top:3px;right:3px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer;}
 .k-fbtns{display:flex;gap:8px;}
 .k-form .k-err{padding:0;}
-.k-post{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0 0 14px;}
+.k-post{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;padding:16px 18px;margin:0 0 14px;}
 .k-post h3{margin:0 0 4px;font-size:1.2rem;}
 .k-pmeta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:0.82rem;color:var(--ink-soft);margin-bottom:8px;}
 .k-pmeta .k-del{margin-left:0;}
