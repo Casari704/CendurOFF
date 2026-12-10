@@ -120,6 +120,12 @@
         #tile-menu > .tm-col:nth-child(3) > .tm-grp{grid-row:5;}
         .tm-side{grid-column:3;grid-row:3 / 6;grid-template-columns:1fr;grid-auto-rows:1fr;}
       }
+      /* velký displej (PC): větší a zvýrazněné logo */
+      @media (min-width:900px) and (min-height:600px){
+        .tm-head{gap:16px;margin-bottom:8px;}
+        .tm-head img{height:84px;width:84px;object-fit:cover;border-radius:50%;border:2px solid rgba(199,154,62,.7);box-shadow:0 0 0 4px rgba(199,154,62,.12);}
+        .tm-head b{font-size:2.3rem;letter-spacing:0.06em;}
+      }
       @media (orientation:portrait){ .tm-col{display:contents;} }
     </style>`);
   }
