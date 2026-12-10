@@ -324,8 +324,8 @@
   });
 
   // v5.30: body z pravidel – prvky s data-pts="klíč" a data-pts-tpl="text {p}" se samy vyplní aktuální hodnotou z adminu
-  //  (jedna nepovinná cache v sessionStorage na 5 min; admin/moderátor body nesbírají, takže u nich se nápověda skryje)
-  let ptsStaff = false, ptsP = null;
+  //  (jedna nepovinná cache v sessionStorage na 5 min)
+  let ptsP = null;
   const bodu = n => n + ' ' + (n === 1 ? 'bod' : (n >= 2 && n <= 4) ? 'body' : 'bodů');
   function ptsRules(){
     if(ptsP) return ptsP;
@@ -342,7 +342,7 @@
     ptsRules().then(r => { if(!r) return; els.forEach(el => {
       const n = Number(r[el.dataset.pts]);
       el.dataset.ptsOk = '1';
-      if(!n || ptsStaff){ el.hidden = true; return; }
+      if(!n){ el.hidden = true; return; }
       el.textContent = (el.dataset.ptsTpl || '{p}').replace('{p}', bodu(n)).replace('{km}', r.reward_route_min_km || 0);
       el.hidden = false;
     }); });
@@ -351,7 +351,6 @@
     document.addEventListener('DOMContentLoaded', () => fillPts(false)); }
   function setUser(u){
     user = u || null;
-    ptsStaff = !!(user && (user.role === 'admin' || user.role === 'moderator')); fillPts(true);
     showScope();
     if(user) refreshPoints(); else setPoints(null);
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
