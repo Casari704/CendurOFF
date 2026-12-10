@@ -29,7 +29,7 @@
       if(window.CendurHeader) window.CendurHeader.setPoints(d.balance, d.unlimited);
       $('s-pts').textContent = d.unlimited ? 'Neomezeně' : d.balance + ' b.';
       $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
-      $('s-slots').textContent = 'Osobní atlas ' + d.slots.used + ' / ' + d.slots.limit + ' tras';
+      $('s-slots').textContent = 'Soukromý atlas ' + d.slots.used + ' / ' + d.slots.limit + ' tras';
       $('s-slots-note').textContent = 'Další slot ' + d.slotPrice + ' b.';
       $('s-slot-buy').hidden = false; $('s-slot-buy').textContent = 'Koupit slot (' + d.slotPrice + ' b.)';
       const ul = $('s-pts-hist'); ul.innerHTML = '';

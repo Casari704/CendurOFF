@@ -263,7 +263,7 @@ function ratingSuffix(route){
   return route.rating_count > 0 ? ` · ★ ${fmtAvg(route.rating_avg)}` : '';
 }
 function routeMetaText(route){
-  return `${route.owner_display} · ${Number(route.distance_km).toFixed(1)} km${ratingSuffix(route)}${route.scope === 'personal' ? ' · osobní' : ''}`;
+  return `${route.owner_display} · ${Number(route.distance_km).toFixed(1)} km${ratingSuffix(route)}${route.scope === 'personal' ? ' · soukromá' : ''}`;
 }
 // ---------------------------------------------------------------
 // Typy tras: barva na mapě + pořadí vrstev (vyšší z = kreslí se nad ostatními)
@@ -1403,7 +1403,7 @@ async function openDetail(id){
       <button class="ghost-btn" id="download-gpx-btn" type="button">⬇ Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
-      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit v online atlasu</button>` : ''}
+      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit ve veřejném atlasu</button>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1493,7 +1493,7 @@ async function openDetail(id){
   const pubBtn = document.getElementById('publish-route-btn');
   if(pubBtn) pubBtn.addEventListener('click', ()=> {
     if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni v online atlasu a dostaneš za ni body. Zpět do osobního atlasu ji vrátí jen admin.',
+    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni ve veřejném atlasu a dostaneš za ni body. Zpět do soukromého atlasu ji vrátí jen admin.',
       yes:{ label:'Zveřejnit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/publish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
         toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4000); } } },
       no:{ label:'Zrušit' } });
@@ -1759,7 +1759,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
       body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v Moje trasy. Zobrazíš ji přepnutím v hlavním menu.' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
+    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v soukromém atlasu. Zobrazíš ji přepnutím v hlavním menu.' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();
@@ -1769,9 +1769,9 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
   }catch(e){
     msg.textContent = e.message || 'Soubor se nepodařilo zpracovat.';
     if(e && e.data && e.data.slotsFull && window.CendurHeader && window.CendurHeader.ask){
-      window.CendurHeader.ask({ title:'Osobní atlas je plný', msg: e.message, choices:[
+      window.CendurHeader.ask({ title:'Soukromý atlas je plný', msg: e.message, choices:[
         { label:'Koupit slot a nahrát', fn: async ()=> { try{ await api('/api/points/slot', { method:'POST' }); document.getElementById('confirm-upload').click(); }catch(x){ msg.textContent = x.message; } } },
-        { label:'Nahrát do online atlasu', fn: ()=> { document.getElementById('route-scope').value = 'online'; document.getElementById('confirm-upload').click(); } },
+        { label:'Nahrát do veřejného atlasu', fn: ()=> { document.getElementById('route-scope').value = 'online'; document.getElementById('confirm-upload').click(); } },
         { label:'Zavřít' } ] });
     }
   }

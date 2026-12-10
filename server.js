@@ -467,7 +467,7 @@ async function routeGuard(req, res, next) {
     if (!r || r.scope !== 'personal') return next();
     if (!req.user || (req.user.id !== r.owner_id && !isAdmin(req))) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (req.baseUrl.startsWith('/api/roadbooks') && req.method !== 'GET' && req.method !== 'DELETE')
-      return res.status(400).json({ error: 'Roadbook jde vytvořit jen u trasy v online atlasu.' });
+      return res.status(400).json({ error: 'Roadbook jde vytvořit jen u trasy ve veřejném atlasu.' });
     next();
   } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
 }
@@ -541,7 +541,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     const scope = req.body.scope === 'personal' ? 'personal' : 'online';
     if (scope === 'personal' && req.body.fromRecording !== true && app.locals.slotInfo) {
       const sl = await app.locals.slotInfo(req.user.id);
-      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Osobní atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni v online atlasu.', slotsFull: true, slots: sl });
+      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejném atlasu.', slotsFull: true, slots: sl });
     }
     const stats = await statsWithElevation(clean);
     clean = stats.points;

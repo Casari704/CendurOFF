@@ -663,7 +663,7 @@ function snapshot(){
 async function openRoute(id){
   const r = routes.find(x => x.id === id);
   if(!r){ toast('Trasa nenalezena.'); return; }
-  if(r.scope === 'personal'){ toast('Roadbook jde vytvořit jen u tras v Atlasu. Trasu nejdřív zveřejni.', 5000); return; }
+  if(r.scope === 'personal'){ toast('Roadbook jde vytvořit jen u tras ve veřejném atlasu. Trasu nejdřív zveřejni.', 5000); return; }
   if(route && route.id === id && !pickMode) return;
   if(route && route.id === id && pickMode){ setPickMode(false); return; }
   snapshot();
