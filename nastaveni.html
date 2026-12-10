@@ -10,8 +10,8 @@
 <title>CendurOFF Nastavení účtu</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.11">
-<link rel="stylesheet" href="public/settings.css?v=5.11">
+<link rel="stylesheet" href="public/style.css?v=5.12">
+<link rel="stylesheet" href="public/settings.css?v=5.12">
 <style>body.auth-pending .s-wrap{visibility:hidden;}</style>
 </head>
 <body class="settings-page auth-pending">
@@ -61,6 +61,19 @@
         <button class="s-btn primary" type="submit">Uložit nové heslo</button>
       </div>
     </form>
+  </section>
+
+  <!-- ===== BODY (v5.12) ===== -->
+  <section class="s-card" aria-labelledby="s-body-h" id="s-body">
+    <h2 id="s-body-h">Body</h2>
+    <div class="s-row">
+      <div class="s-txt"><b id="s-pts">—</b><small id="s-pts-note"></small></div>
+    </div>
+    <div class="s-row">
+      <div class="s-txt"><b id="s-slots">—</b><small id="s-slots-note"></small></div>
+      <button class="s-btn" id="s-slot-buy" type="button" hidden>Koupit slot</button>
+    </div>
+    <details class="s-badges"><summary>Poslední pohyby</summary><ul id="s-pts-hist"></ul></details>
   </section>
 
   <!-- ===== PROFIL JEZDCE (v4.3) ===== -->
@@ -132,12 +145,12 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.11"></script>
-<script src="public/errors.js?v=5.11"></script>
-<script src="public/rider.js?v=5.11"></script>
-<script src="public/header.js?v=5.11"></script>
-<script src="public/pwa.js?v=5.11"></script>
-<script src="public/sound.js?v=5.11"></script>
-<script src="public/settings.js?v=5.11"></script>
+<script src="public/config.js?v=5.12"></script>
+<script src="public/errors.js?v=5.12"></script>
+<script src="public/rider.js?v=5.12"></script>
+<script src="public/header.js?v=5.12"></script>
+<script src="public/pwa.js?v=5.12"></script>
+<script src="public/sound.js?v=5.12"></script>
+<script src="public/settings.js?v=5.12"></script>
 </body>
 </html>

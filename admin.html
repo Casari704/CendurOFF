@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.11">
-<link rel="stylesheet" href="public/faq.css?v=5.11">
+<link rel="stylesheet" href="public/style.css?v=5.12">
+<link rel="stylesheet" href="public/faq.css?v=5.12">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -111,6 +111,15 @@
   </section>
 
 
+  <section id="a-pts-sec" hidden>
+    <h2>Body <small>ceny, odměny a limity; zůstatek člena jde upravit ručně (každá změna je v historii)</small></h2>
+    <div class="a-box" style="padding:10px"><form id="a-pts-cfg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px"></form>
+      <p style="margin:10px 0 0"><button class="a-btn green" type="button" id="a-pts-save">Uložit nastavení</button> <span id="a-pts-sum" class="a-note"></span></p></div>
+    <div class="a-box"><table class="a-t" id="a-pts"><thead><tr>
+      <th>Přezdívka</th><th class="num">Body</th><th class="num">Extra sloty</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
   <section id="a-arch-sec" hidden>
     <h2>Archiv smazaných tras <small>smazané trasy zůstávají tady, dokud je nesmažeš natrvalo</small></h2>
     <div class="a-box"><table class="a-t" id="a-arch"><thead><tr>
@@ -134,11 +143,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.11"></script>
-<script src="public/errors.js?v=5.11"></script>
-<script src="public/rider.js?v=5.11"></script>
-<script src="public/header.js?v=5.11"></script>
-<script src="public/pwa.js?v=5.11"></script>
+<script src="public/config.js?v=5.12"></script>
+<script src="public/errors.js?v=5.12"></script>
+<script src="public/rider.js?v=5.12"></script>
+<script src="public/header.js?v=5.12"></script>
+<script src="public/pwa.js?v=5.12"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -495,11 +504,42 @@
   });
   $('a-pending').addEventListener('click', () => { const sec = $('a-users-sec'); setFold(sec, true, true); sec.scrollIntoView({ behavior:'smooth', block:'start' }); });
 
+  // ---------- v5.12: body ----------
+  const PTS_LABELS = { start_credit:'Startovní kredit (b.)', download_price:'Cena stažení cizí trasy (b.)', slots_free:'Sloty osobního atlasu zdarma', slot_price:'Cena dalšího slotu (b.)',
+    reward_route:'Odměna: nová trasa', reward_route_min_km:'Nejkratší trasa s odměnou (km)', reward_photo:'Odměna: fotka k trase', reward_review:'Odměna: recenze s textem',
+    reward_place:'Odměna: nové místo', reward_event:'Odměna: nová akce', daily_cap:'Max. automatických bodů za den' };
+  async function loadPoints(){
+    const c = await api('/api/admin/points/config');
+    const f = $('a-pts-cfg'); f.innerHTML = '';
+    Object.keys(PTS_LABELS).forEach(k => { const l = document.createElement('label'); l.style.cssText = 'display:flex;flex-direction:column;font-size:.85rem;gap:2px'; l.append(PTS_LABELS[k]);
+      const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.dataset.k = k; i.value = c.config[k]; l.appendChild(i); f.appendChild(l); });
+    const s = await api('/api/admin/points/summary'); $('a-pts-sum').textContent = 'Vydáno ' + s.issued + ' b. · utraceno ' + s.spent + ' b.' + (s.issued ? ' (' + Math.round(100 * s.spent / s.issued) + ' %)' : '');
+    const us = await api('/api/admin/points/users'); const tb = $('a-pts').querySelector('tbody'); tb.innerHTML = '';
+    us.forEach(u => { const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(u.display_name) + '</td><td class="num">' + (u.role === 'admin' || u.role === 'moderator' ? '∞' : u.balance) + '</td><td class="num">' + u.extra_slots + '</td><td></td>';
+      const td = tr.lastChild;
+      const btn = (t, fn) => { const b = document.createElement('button'); b.className = 'a-btn'; b.type = 'button'; b.textContent = t; b.addEventListener('click', fn); td.appendChild(b); };
+      btn('Upravit body', async () => { const v = prompt('Kolik bodů přičíst (záporné = odečíst)? ' + u.display_name); if(v == null) return; const note = prompt('Poznámka (např. triko, mikina)?', '') || '';
+        try{ await api('/api/admin/points/users/' + u.id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: Number(v), note }) }); loadPoints(); }catch(e){ toast(e.message); } });
+      const quick = (t, amt, note) => btn(t, async () => { if(!confirm(u.display_name + ': přičíst ' + amt + ' b. (' + note + ')?')) return;
+        try{ await api('/api/admin/points/users/' + u.id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: amt, note }) }); loadPoints(); }catch(e){ toast(e.message); } });
+      quick('+ Triko 500', 500, 'Nákup trika'); quick('+ Samolepka 100', 100, 'Nákup samolepky');
+      btn('Sloty', async () => { const v = prompt('Počet dokoupených slotů pro ' + u.display_name, u.extra_slots); if(v == null) return;
+        try{ await api('/api/admin/points/users/' + u.id + '/slots', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ extra: Number(v) }) }); loadPoints(); }catch(e){ toast(e.message); } });
+      btn('Historie', async () => { const h = await api('/api/admin/points/users/' + u.id); alert(h.length ? h.map(x => (x.amount > 0 ? '+' : '') + x.amount + '  ' + (x.note || x.source) + '  ' + new Date(x.created_at).toLocaleDateString('cs-CZ')).join('\n') : 'Zatím nic.'); });
+      tb.appendChild(tr); });
+  }
+  $('a-pts-save').addEventListener('click', async () => {
+    const body = {}; $('a-pts-cfg').querySelectorAll('input').forEach(i => { body[i.dataset.k] = Number(i.value); });
+    try{ await api('/api/admin/points/config', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); toast('Uloženo.'); loadPoints(); }catch(e){ toast(e.message); }
+  });
+
   async function loadAll(){
     if(!isAdminMe()){ renderUsers(await api('/api/admin/users')); return; }   // moderátor vidí jen uživatele
     const [s, ar, us] = await Promise.all([ api('/api/admin/stats'), api('/api/admin/archive'), api('/api/admin/users') ]);
     stats = s; arch = ar; renderStats(); renderArch(); renderUsers(us);
     try{ await loadErrs(); $('a-err-sec').hidden = false; }catch(e){}
+    try{ await loadPoints(); $('a-pts-sec').hidden = false; }catch(e){}
   }
 
   (async function boot(){

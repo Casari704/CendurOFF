@@ -1384,7 +1384,7 @@ async function doSave(overwrite){
   const buttons = saveOverlay.querySelectorAll('button');
   buttons.forEach(b=>b.disabled = true);
   try{
-    const body = JSON.stringify({ name:v.name, description:v.description, routeType:v.routeType, points });
+    const body = JSON.stringify({ name:v.name, description:v.description, routeType:v.routeType, points, scope: (document.getElementById('pl-scope')||{}).value === 'personal' ? 'personal' : 'online', derived: !overwrite && !!editing });
     const saved = overwrite
       ? await api('/api/routes/' + editing.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body })
       : await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body });
@@ -1400,6 +1400,8 @@ async function doSave(overwrite){
     dirty = false;
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
     drawOthers();
+    if(!overwrite && saved.pointsAwarded) toast('Trasa uložena, +' + saved.pointsAwarded + ' b. Díky.', 3500);
+    if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     toast((overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.') + ' Můžeš kreslit novou trasu nebo otevřít GPX.', 4500);
   }catch(e){
     msg.textContent = e.message || 'Trasu se nepodařilo uložit.';

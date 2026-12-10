@@ -128,6 +128,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
       const ins = await pool.query('INSERT INTO places (user_id, name, category, locality, lat, lon, description, url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
         [req.user.id, v.name, v.category, v.locality, v.lat, v.lon, v.description, v.url]);
       for (let i = 0; i < bufs.length; i++) await pool.query('INSERT INTO place_photos (place_id, pos, mime, data) VALUES ($1,$2,$3,$4)', [ins.rows[0].id, i, bufs[i].type, bufs[i].buf]);
+      if (app.locals.points) await app.locals.points.award(req.user.id, 'place', null, 'Nové místo: ' + v.name, 'place' + ins.rows[0].id);
       res.status(201).json({ id: ins.rows[0].id });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Místo se nepodařilo uložit.' }); }
   });

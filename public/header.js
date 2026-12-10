@@ -50,6 +50,7 @@
     </a>
     <div class="site-actions">
       ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">+ Nahrát<span class="hdr-up-l"> ' + (page==='planovac' ? 'GPX' : 'trasu') + '</span></button>' : ''}
+      <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
       <button class="btn hdr-back" id="hdr-back" type="button" aria-label="Zpět na úvodní dlaždice">← Zpět</button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
       <button class="btn user-btn hdr-wide" id="user-chip" type="button" hidden></button>
@@ -61,6 +62,7 @@
     document.head.insertAdjacentHTML('beforeend', `<style id="nav-menu-style">
       header.topbar{flex-wrap:nowrap;}
       .hdr-back{flex:none;font-weight:700;}
+      .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
       header.topbar .brand-link{min-width:0;overflow:hidden;}
@@ -264,8 +266,23 @@
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') aboutOverlay.classList.remove('open'); });
 
+  // v5.12: počet bodů (kreditů) vedle tlačítka Zpět
+  const ptsBtn = document.getElementById('hdr-pts');
+  function setPoints(n, unlimited){
+    if(!ptsBtn) return;
+    if(n == null && !unlimited){ ptsBtn.hidden = true; return; }
+    ptsBtn.textContent = unlimited ? '∞ b.' : n + ' b.';
+    ptsBtn.hidden = false;
+  }
+  async function refreshPoints(){
+    if(!user){ setPoints(null); return null; }
+    try{ const d = await api('/api/points/me'); setPoints(d.balance, d.unlimited); return d; }catch(e){ return null; }
+  }
+  if(ptsBtn) ptsBtn.addEventListener('click', ()=>{ if(page !== 'nastaveni') location.href = 'nastaveni.html#body'; else { const c = document.getElementById('s-body'); if(c) c.scrollIntoView({ behavior:'smooth' }); } });
+
   function setUser(u){
     user = u || null;
+    if(user) refreshPoints(); else setPoints(null);
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
     userBtn.hidden = !user;
     loginLink.hidden = !!user;
@@ -416,7 +433,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

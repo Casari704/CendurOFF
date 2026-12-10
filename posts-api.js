@@ -118,7 +118,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
                 COALESCE((SELECT json_agg(ph.id ORDER BY ph.pos, ph.id) FROM post_photos ph WHERE ph.post_id = p.id), '[]'::json) AS photos,
                 (SELECT COUNT(*)::int FROM post_comments c WHERE c.post_id = p.id) AS comments
          FROM posts p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN routes rt ON rt.id = p.route_id
-         WHERE p.kind = $1 AND (p.route_id IS NULL OR rt.deleted_at IS NULL) ${beforeSql}
+         WHERE p.kind = $1 AND (p.route_id IS NULL OR (rt.deleted_at IS NULL AND rt.scope = 'online')) ${beforeSql}
          ORDER BY p.id DESC LIMIT $2`, args);
       const more = r.rows.length > PAGE;
       res.json({ posts: r.rows.slice(0, PAGE), more });

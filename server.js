@@ -132,6 +132,10 @@ async function initDb() {
   await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS user_id INTEGER');
   await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS description_by INTEGER');
 
+  // v5.12: osobní / online atlas a dokoupené sloty osobního atlasu
+  await pool.query(`ALTER TABLE routes ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'online'`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_slots INTEGER NOT NULL DEFAULT 0`);
+
   console.log('Databázové schéma je připravené.');
 }
 
@@ -454,19 +458,37 @@ app.post('/api/auth/change-password', requireAuth, async (req, res) => {
 // ---------------------------------------------------------------
 // Trasy
 // ---------------------------------------------------------------
-app.get('/api/routes', async (req, res) => {
+// v5.12: osobní trasy vidí jen vlastník a admin – hlídá to jedno místo pro VŠECHNY endpointy /api/routes/:id/… a roadbooky
+async function routeGuard(req, res, next) {
   try {
+    const id = Number(req.params.id || req.params.routeId);
+    if (!Number.isInteger(id)) return next();
+    const r = (await pool.query('SELECT owner_id, scope FROM routes WHERE id = $1', [id])).rows[0];
+    if (!r || r.scope !== 'personal') return next();
+    if (!req.user || (req.user.id !== r.owner_id && !isAdmin(req))) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    if (req.baseUrl.startsWith('/api/roadbooks') && req.method !== 'GET' && req.method !== 'DELETE')
+      return res.status(400).json({ error: 'Roadbook jde vytvořit jen u trasy v online atlasu.' });
+    next();
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
+}
+app.use('/api/routes/:id', optionalAuth, routeGuard);
+app.use('/api/roadbooks/:routeId', optionalAuth, routeGuard);
+
+app.get('/api/routes', optionalAuth, async (req, res) => {
+  try {
+    const uid = req.user ? req.user.id : 0;
     const result = await pool.query(
       `SELECT r.id, r.name, r.description, r.points, r.distance_km, r.elev_gain_m, r.created_at, r.gpx_updated_at, r.route_type,
-              u.id AS owner_id, u.display_name AS owner_display,
+              r.scope, u.id AS owner_id, u.display_name AS owner_display,
               rt.rating_avg, COALESCE(rt.rating_count, 0) AS rating_count
        FROM routes r JOIN users u ON u.id = r.owner_id
        LEFT JOIN (
          SELECT route_id, AVG(stars)::float AS rating_avg, COUNT(*)::int AS rating_count
          FROM ratings GROUP BY route_id
        ) rt ON rt.route_id = r.id
-       WHERE r.deleted_at IS NULL
-       ORDER BY r.created_at DESC`
+       WHERE r.deleted_at IS NULL AND (r.scope = 'online' OR r.owner_id = $1 OR $2::boolean)
+       ORDER BY r.created_at DESC`,
+      [uid, isAdmin(req)]
     );
     res.json(result.rows);
   } catch (e) {
@@ -478,7 +500,7 @@ app.get('/api/routes', async (req, res) => {
 app.get('/api/routes/:id', optionalAuth, async (req, res) => {
   try {
     const routeResult = await pool.query(
-      `SELECT r.id, r.name, r.description, r.points, r.distance_km, r.elev_gain_m, r.created_at, r.gpx_updated_at, r.route_type,
+      `SELECT r.id, r.name, r.description, r.points, r.distance_km, r.elev_gain_m, r.created_at, r.gpx_updated_at, r.route_type, r.scope,
               u.id AS owner_id, u.display_name AS owner_display,
               r.description_by, (SELECT display_name FROM users WHERE id = r.description_by) AS description_by_display
        FROM routes r JOIN users u ON u.id = r.owner_id
@@ -516,24 +538,52 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     let clean = points
       .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
       .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    const scope = req.body.scope === 'personal' ? 'personal' : 'online';
+    if (scope === 'personal' && req.body.fromRecording !== true && app.locals.slotInfo) {
+      const sl = await app.locals.slotInfo(req.user.id);
+      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Osobní atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni v online atlasu.', slotsFull: true, slots: sl });
+    }
     const stats = await statsWithElevation(clean);
     clean = stats.points;
     const result = await pool.query(
-      `INSERT INTO routes (owner_id, name, description, points, distance_km, elev_gain_m, route_type, source)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-       RETURNING id, name, description, points, distance_km, elev_gain_m, created_at, gpx_updated_at, route_type`,
-      [req.user.id, name, description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, routeType, req.body.fromRecording === true ? 'record' : 'gpx']
+      `INSERT INTO routes (owner_id, name, description, points, distance_km, elev_gain_m, route_type, source, scope)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       RETURNING id, name, description, points, distance_km, elev_gain_m, created_at, gpx_updated_at, route_type, scope`,
+      [req.user.id, name, description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, routeType, req.body.fromRecording === true ? 'record' : 'gpx', scope]
     );
     const route = result.rows[0];
     route.owner_id = req.user.id;
     route.owner_display = req.user.displayName;
+    // v5.12: body za novou trasu v online atlasu (ne za odvozené / duplicitní)
+    route.pointsAwarded = (scope === 'online' && req.body.fromRecording !== true && app.locals.pointsForRoute)
+      ? await app.locals.pointsForRoute(route.id, req.body.derived === true) : 0;
     res.status(201).json(route);
-    // v5.10: automatická novinka v Komunitě (záznamy jízd ze Stopaře se nehlásí)
-    if (req.body.fromRecording !== true && app.locals.announceRoute) app.locals.announceRoute(route.id);
+    // v5.10: automatická novinka v Komunitě (záznamy jízd ze Stopaře a osobní trasy se nehlásí)
+    if (scope === 'online' && req.body.fromRecording !== true && app.locals.announceRoute) app.locals.announceRoute(route.id);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Trasu se nepodařilo uložit.' });
   }
+});
+
+// v5.12: zveřejnění osobní trasy v online atlasu (jen jedním směrem; zpět vrací jen admin)
+app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
+  try {
+    const r = (await pool.query('SELECT owner_id, scope FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
+    if (!r) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    if (!canEdit(req, r.owner_id)) return res.status(403).json({ error: 'Trasu může zveřejnit jen vlastník.' });
+    if (r.scope === 'online') return res.json({ scope: 'online', pointsAwarded: 0 });
+    await pool.query(`UPDATE routes SET scope = 'online' WHERE id = $1`, [req.params.id]);
+    const pts = app.locals.pointsForRoute ? await app.locals.pointsForRoute(Number(req.params.id), req.body && req.body.derived === true) : 0;
+    res.json({ scope: 'online', pointsAwarded: pts });
+    if (app.locals.announceRoute) app.locals.announceRoute(Number(req.params.id));
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo zveřejnit.' }); }
+});
+// admin: vrátí trasu do osobního atlasu
+app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'Jen pro admina.' });
+  try { await pool.query(`UPDATE routes SET scope = 'personal' WHERE id = $1`, [req.params.id]); res.json({ scope: 'personal' }); }
+  catch (e) { res.status(500).json({ error: 'Chyba.' }); }
 });
 
 // ---------------------------------------------------------------
@@ -668,6 +718,8 @@ app.put('/api/routes/:id/review', requireAuth, async (req, res) => {
        ON CONFLICT (route_id, user_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
       [routeId, req.user.id, text]
     );
+    // v5.12: bod za recenzi s textem (aspoň 10 slov, jednou na trasu a uživatele)
+    if (app.locals.points && text.split(/\s+/).filter(Boolean).length >= 10) await app.locals.points.award(req.user.id, 'review', null, 'Recenze trasy', 'review' + routeId);
     res.json({ reviews: await reviewsForRoute(routeId) });
   } catch (e) {
     console.error(e);
@@ -719,6 +771,8 @@ app.post('/api/routes/:id/photos', requireAuth, upload.single('photo'), async (r
       'INSERT INTO photos (route_id, data_url, is_main, user_id) VALUES ($1,$2,$3,$4) RETURNING id, data_url, is_main, user_id',
       [req.params.id, dataUrl, makeMain, req.user.id]
     );
+    // v5.12: odměna za fotku k trase (max. 3 odměněné na trasu)
+    if (app.locals.points && countResult.rows[0].n < 3) await app.locals.points.award(req.user.id, 'photo', null, 'Fotka k trase', 'photo' + inserted.rows[0].id);
     res.status(201).json(inserted.rows[0]);
   } catch (e) {
     console.error(e);
@@ -774,6 +828,7 @@ app.delete('/api/routes/:id', requireAuth, async (req, res) => {
     // v2.5: trasa se nemaže doopravdy – jen se schová (archiv pro admina, odkud ji může
     // stáhnout, obnovit nebo smazat natrvalo; viz admin-api.js)
     await pool.query('UPDATE routes SET deleted_at = now(), deleted_by = $2 WHERE id = $1', [req.params.id, req.user.id]);
+    if (app.locals.points) app.locals.points.clawback(Number(req.params.id));   // v5.12: odměna za smazanou trasu se vrací
     res.json({ ok: true });
   } catch (e) {
     console.error(e);
@@ -800,6 +855,11 @@ app.use('/api/routes/:id/terrain', mapDataLimit);
 // ---------------------------------------------------------------
 // Roadbook (v2.0) – samostatný modul s vlastní tabulkou a endpointy /api/roadbooks/...
 // ---------------------------------------------------------------
+try {
+  require('./points-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
+} catch (e) {
+  console.error('Body: modul se nepodařilo připojit:', e);
+}
 require('./roadbook-api').mount(app, { pool, requireAuth, optionalAuth, canEdit });
 // Admin (v2.5) – archiv smazaných tras a statistiky projetí tras
 require('./admin-api').mount(app, { pool, requireAuth, isAdmin, atLeast });

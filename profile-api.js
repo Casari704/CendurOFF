@@ -222,7 +222,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
                 (SELECT ROUND(AVG(stars)::numeric, 1)::float FROM ratings x WHERE x.route_id = r.id) AS stars,
                 (SELECT COUNT(*)::int FROM ratings x WHERE x.route_id = r.id) AS votes
          FROM routes r JOIN users u ON u.id = r.owner_id
-         WHERE r.deleted_at IS NULL
+         WHERE r.deleted_at IS NULL AND r.scope = 'online'
          ORDER BY rides DESC, stars DESC NULLS LAST, r.created_at DESC
          LIMIT 10`); return r.rows; }));
     } catch (e) { console.error(e); res.status(500).json({ error: 'Žebříček tras se nepodařilo načíst.' }); }
@@ -234,7 +234,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     try {
       const t = await pool.query(`SELECT to_regclass('public.route_rides') IS NOT NULL AS rr`);
       const rode = t.rows[0].rr ? 'EXISTS (SELECT 1 FROM route_rides rr WHERE rr.route_id = p.route_id AND rr.user_id = p.user_id)' : 'false';
-      const where = ['r.deleted_at IS NULL', 'u.is_approved = true'], args = [];
+      const where = ['r.deleted_at IS NULL', "r.scope = 'online'", 'u.is_approved = true'], args = [];
       const route = Number(req.query.route), stars = Number(req.query.stars);
       if (Number.isInteger(route) && route > 0) { args.push(route); where.push('p.route_id = $' + args.length); }
       if (Number.isInteger(stars) && stars >= 1 && stars <= 5) { args.push(stars); where.push('rt.stars = $' + args.length); }
@@ -269,7 +269,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
         `SELECT r.id, r.name, r.owner_id, r.route_type, r.distance_km,
                 (SELECT COUNT(*)::int FROM ratings x WHERE x.route_id = r.id) AS votes,
                 (SELECT COUNT(*)::int FROM reviews x WHERE x.route_id = r.id) AS texts
-         FROM routes r WHERE r.deleted_at IS NULL ORDER BY r.name`);
+         FROM routes r WHERE r.deleted_at IS NULL AND r.scope = 'online' ORDER BY r.name`);
       r.rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'cs', { sensitivity: 'base', numeric: true }));
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Seznam tras se nepodařilo načíst.' }); }

@@ -19,6 +19,28 @@
     return data;
   }
 
+  // ---------- body (v5.12) ----------
+  const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot osobního atlasu', admin:'Úprava adminem', clawback:'Vrácená odměna',
+    earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce' };
+  async function loadPoints(){
+    try{
+      const d = await api('/api/points/me');
+      if(window.CendurHeader) window.CendurHeader.setPoints(d.balance, d.unlimited);
+      $('s-pts').textContent = d.unlimited ? 'Neomezeně' : d.balance + ' b.';
+      $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
+      $('s-slots').textContent = 'Osobní atlas ' + d.slots.used + ' / ' + d.slots.limit + ' tras';
+      $('s-slots-note').textContent = 'Další slot ' + d.slotPrice + ' b.';
+      $('s-slot-buy').hidden = false; $('s-slot-buy').textContent = 'Koupit slot (' + d.slotPrice + ' b.)';
+      const ul = $('s-pts-hist'); ul.innerHTML = '';
+      d.history.forEach(h => { const li = document.createElement('li'); li.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b. · ' + (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); ul.appendChild(li); });
+      if(!d.history.length){ const li = document.createElement('li'); li.textContent = 'Zatím nic.'; ul.appendChild(li); }
+    }catch(e){ $('s-pts').textContent = '—'; }
+  }
+  document.addEventListener('click', async e => {
+    if(e.target.id !== 's-slot-buy') return;
+    try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
+  });
+
   // ---------- účet ----------
   async function boot(){
     let user = null;
@@ -26,6 +48,7 @@
     if(!user){ location.replace('index.html?next=' + encodeURIComponent('nastaveni.html')); return; }
     document.body.classList.remove('auth-pending');
     if(window.CendurHeader) window.CendurHeader.setUser(user);
+    loadPoints();
     $('s-name').textContent = user.displayName;
     $('s-role').textContent = ({ admin:'administrátor', moderator:'moderátor', reporter:'reporter' }[user.role] || 'uživatel') + (user.username && user.username.toLowerCase() !== String(user.displayName).toLowerCase() ? ' · přihlašovací jméno ' + user.username : '');
     $('s-admin-row').hidden = user.role !== 'admin' && user.role !== 'moderator';

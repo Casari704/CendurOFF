@@ -138,6 +138,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
         [req.user.id, p.v.title, p.v.dateFrom, p.v.dateTo, p.v.place, p.v.description, p.v.url]);
       let pos = 0;
       for (const b of dec.bufs) await pool.query('INSERT INTO event_photos (event_id, pos, mime, data) VALUES ($1,$2,$3,$4)', [ins.rows[0].id, pos++, b.type, b.buf]);
+      if (app.locals.points) await app.locals.points.award(req.user.id, 'event', null, 'Nová akce: ' + p.v.title, 'event' + ins.rows[0].id);
       res.status(201).json({ id: ins.rows[0].id });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Akci se nepodařilo uložit.' }); }
   });

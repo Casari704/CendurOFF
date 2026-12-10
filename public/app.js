@@ -263,7 +263,7 @@ function ratingSuffix(route){
   return route.rating_count > 0 ? ` · ★ ${fmtAvg(route.rating_avg)}` : '';
 }
 function routeMetaText(route){
-  return `${route.owner_display} · ${Number(route.distance_km).toFixed(1)} km${ratingSuffix(route)}`;
+  return `${route.owner_display} · ${Number(route.distance_km).toFixed(1)} km${ratingSuffix(route)}${route.scope === 'personal' ? ' · osobní' : ''}`;
 }
 // ---------------------------------------------------------------
 // Typy tras: barva na mapě + pořadí vrstev (vyšší z = kreslí se nad ostatními)
@@ -429,7 +429,7 @@ async function api(url, options){
   }
   let data = null, isJson = false;
   try{ data = await res.json(); isJson = true; }catch(e){}
-  if(!res.ok) throw new Error((data && data.error) || 'Něco se pokazilo.');
+  if(!res.ok){ const er = new Error((data && data.error) || 'Něco se pokazilo.'); er.data = data; throw er; }
   if(!isJson) throw new Error('Server neodpověděl správně (zkus to prosím za chvíli).');
   return data;
 }
@@ -450,14 +450,28 @@ let currentUser = null; // {id, username, displayName, role}
 const GPX_LOCK_MSG = 'Stahování GPX se odemkne po nahrání první trasy.';
 function gpxAllowed(){
   const u = currentUser;
-  return !!u && (u.role === 'admin' || u.role === 'moderator' || (u.ownRoutes || 0) > 0);
+  return !!u;   // v5.12: stahování řídí body (server), ne počet nahraných tras
 }
 function gpxGuard(){
   if(gpxAllowed()) return true;
-  const msg = currentUser ? GPX_LOCK_MSG + ' Nahraj trasu (tlačítko Nahrát GPX) nebo ulož svou jízdu a stahování se ti zpřístupní.' : 'Stahování GPX je pro přihlášené. Přihlas se a nahraj svoji první trasu, tím se stahování odemkne.';
-  if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Stahování GPX je zamčené', msg, yes: currentUser ? { label:'Rozumím' } : { label:'Přihlásit se', fn: () => showLoginOverlay('stahování GPX') }, no: currentUser ? undefined : { label:'Zavřít' } });
+  const msg = 'Stahování GPX je pro přihlášené.';
+  if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Stahování GPX', msg, yes:{ label:'Přihlásit se', fn: () => showLoginOverlay('stažení GPX') }, no:{ label:'Zrušit' } });
   else toast(msg, 5000);
   return false;
+}
+// v5.12: stažení cizích tras stojí body; server vyúčtuje a vrátí zůstatek (vlastní, už stažené a admin zdarma)
+async function payDownload(ids){
+  try{
+    const r = await api('/api/points/download', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ routeIds: ids }) });
+    if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
+    if(r.charged > 0) toast('Staženo za ' + r.charged + ' b. Zůstatek ' + r.balance + ' b.', 3500);
+    return true;
+  }catch(e){
+    const msg = (e && e.message) || 'Stažení se nepodařilo.';
+    if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Málo bodů', msg: msg + ' Body získáš přidáním tras, míst a akcí do online atlasu.', yes:{ label:'Rozumím' } });
+    else toast(msg, 5000);
+    return false;
+  }
 }
 function isAdminUser(){ return !!(currentUser && currentUser.role === 'admin'); }
 let mode = 'login';
@@ -835,24 +849,9 @@ function updateSelectionBar(){
   selectionDownloadBtn.classList.toggle('locked', !gpxAllowed());
 }
 // v4.86: hromadné stahování od hodnosti Cestovatel (500 km) a dvou nahraných tras; správci a moderátoři vždy
-const MULTI_DL_KM = 500, MULTI_DL_ROUTES = 2;
-function multiDlAllowed(){
-  const u = currentUser;
-  if(!u) return false;
-  if(u.role === 'admin' || u.role === 'moderator') return true;
-  return (u.km || 0) >= MULTI_DL_KM && (u.ownRoutes || 0) >= MULTI_DL_ROUTES;
-}
 async function multiDlGuard(){
   if(!currentUser){ showLoginOverlay('stahování více tras'); return false; }
-  if(currentUser.km == null){
-    try{ const p = await api('/api/profile'); currentUser.km = Number(p && p.km) || 0; }catch(e){ currentUser.km = 0; }
-  }
-  if(multiDlAllowed()) return true;
-  const km = Math.floor(currentUser.km || 0), own = currentUser.ownRoutes || 0;
-  const msg = 'Stahování více tras najednou se odemyká od hodnosti Cestovatel (' + MULTI_DL_KM + ' km) a ' + MULTI_DL_ROUTES + ' nahraných tras. Teď máš ' + km + ' km a ' + own + ' ' + (own===1 ? 'nahranou trasu' : own>=2&&own<5 ? 'nahrané trasy' : 'nahraných tras') + '. Jednotlivé trasy stáhnout můžeš.';
-  if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Zatím zamčeno', msg, yes:{ label:'Rozumím' } });
-  else toast(msg, 6000);
-  return false;
+  return true;   // v5.12: omezení řeší body (každá cizí trasa stojí body)
 }
 // hlavní zaškrtávátka „vše / nic“ (zobrazení na mapě, výběr ke stažení)
 // v4.88: filtr „pouze moje trasy“ – cizí trasy zmizí ze seznamu i z mapy
@@ -954,7 +953,7 @@ document.getElementById('master-mine-cb').addEventListener('change', e=>{
 document.getElementById('master-show-cb').addEventListener('change', e=> setAllVisible(e.target.checked));
 document.getElementById('master-dl-cb').addEventListener('change', e=> setAllSelected(e.target.checked));
 document.getElementById('selection-cancel').addEventListener('click', ()=> setSelectMode(false));
-selectionDownloadBtn.addEventListener('click', ()=> { if(gpxGuard()) downloadTracks(selectedTracks()); });
+selectionDownloadBtn.addEventListener('click', async ()=> { if(gpxGuard() && await payDownload(Array.from(selectedIds).map(Number))) downloadTracks(selectedTracks()); });
 
 // ---------------------------------------------------------------
 // Hodnocení tras
@@ -1402,6 +1401,7 @@ async function openDetail(id){
       <button class="ghost-btn" id="download-gpx-btn" type="button">⬇ Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
+      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit v online atlasu</button>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1484,10 +1484,18 @@ async function openDetail(id){
   const dlBtn = document.getElementById('download-gpx-btn');
   dlBtn.classList.toggle('locked', !gpxAllowed());
   if(!gpxAllowed()) dlBtn.title = GPX_LOCK_MSG;
-  dlBtn.addEventListener('click', ()=> { if(gpxGuard()) downloadGPX(route.points, route.name); });
+  dlBtn.addEventListener('click', async ()=> { if(gpxGuard() && await payDownload([route.id])) downloadGPX(route.points, route.name); });
   if(currentUser && currentUser.role === 'admin') loadAdminStats(route.id);
   loadTerrain(route.id);
   document.getElementById('share-route-btn').addEventListener('click', ()=> shareRoute(route));
+  const pubBtn = document.getElementById('publish-route-btn');
+  if(pubBtn) pubBtn.addEventListener('click', ()=> {
+    if(!window.CendurHeader || !window.CendurHeader.ask) return;
+    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni v online atlasu a dostaneš za ni body. Zpět do osobního atlasu ji vrátí jen admin.',
+      yes:{ label:'Zveřejnit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/publish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+        toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4000); } } },
+      no:{ label:'Zrušit' } });
+  });
   bindRating(route);
   bindReviews(route.id, reviews);
   inner.querySelectorAll('.photo-thumb').forEach(img=>{
@@ -1746,10 +1754,11 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
     const route = await api('/api/routes', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType })
+      body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast('Trasa byla nahrána.');
+    toast(route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 3500);
+    if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();
     const layer = layersById[route.id];
@@ -1757,6 +1766,12 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
     openDetail(route.id);
   }catch(e){
     msg.textContent = e.message || 'Soubor se nepodařilo zpracovat.';
+    if(e && e.data && e.data.slotsFull && window.CendurHeader && window.CendurHeader.ask){
+      window.CendurHeader.ask({ title:'Osobní atlas je plný', msg: e.message, choices:[
+        { label:'Koupit slot a nahrát', fn: async ()=> { try{ await api('/api/points/slot', { method:'POST' }); document.getElementById('confirm-upload').click(); }catch(x){ msg.textContent = x.message; } } },
+        { label:'Nahrát do online atlasu', fn: ()=> { document.getElementById('route-scope').value = 'online'; document.getElementById('confirm-upload').click(); } },
+        { label:'Zavřít' } ] });
+    }
   }
 });
 

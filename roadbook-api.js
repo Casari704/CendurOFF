@@ -68,7 +68,7 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
                 (SELECT COUNT(*)::int FROM jsonb_array_elements(COALESCE(rb.data->'items', '[]'::jsonb)) e
                   WHERE e->>'review' = 'true' AND COALESCE(e->>'deleted', 'false') <> 'true') AS review_count
          FROM roadbooks rb JOIN routes rt ON rt.id = rb.route_id
-         WHERE rt.deleted_at IS NULL`
+         WHERE rt.deleted_at IS NULL AND rt.scope = 'online'`
       );
       res.json(r.rows.map(row => Object.assign(
         { route_id: row.route_id, updated_at: row.updated_at, item_count: row.item_count },
