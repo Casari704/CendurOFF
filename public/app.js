@@ -79,7 +79,6 @@
         <div class="rec-stats">
           <div><b id="rec-time">0:00:00</b><span>čas</span></div>
           <div><b id="rec-dist">0,0</b><span>km</span></div>
-          <div><b id="rec-speed">–</b><span>km/h</span></div>
         </div>
         <div class="rec-actions">
           <button class="ghost-btn" id="rec-pause" type="button">Pauza</button>
@@ -132,7 +131,7 @@
   }
   if(!document.getElementById('rec-toggle')){
     const rp = document.getElementById('rec-panel');
-    if(rp) rp.insertAdjacentHTML('beforeend', `<button class="rec-toggle" id="rec-toggle" type="button" aria-label="Sbalit / rozbalit panel záznamu" aria-expanded="true">▾</button>`);
+    if(rp) rp.insertAdjacentHTML('beforeend', `<button class="rec-toggle" id="rec-toggle" type="button" aria-label="Sbalit / rozbalit panel záznamu" aria-expanded="true">▴</button>`);
   }
   if(!document.getElementById('lightbox')){
     document.body.insertAdjacentHTML('beforeend', `
@@ -3198,7 +3197,7 @@ function setRecCompact(on){
   if(!recPanel) return;
   recPanel.classList.toggle('compact', !!on);
   const t = document.getElementById('rec-toggle');
-  if(t){ t.textContent = on ? '▴' : '▾'; t.setAttribute('aria-expanded', on ? 'false' : 'true'); }
+  if(t){ t.textContent = on ? '▾' : '▴'; t.setAttribute('aria-expanded', on ? 'false' : 'true'); }
 }
 function updateRecUi(){
   const active = rec.state !== 'idle';
@@ -3291,10 +3290,6 @@ function recClear(){
 
 // voláno z onPosition() při každé nové GPS poloze
 function recOnPosition(pos){
-  const speedEl = document.getElementById('rec-speed');
-  if(speedEl && rec.state!=='idle'){
-    speedEl.textContent = (pos.coords.speed != null && !isNaN(pos.coords.speed)) ? Math.round(pos.coords.speed*3.6) : '–';
-  }
   if(rec.state!=='recording') return;
   const now = pos.timestamp || Date.now();
   const acc = pos.coords.accuracy || 0;
