@@ -64,7 +64,7 @@
   }
 
   // ---------- záložky (podružné menu) ----------
-  const tabs = Array.from(document.querySelectorAll('.k-tab'));
+  const tabs = Array.from(document.querySelectorAll('.k-tab[data-tab]'));
   const panels = Array.from(document.querySelectorAll('.k-panel'));
   let curTab = null, loaded = false;
   function askLogin(){
