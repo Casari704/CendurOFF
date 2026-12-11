@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.43">
-<link rel="stylesheet" href="public/faq.css?v=5.43">
+<link rel="stylesheet" href="public/style.css?v=5.44">
+<link rel="stylesheet" href="public/faq.css?v=5.44">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -28,6 +28,7 @@
   .a-t th.num,.a-t td.num{text-align:right;}
   .a-t thead th{position:sticky;top:0;z-index:3;background:var(--surface);box-shadow:0 1px 0 var(--line);}
   .a-t td.name{white-space:normal;min-width:180px;font-weight:600;}
+  #a-users th{white-space:normal;line-height:1.2;vertical-align:bottom;} #a-users th,#a-users td{padding:8px 7px;} #a-users td.wrapc{white-space:normal;min-width:84px;max-width:170px;overflow-wrap:anywhere;line-height:1.3;} #a-users td.acts{white-space:normal;min-width:190px;max-width:250px;} #a-users td.acts .a-btn,#a-users td.acts select{margin:2px 3px 2px 0;}
   /* v4.61: tabulka uživatelů – přezdívka vlevo a tlačítka vpravo zůstávají vidět při posunu do strany */
   #a-users thead th:first-child,#a-users tbody tr:not(.det) td:first-child{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--line);}
   #a-users thead th:last-child,#a-users tbody tr:not(.det) td:last-child{position:sticky;right:0;z-index:2;background:var(--surface);box-shadow:-1px 0 0 var(--line);}
@@ -91,7 +92,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:6px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.43">
+<link rel="stylesheet" href="public/theme.css?v=5.44">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -150,11 +151,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.43"></script>
-<script src="public/errors.js?v=5.43"></script>
-<script src="public/rider.js?v=5.43"></script>
-<script src="public/header.js?v=5.43"></script>
-<script src="public/pwa.js?v=5.43"></script>
+<script src="public/config.js?v=5.44"></script>
+<script src="public/errors.js?v=5.44"></script>
+<script src="public/rider.js?v=5.44"></script>
+<script src="public/header.js?v=5.44"></script>
+<script src="public/pwa.js?v=5.44"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -361,8 +362,8 @@
     try{ await api('/api/admin/points/users/' + id + '/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); toast('Body upraveny.'); await loadPtsMap(); renderUsers(users); loadPtsHist(id); }catch(e){ toast(e.message); }
   }
   $('a-users').addEventListener('click', async ev => {
-    const pb = ev.target.closest('[data-pts]'), pa = ev.target.closest('[data-pt-adjust]'), pq = ev.target.closest('[data-pt-quick]'), ps = ev.target.closest('[data-pt-slots]'), pc = ev.target.closest('[data-pt-close]'), pz = ev.target.closest('[data-pt-zero]');
-    if(pb){ const id = Number(pb.dataset.pts); ptsId = ptsId === id ? null : id; resetId = null; removeId = null; await loadPtsMap(); renderUsers(users); if(ptsId) loadPtsHist(ptsId); return; }
+    const pb = ev.target.closest('[data-ptsrow]'), pa = ev.target.closest('[data-pt-adjust]'), pq = ev.target.closest('[data-pt-quick]'), ps = ev.target.closest('[data-pt-slots]'), pc = ev.target.closest('[data-pt-close]'), pz = ev.target.closest('[data-pt-zero]');
+    if(pb){ const id = Number(pb.dataset.ptsrow); ptsId = ptsId === id ? null : id; resetId = null; removeId = null; await loadPtsMap(); renderUsers(users); if(ptsId) loadPtsHist(ptsId); return; }
     if(pc){ ptsId = null; renderUsers(users); return; }
     if(pa){ const amt = Number($('pt-amt').value); if(!amt){ toast('Zadej počet bodů (+ nebo −).'); return; } ptsSend(Number(pa.dataset.ptAdjust), { amount: amt, note: $('pt-note').value }); return; }
     if(pz){ const id = Number(pz.dataset.ptZero), bal = Number((ptsMap[id] || {}).balance) || 0; if(!bal){ toast('Zůstatek je už nula.'); return; } ptsSend(id, { amount: -bal, note: $('pt-note').value || 'Vynulováno adminem' }); return; }
@@ -392,13 +393,13 @@
       const st = u.stats || {}; const b = R ? R.badgeFor(st.km) : null;
       const ach = R && u.stats ? R.achievements(st, u.earned).filter(a => a.got) : [];
       return '<tr data-uid="' + u.id + '" class="' + (u.is_approved ? '' : 'a-pend ') + (openIds.has(u.id) ? 'open' : '') + '"><td class="name">' + esc(u.display_name) + (u.role !== 'user' && ROLE_NAMES[u.role] ? ' <small>(' + ROLE_NAMES[u.role].toLowerCase() + ')</small>' : '') + (u.is_approved ? '' : ' <span class="a-deleted">čeká na schválení</span>') + (u.reset_requested_at ? ' <span class="a-deleted" title="' + esc(fmtDate(u.reset_requested_at)) + '">žádá reset hesla</span>' : '') + (u.must_change_password ? ' <small>(dočasné heslo)</small>' : '') + '</td>' +
-      '<td>' + esc(u.username) + '</td>' +
+      '<td class="wrapc">' + esc(u.username) + '</td>' +
       '<td>' + (b ? b.icon + ' ' + esc(b.name) : '—') + '</td><td class="num">' + (u.stats ? R.fmtKm(st.km).replace(' km', '') : '—') + '</td><td class="num">' + u.routes + '</td><td class="num">' + u.rides + '</td>' +
       '<td class="a-ach">' + (ach.length ? ach.map(a => '<span title="' + esc(a.name) + '">' + a.icon + '</span>').join('') : '—') + '</td>' +
       ptsCells(u) +
-      '<td>' + ago(u.last_seen_at) + '</td><td class="num big">' + u.logins_30d + '</td><td class="num big">' + u.logins_total + '</td>' +
-      '<td>' + fmtDate(u.created_at) + '</td>' +
-      '<td>' + (u.is_approved ? (me && u.id !== me.id ? roleSelect(u) + (isAdminMe() ? '<button class="a-btn" type="button" data-pts="' + u.id + '">Body</button><button class="a-btn" type="button" data-reset="' + u.id + '">Resetovat heslo</button><button class="a-btn red" type="button" data-remove="' + u.id + '">Smazat účet</button>' : '') : (isAdminMe() && me ? '<button class="a-btn" type="button" data-pts="' + u.id + '">Body</button>' : '')) : '<button class="a-btn green" type="button" data-approve="' + u.id + '">✓ Schválit</button><button class="a-btn red" type="button" data-reject="' + u.id + '">Zamítnout</button>') + '</td></tr>' +
+      '<td class="wrapc">' + ago(u.last_seen_at) + '</td><td class="num big">' + u.logins_30d + '</td><td class="num big">' + u.logins_total + '</td>' +
+      '<td class="wrapc">' + fmtDate(u.created_at) + '</td>' +
+      '<td class="acts">' + (u.is_approved ? (me && u.id !== me.id ? roleSelect(u) + (isAdminMe() ? '<button class="a-btn" type="button" data-ptsrow="' + u.id + '">Body</button><button class="a-btn" type="button" data-reset="' + u.id + '">Resetovat heslo</button><button class="a-btn red" type="button" data-remove="' + u.id + '">Smazat účet</button>' : '') : (isAdminMe() && me ? '<button class="a-btn" type="button" data-ptsrow="' + u.id + '">Body</button>' : '')) : '<button class="a-btn green" type="button" data-approve="' + u.id + '">✓ Schválit</button><button class="a-btn red" type="button" data-reject="' + u.id + '">Zamítnout</button>') + '</td></tr>' +
       (removeId === u.id ? removeRow(u) : '') + (resetId === u.id ? resetRow(u) : '') + (ptsId === u.id ? ptsRow(u) : '');
     }).join('')
       : '<tr><td colspan="14" class="a-empty">Žádní uživatelé.</td></tr>';
