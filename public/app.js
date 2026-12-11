@@ -575,6 +575,7 @@ loginForm.addEventListener('submit', async (e)=>{
 // ---------------------------------------------------------------
 let map, activeRouteId=null;
 const layersById = {};
+const endMarkers = {};   // v5.42: kolečka začátek/konec označené trasy
 let routesCache = {};
 // v3.8: podkladové mapy – turistická Mapy.com a satelit (public/basemaps.js), tlačítko je přepíná
 let baseCtl = null;
@@ -684,6 +685,7 @@ async function loadRoutes(){
   }
   routesCache = {};
   Object.values(layersById).forEach(l=>map.removeLayer(l));
+  for(const k in endMarkers){ endMarkers[k].forEach(m => m.remove()); delete endMarkers[k]; }
   for(const k in layersById) delete layersById[k];
   listEl.innerHTML='';
   countEl.textContent = routes.length ? '('+routes.length+')' : '';
@@ -781,9 +783,22 @@ function setLayerPane(layer, pane){
 
   if(onMap) layer.addTo(map);
 }
+// v5.42: u označené trasy (detail / výběr / navigace po trase) malé kolečko na začátku (zelené) a na konci (červené)
+function syncRouteEnds(id){
+  if(endMarkers[id]){ endMarkers[id].forEach(m => m.remove()); delete endMarkers[id]; }
+  const layer = layersById[id];
+  if(!layer || !map.hasLayer(layer) || !isRouteMarked(id)) return;
+  let ll = layer.getLatLngs();
+  while(Array.isArray(ll) && Array.isArray(ll[0])) ll = ll[0];
+  if(!ll || ll.length < 2) return;
+  if(!map.getPane('ends-pane')){ const pn = map.createPane('ends-pane'); pn.style.zIndex = 450; pn.style.pointerEvents = 'none'; }
+  const mk = (pt, cls) => L.marker(pt, { pane:'ends-pane', interactive:false, keyboard:false, icon:L.divIcon({ className:'rt-end ' + cls, html:'', iconSize:[12,12], iconAnchor:[6,6] }) }).addTo(map);
+  endMarkers[id] = [mk(ll[0], 'rt-end-start'), mk(ll[ll.length - 1], 'rt-end-end')];
+}
 function applyRouteStyle(id){
   const layer = layersById[id];
-  if(!layer) return;
+  if(!layer){ if(endMarkers[id]){ endMarkers[id].forEach(m => m.remove()); delete endMarkers[id]; } return; }
+  syncRouteEnds(id);
   if(isRouteMarked(id)){
     setLayerPane(layer, SELECTED_PANE);
     layer.setStyle(selectedStyle());

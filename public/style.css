@@ -1194,3 +1194,8 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn{ displ
 body.ride-ui #search-btn{ position:fixed; z-index:960; display:flex; align-items:center; justify-content:center;
   width:var(--rb); height:var(--rb); min-width:0; padding:0; border-radius:12px; top:calc(var(--rt) + var(--step)); left:var(--rl); right:auto; bottom:auto; }
 body.ride-ui #c-search.atlas{ position:fixed; z-index:1260; top:var(--rt); left:calc(var(--rl) + var(--step)); right:calc(var(--rr) + var(--step)); width:auto; max-width:none; }
+
+/* v5.42: začátek / konec označené trasy v Atlasu */
+.rt-end{border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.45);box-sizing:border-box;}
+.rt-end-start{background:#1E9A45;}
+.rt-end-end{background:#D32F2F;}
