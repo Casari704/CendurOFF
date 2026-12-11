@@ -44,25 +44,27 @@ const ERR_KEEP_DAYS = 60;
 // „Projel“ = záznam v route_rides (aspoň 20 % trasy, nejvýš 1× za 24 h – stejně jako počet projetí);
 // v4.5: u „projel X tras“ a Dakaristy se počítá i opakované projetí stejné trasy (po 24 h).
 // „Někdo jiný“ = jiný schválený člen než majitel odznaku.
+// v5.45: odznaky a hodnosti za obsah (vlastní trasy, záznamy, fotky, recenze) se počítají jen z veřejného atlasu (scope='online');
+//        najeté km a projeté trasy se počítají ze všeho (jízda je skutečná i po soukromé trase).
 // ---------------------------------------------------------------
 async function riderStats(pool, uid){
   const t = await pool.query(`SELECT to_regclass('public.route_rides') IS NOT NULL AS rr, to_regclass('public.roadbooks') IS NOT NULL AS rb`);
   const hasRR = t.rows[0].rr, hasRB = t.rows[0].rb && t.rows[0].rr;
   const z = '0';
   const q = `
-    WITH my AS (SELECT id FROM routes WHERE owner_id = $1 AND deleted_at IS NULL),
+    WITH my AS (SELECT id FROM routes WHERE owner_id = $1 AND deleted_at IS NULL AND scope = 'online'),
     ok AS (SELECT id FROM users WHERE is_approved = true AND id <> $1)
     SELECT
       (SELECT ride_m FROM users WHERE id = $1) AS ride_m,
       (SELECT COUNT(*) FROM my) AS own_routes,
-      (SELECT COUNT(*) FROM routes WHERE owner_id = $1 AND deleted_at IS NULL AND source = 'record') AS rec_routes,
-      (SELECT COUNT(DISTINCT p.route_id) FROM photos p JOIN routes r ON r.id = p.route_id AND r.deleted_at IS NULL
+      (SELECT COUNT(*) FROM routes WHERE owner_id = $1 AND deleted_at IS NULL AND scope = 'online' AND source = 'record') AS rec_routes,
+      (SELECT COUNT(DISTINCT p.route_id) FROM photos p JOIN routes r ON r.id = p.route_id AND r.deleted_at IS NULL AND r.scope = 'online'
          WHERE COALESCE(p.user_id, r.owner_id) = $1) AS photo_routes,
       ${hasRR ? `(SELECT COUNT(*) FROM route_rides rr JOIN routes r ON r.id = rr.route_id AND r.deleted_at IS NULL WHERE rr.user_id = $1)` : z} AS ridden,
       ${hasRR ? `(SELECT COUNT(DISTINCT rr.route_id) FROM route_rides rr JOIN my ON my.id = rr.route_id JOIN ok ON ok.id = rr.user_id)` : z} AS own_ridden_by_others,
       ${hasRR ? `(SELECT COUNT(*) FROM route_rides rr JOIN routes r ON r.id = rr.route_id AND r.deleted_at IS NULL WHERE rr.user_id = $1 AND rr.source = 'roadbook')` : z} AS rb_rides,
       ${hasRR ? `(SELECT COUNT(*) FROM route_rides rr WHERE rr.user_id = $1 AND EXTRACT(MONTH FROM rr.created_at AT TIME ZONE 'Europe/Prague') IN (11,12,1,2))` : z} AS winter_rides,
-      ${hasRR ? `(SELECT COUNT(*) FROM reviews v JOIN routes r ON r.id = v.route_id AND r.deleted_at IS NULL
+      ${hasRR ? `(SELECT COUNT(*) FROM reviews v JOIN routes r ON r.id = v.route_id AND r.deleted_at IS NULL AND r.scope = 'online'
                    WHERE v.user_id = $1 AND EXISTS (SELECT 1 FROM route_rides rr WHERE rr.user_id = $1 AND rr.route_id = v.route_id))` : z} AS reviews_ridden,
       ${hasRR ? `(SELECT COUNT(*) FROM (
                    SELECT DISTINCT ON (rr.route_id) rr.route_id, rr.user_id
