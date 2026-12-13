@@ -282,9 +282,21 @@
     }
   }
   // zmenšení fotky v prohlížeči (max 1600 px, JPEG) – šetří data i místo na serveru
-  async function shrink(file){
+  // otevře obrázek: createImageBitmap, a když selže (některé telefony / WebView), přes <img>
+  async function openImg(file){
     const bmp = await createImageBitmap(file).catch(() => null);
-    if(!bmp) throw new Error('Soubor ' + file.name + ' nejde otevřít jako obrázek.');
+    if(bmp) return bmp;
+    return await new Promise(res => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { URL.revokeObjectURL(u); res(im); };
+      im.onerror = () => { URL.revokeObjectURL(u); res(null); };
+      im.src = u;
+    });
+  }
+  async function shrink(file){
+    const bmp = await openImg(file);
+    if(!bmp) throw new Error('Soubor ' + (file.name || '') + ' nejde otevřít jako obrázek (zkus fotku ve formátu JPEG).');
+    if(!bmp.width) throw new Error('Fotka je prázdná.');
     const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
@@ -324,11 +336,12 @@
     f.querySelector('[data-cancel]').addEventListener('click', () => closeForm(kind));
     f.photos.addEventListener('change', async () => {
       const st = posts[kind], err = f.querySelector('.k-err'); err.textContent = '';
-      const list = Array.from(f.photos.files); f.photos.value = '';
+      const list = Array.from(f.photos.files);
       for(const file of list){
         if(st.old.length + st.files.length >= MAXP[kind]){ err.textContent = 'Nejvýš ' + MAXP[kind] + ' fotek.'; break; }
         try{ st.files.push(await shrink(file)); }catch(e){ err.textContent = e.message; }
       }
+      f.photos.value = '';
       drawThumbs(kind);
     });
     f.querySelector('.k-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; posts[kind].files.splice(Number(b.dataset.rm), 1); drawThumbs(kind); });
@@ -533,11 +546,12 @@
     });
     f.photos.addEventListener('change', async () => {
       const err = f.querySelector('.k-err'); err.textContent = '';
-      const list = Array.from(f.photos.files); f.photos.value = '';
+      const list = Array.from(f.photos.files);
       for(const file of list){
         if(ev.old.length + ev.files.length >= 3){ err.textContent = 'Nejvýš 3 fotky.'; break; }
         try{ ev.files.push(await shrink(file)); }catch(e){ err.textContent = e.message; }
       }
+      f.photos.value = '';
       drawEThumb();
     });
     f.addEventListener('submit', async e => {
@@ -710,11 +724,12 @@
     eEl('k-pmore').addEventListener('click', () => loadPlaces(true));
     f.photos.addEventListener('change', async () => {
       const err = f.querySelector('.k-err'); err.textContent = '';
-      const list = Array.from(f.photos.files); f.photos.value = '';
+      const list = Array.from(f.photos.files);
       for(const file of list){
         if(pl.old.length + pl.files.length >= 4){ err.textContent = 'Nejvýš 4 fotky.'; break; }
         try{ pl.files.push(await shrink(file)); }catch(e){ err.textContent = e.message; }
       }
+      f.photos.value = '';
       drawPThumbs();
     });
     f.querySelector('.k-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; pl.files.splice(Number(b.dataset.rm), 1); drawPThumbs(); });
