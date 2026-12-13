@@ -252,7 +252,7 @@
   function addToggle(menu){
     if(!menu || menu.querySelector('#issues-toggle')) return;
     if(!menu.querySelector('.layer-menu-sep')) menu.insertAdjacentHTML('beforeend', '<div class="layer-menu-title layer-menu-sep">Na mapě zobrazit</div>');
-    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="issues-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span>Problémy na trasách</span></button>');
+    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="issues-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span class="iss-ico">!</span><span>Problémy na trasách</span></button>');
     const b = menu.querySelector('#issues-toggle');
     const sync = () => { b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); };
     b.addEventListener('click', e => {

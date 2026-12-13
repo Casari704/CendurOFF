@@ -1371,3 +1371,7 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 
 /* v5.101: klepnutí / chycení trasy v mapě nekreslí černý obdélník (prohlížečový rámeček fokusu kolem SVG čáry) */
 .leaflet-container path.leaflet-interactive:focus, .leaflet-container svg:focus, .leaflet-container .leaflet-interactive:focus{ outline:none; }
+
+/* v5.102: v nabídce vrstev je před názvem stejná ikona, jaká je na mapě (funguje jako legenda) */
+#layer-menu .layer-toggle > .fuel-ico, #layer-menu .layer-toggle > .osm-ico, #layer-menu .layer-toggle > .iss-ico{width:22px;height:22px;flex:none;transform:none;font-size:13px;}
+#layer-menu .layer-toggle > .chko-swatch{width:22px;height:16px;}

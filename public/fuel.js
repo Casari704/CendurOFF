@@ -118,7 +118,7 @@
   function addToggle(menu){
     if(!menu || menu.querySelector('#fuel-toggle')) return;
     if(!menu.querySelector('.layer-menu-sep')) menu.insertAdjacentHTML('beforeend', '<div class="layer-menu-title layer-menu-sep">Na mapě zobrazit</div>');
-    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="fuel-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span>⛽ Čerpací stanice<small class="layer-status"></small></span></button>');
+    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="fuel-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span class="fuel-ico">' + SVG + '</span><span>Čerpací stanice<small class="layer-status"></small></span></button>');
     toggleBtn = menu.querySelector('#fuel-toggle');
     statusEl = toggleBtn.querySelector('.layer-status');
     toggleBtn.addEventListener('click', (e)=>{

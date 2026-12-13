@@ -123,7 +123,7 @@
     if(!menu.querySelector('.layer-menu-sep')) menu.insertAdjacentHTML('beforeend', '<div class="layer-menu-title layer-menu-sep">Na mapě zobrazit</div>');
     Object.keys(KINDS).forEach(k => {
       const K = KINDS[k];
-      menu.insertAdjacentHTML('beforeend', `<button type="button" class="layer-opt layer-toggle" id="${K.id}" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span>${K.label}</span></button>`);
+      menu.insertAdjacentHTML('beforeend', `<button type="button" class="layer-opt layer-toggle" id="${K.id}" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span class="osm-ico ${K.cls}">${K.svg}</span><span>${K.label}</span></button>`);
       btn[k] = menu.querySelector('#' + K.id);
       btn[k].addEventListener('click', e => {
         e.stopPropagation();   // nabídka zůstane otevřená
