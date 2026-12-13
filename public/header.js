@@ -19,7 +19,7 @@
   const page = header.dataset.page;
   // pořadí v nabídce: Atlas | Roadbook | Merch + FAQ (skupiny oddělené čárou)
   const PAGES = [
-    { id:'atlas',    label:'Atlas',         href:'index.html' },
+    { id:'atlas',    label:'Atlas',         href:'index.html?atlas=1' },
     { id:'planovac', label:'GPX planner', href:'planovac.html' }
   ];
   // stránky Roadbooku (v2.0)
