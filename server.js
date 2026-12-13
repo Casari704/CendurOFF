@@ -669,7 +669,6 @@ app.put('/api/routes/:id/rating', requireAuth, async (req, res) => {
     }
     const routeResult = await pool.query('SELECT id, owner_id, name FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
     if (!routeResult.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
-    const hadReview = (await pool.query('SELECT 1 FROM reviews WHERE route_id = $1 AND user_id = $2', [routeId, req.user.id])).rows.length > 0;
     // vložit, nebo přepsat dosavadní hodnocení téhož uživatele
     await pool.query(
       `INSERT INTO ratings (route_id, user_id, stars) VALUES ($1,$2,$3)
@@ -709,8 +708,9 @@ app.put('/api/routes/:id/review', requireAuth, async (req, res) => {
     if (words > MAX_REVIEW_WORDS) {
       return res.status(400).json({ error: `Recenze může mít nejvýš ${MAX_REVIEW_WORDS} slov (teď ${words}).` });
     }
-    const routeResult = await pool.query('SELECT id FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
+    const routeResult = await pool.query('SELECT id, owner_id, name FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
     if (!routeResult.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    const hadReview = (await pool.query('SELECT 1 FROM reviews WHERE route_id = $1 AND user_id = $2', [routeId, req.user.id])).rows.length > 0;
     // vložit, nebo přepsat dosavadní recenzi téhož uživatele k téže trase
     await pool.query(
       `INSERT INTO reviews (route_id, user_id, text) VALUES ($1,$2,$3)
