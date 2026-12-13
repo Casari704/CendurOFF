@@ -81,6 +81,8 @@
     if(loaded && id === 'recenze') openReviews();
     if(id === 'merch') openMerch();
     if(id === 'napoveda') openHelp(sub);
+    // prohlížeč by na #merch apod. odskočil přímo k panelu (a schoval horní menu) – stránka se otevírá vždy od shora
+    if(!sub){ window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0); }
   }
   // nápověda se stáhne až při prvním otevření záložky
   let helpP = null;
@@ -114,6 +116,7 @@
     setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }
   window.addEventListener('hashchange', showTab);
+  window.addEventListener('load', () => { if(!/^#napoveda-/.test(location.hash)) window.scrollTo(0, 0); });
 
   // ---------- čas ----------
   const pad = n => String(n).padStart(2, '0');
