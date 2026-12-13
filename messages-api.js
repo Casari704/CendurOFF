@@ -99,7 +99,7 @@ function mount(app, { pool, requireAuth }) {
         (SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL)::int AS unread`, [uid]);
       const bl = await pool.query('SELECT blocked_id FROM user_blocks WHERE user_id = $1', [uid]);
       res.set('Cache-Control', 'no-store');
-      res.json({ items: [{ kind: 'notif', title: 'Admin – Notifikace', text: nt.rows[0].text, created_at: nt.rows[0].created_at, unread: nt.rows[0].unread }]
+      res.json({ items: [{ kind: 'notif', title: 'Upozornění', text: nt.rows[0].text, created_at: nt.rows[0].created_at, unread: nt.rows[0].unread }]
         .concat(dm.rows.map(x => Object.assign({ kind: 'dm' }, x))), blocked: bl.rows.map(x => x.blocked_id) });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Zprávy se nepodařilo načíst.' }); }
   });

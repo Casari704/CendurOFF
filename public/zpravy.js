@@ -9,7 +9,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const EMOJI = '😀 😁 😂 🤣 😊 😍 😎 🤔 😅 😉 🙂 🙃 😴 😢 😭 😡 😬 🤪 🥳 😱 🤯 👀 🙏 👍 👎 👌 👏 🙌 💪 🤝 👋 ✌️ 🤘 🔥 ❤️ 💯 🎉 ✅ ❌ ⚠️ ⛔ 🚧 🏍️ 🏁 🛞 ⛽ 🔧 🛠️ 🗺️ 📍 🧭 ⛰️ 🏔️ 🌲 🪵 🌧️ ☀️ ❄️ 💨 🌄 🍺 ☕ 🍕'.split(' ');
   const ROOM = { kind:'room', id:'chat', title:'Společný chat' };
-  const NOTIF = { kind:'notif', id:'notif', title:'Admin – Notifikace' };
+  const NOTIF = { kind:'notif', id:'notif', title:'Upozornění' };
   let me = null, convs = [], blockedIds = [], sel = null, lastId = 0, pollT = 0, listT = 0, searchT = 0, seq = 0;
 
   async function api(path, opt){
