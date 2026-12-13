@@ -1195,6 +1195,9 @@ body.ride-ui #c-search.atlas{ position:fixed; z-index:1600; top:var(--rt); left:
   body.ride-ui #c-search.atlas{ left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 2); }
 }
 
+/* v5.72: hlášky nahoře (GPS, Volná jízda) leží mimo kontejner mapy, takže je panel tras ani hledání nepřekryje – při nich se schovají */
+body.ride-ui.panel-open #free-hud, body.c-search-open #free-hud{ display:none !important; }
+
 /* v5.42: začátek / konec označené trasy v Atlasu */
 .rt-end{border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.45);box-sizing:border-box;}
 .rt-end-start{background:#1E9A45;}
