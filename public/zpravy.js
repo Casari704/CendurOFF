@@ -55,10 +55,10 @@
     const notif = { kind:'notif', id:'notif', title:NOTIF.title, text:n && n.text, unread:n ? n.unread : 0, sub:'Zatím nic nového' };
     let html = '';
     if(!q){
-      html += '<div class="zp-sec">Chaty</div>' + itemHtml(items[0], isOn(items[0])) + itemHtml(notif, isOn(notif));
+      html += '<div class="zp-sec">Chaty</div>' + itemHtml(notif, isOn(notif)) + itemHtml(items[0], isOn(items[0]));
       html += '<div class="zp-sec">Soukromé zprávy</div>' + (dms.length ? dms.map(d => itemHtml(d, isOn(d))).join('') : '<p class="zp-empty">Zatím žádná konverzace. Najdi člena přes vyhledávání.</p>');
     }else{
-      const fixed = [items[0], notif].filter(x => x.title.toLowerCase().includes(q));
+      const fixed = [notif, items[0]].filter(x => x.title.toLowerCase().includes(q));
       if(fixed.length) html += '<div class="zp-sec">Chaty</div>' + fixed.map(x => itemHtml(x, isOn(x))).join('');
       html += '<div class="zp-sec">Členové</div>';
       html += users == null ? '<p class="zp-empty">Hledám…</p>' : users.length ? users.map(u => itemHtml({ kind:'dm', id:u.id, title:nm(u.nick, u.role), sub:({ admin:'Administrátor', moderator:'Moderátor' }[u.role] || 'Napsat zprávu') }, isOn({ kind:'dm', id:u.id }))).join('') : '<p class="zp-empty">Nikdo takový nenalezen.</p>';
