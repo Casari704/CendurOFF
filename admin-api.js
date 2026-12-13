@@ -231,10 +231,46 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
          FROM route_rides rr JOIN users u ON u.id = rr.user_id
          WHERE rr.route_id = $1
          GROUP BY u.id ORDER BY rides DESC, last_ride DESC`, [routeId]);
-      res.json(Object.assign({ route_id: routeId, riders_list: who.rows }, sum.rows[0]));
+      const list = await pool.query(
+        `SELECT rr.id, rr.user_id, u.display_name, rr.created_at, rr.source
+         FROM route_rides rr JOIN users u ON u.id = rr.user_id
+         WHERE rr.route_id = $1 ORDER BY rr.created_at DESC LIMIT 300`, [routeId]);
+      res.json(Object.assign({ route_id: routeId, riders_list: who.rows, rides_list: list.rows }, sum.rows[0]));
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: 'Statistiky se nepodařilo načíst.' });
+    }
+  });
+
+  // ruční přiřazení projetí (admin): trasa + člen + datum (výchozí dnes); obchází limit 1× za 24 h
+  app.post('/api/admin/routes/:id/rides', whenReady, requireAuth, adminOnly, async (req, res) => {
+    try {
+      const routeId = Number(req.params.id), userId = Number((req.body || {}).userId);
+      const date = String((req.body || {}).date || '').trim();
+      if (!Number.isInteger(routeId) || !Number.isInteger(userId)) return res.status(400).json({ error: 'Chybí trasa nebo člen.' });
+      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Datum má být ve tvaru RRRR-MM-DD.' });
+      const rt = await pool.query('SELECT id FROM routes WHERE id = $1', [routeId]);
+      if (!rt.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
+      const us = await pool.query('SELECT id, display_name FROM users WHERE id = $1 AND is_approved = true', [userId]);
+      if (!us.rows[0]) return res.status(404).json({ error: 'Člen nenalezen.' });
+      const r = await pool.query(
+        `INSERT INTO route_rides (route_id, user_id, coverage, source, created_at)
+         VALUES ($1, $2, 1, 'manual', COALESCE(LEAST(now(), ((NULLIF($3::text, '')::date + time '12:00') AT TIME ZONE 'Europe/Prague')), now()))
+         RETURNING id, created_at`, [routeId, userId, date]);
+      res.json({ ok: true, id: r.rows[0].id, created_at: r.rows[0].created_at, display_name: us.rows[0].display_name });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: 'Projetí se nepodařilo přidat.' });
+    }
+  });
+  app.delete('/api/admin/rides/:id', whenReady, requireAuth, adminOnly, async (req, res) => {
+    try {
+      const r = await pool.query('DELETE FROM route_rides WHERE id = $1 RETURNING route_id', [Number(req.params.id)]);
+      if (!r.rows[0]) return res.status(404).json({ error: 'Záznam nenalezen.' });
+      res.json({ ok: true });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: 'Projetí se nepodařilo odebrat.' });
     }
   });
 

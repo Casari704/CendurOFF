@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.116">
-<link rel="stylesheet" href="public/faq.css?v=5.116">
+<link rel="stylesheet" href="public/style.css?v=5.117">
+<link rel="stylesheet" href="public/faq.css?v=5.117">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -92,7 +92,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:4px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.116">
+<link rel="stylesheet" href="public/theme.css?v=5.117">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -151,11 +151,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.116"></script>
-<script src="public/errors.js?v=5.116"></script>
-<script src="public/rider.js?v=5.116"></script>
-<script src="public/header.js?v=5.116"></script>
-<script src="public/pwa.js?v=5.116"></script>
+<script src="public/config.js?v=5.117"></script>
+<script src="public/errors.js?v=5.117"></script>
+<script src="public/rider.js?v=5.117"></script>
+<script src="public/header.js?v=5.117"></script>
+<script src="public/pwa.js?v=5.117"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -203,6 +203,28 @@
         ? '<b>Kdo trasu projel:</b><ul class="a-riders">' + st.riders_list.map(u => '<li><b>' + esc(u.display_name) + '</b> – ' + u.rides + '× (za 30 dní ' + u.rides_30d + '×, naposledy ' + fmtDate(u.last_ride) + ')</li>').join('') + '</ul>'
         : 'Trasu zatím nikdo neprojel.');
       $('a-det-gpx').addEventListener('click', e => { e.stopPropagation(); downloadGpx('/api/admin/routes/' + id + '/points'); });
+      // v5.117: ruční přiřazení / odebrání projetí
+      const rl = st.rides_list || [];
+      const mg = document.createElement('div'); mg.className = 'a-owner a-rides';
+      mg.innerHTML = '<div style="width:100%"><b>Projetí – ruční úprava</b></div>' +
+        '<label>Člen: <select id="a-rd-user">' + users.filter(u => u.is_approved).map(u => '<option value="' + u.id + '">' + esc(u.display_name) + ' (' + esc(u.username) + ')</option>').join('') + '</select></label> ' +
+        '<label>Datum: <input type="date" id="a-rd-date" max="' + new Date().toISOString().slice(0, 10) + '" style="font:inherit;padding:5px;border:1px solid #bbb;border-radius:5px"></label> ' +
+        '<button class="a-btn go" type="button" id="a-rd-add">Přidat projetí</button>' +
+        (rl.length ? '<ul class="a-riders" style="width:100%;margin:6px 0 0;list-style:none;padding:0">' + rl.map(x => '<li style="display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee"><span style="flex:1"><b>' + esc(x.display_name) + '</b> · ' + fmtDate(x.created_at) + (x.source === 'manual' ? ' · ručně' : '') + '</span><button class="a-btn red" type="button" data-rd="' + x.id + '">Odebrat</button></li>').join('') + '</ul>' : '');
+      el.appendChild(mg);
+      mg.addEventListener('click', e => e.stopPropagation());
+      $('a-rd-add').addEventListener('click', async () => {
+        const sel = $('a-rd-user'); const name = sel.options[sel.selectedIndex].text, date = $('a-rd-date').value;
+        try{ await api('/api/admin/routes/' + id + '/rides', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ userId: Number(sel.value), date }) });
+          toast('Projetí přidáno: ' + name); const s2 = await api('/api/admin/stats'); stats = s2; renderStats(); loadRiders(id); }
+        catch(x){ toast(x.message); }
+      });
+      mg.querySelectorAll('button[data-rd]').forEach(b => b.addEventListener('click', async () => {
+        if(!confirm('Odebrat toto projetí?')) return;
+        try{ await api('/api/admin/rides/' + b.dataset.rd, { method:'DELETE' });
+          toast('Projetí odebráno.'); const s2 = await api('/api/admin/stats'); stats = s2; renderStats(); loadRiders(id); }
+        catch(x){ toast(x.message); }
+      }));
       // v4.5: změna vlastníka trasy
       const r0 = stats.find(x => x.route_id === id);
       const own = document.createElement('div'); own.className = 'a-owner';
