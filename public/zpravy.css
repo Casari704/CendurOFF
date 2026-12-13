@@ -69,3 +69,7 @@ body.zp-page header.topbar{flex:none;position:relative;}
 .zp-ro{padding:12px 14px;border-top:1px solid var(--line);background:#F3EDD8;color:var(--ink-soft);font-size:0.9rem;text-align:center;}
 .zp-ro[hidden]{display:none;}
 .zp-thread[hidden],.zp-none[hidden]{display:none !important;}
+
+/* v5.81: Zprávy jako záložka na webu (komunita.html#zpravy) – výška podle obrazovky, ať se uvnitř posouvají jen zprávy */
+#zpravy .zp-app{height:calc(100dvh - 250px);min-height:420px;}
+@media (max-width:760px){ #zpravy .zp-app{height:calc(100dvh - 235px);} }

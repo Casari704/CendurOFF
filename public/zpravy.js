@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------
-// CendurOFF – Zprávy (zpravy.html), v5.48
+// CendurOFF – Zprávy (záložka na webu, komunita.html#zpravy), v5.48
 // Vlevo hledání + seznam (chaty, upozornění od admina, soukromé konverzace), vpravo vlákno. Jeden seznam, bez žádostí.
 // Odkazy v textu jsou klikací, smajlíci jsou běžné unicode emoji (bez stahování čehokoli).
 // ---------------------------------------------------------------
@@ -121,7 +121,7 @@
     setComposer(it.kind === 'notif' ? 'Na upozornění nelze odpovídat.' : '');
     $('zp-block').hidden = it.kind !== 'dm';
     $('zp-clear').hidden = it.kind === 'room'; $('zp-clear').textContent = it.kind === 'notif' ? 'Smazat vše' : 'Smazat konverzaci';
-    try{ history.replaceState(null, '', it.kind === 'dm' ? '#u=' + it.id : '#' + it.kind); }catch(e){}
+    try{ history.replaceState(null, '', '#zpravy-' + (it.kind === 'dm' ? 'u=' + it.id : it.kind)); }catch(e){}
     $('zp-msgs').innerHTML = '';
     try{
       const d = await api(pathFor(0));
@@ -134,7 +134,7 @@
     if(it.kind !== 'notif') $('zp-text').focus({ preventScroll:true });
   }
   async function poll(){
-    if(document.hidden || !sel) return;
+    if(document.hidden || !sel || !$('zp-app').offsetParent) return;
     const my = sel;
     try{
       const d = await api(pathFor(lastId));
@@ -169,7 +169,7 @@
   });
   $('zp-back').addEventListener('click', () => {
     $('zp-app').classList.remove('zp-open'); sel = null; clearInterval(pollT);
-    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    try{ history.replaceState(null, '', '#zpravy'); }catch(e){}
     renderList();
   });
 
@@ -212,17 +212,18 @@
 
   // ---------- start ----------
   function openFromHash(){
-    const h = location.hash.slice(1);
+    const h = location.hash.slice(1).replace(/^zpravy-?/, '');
     if(h === 'chat') return open({ kind:'room', id:'chat', title:ROOM.title });
     if(h === 'notif') return open({ kind:'notif', id:'notif', title:NOTIF.title });
     const m = /^u=(\d+)$/.exec(h);
     if(m) return open({ kind:'dm', id:Number(m[1]), title:'…' });
   }
+  window.CendurZp = { openFromHash };
   (async function init(){
     try{ me = await api('/api/auth/me'); }catch(e){ me = null; }
-    if(!me){ $('zp-app').innerHTML = '<div class="zp-login">Zprávy jsou jen pro přihlášené členy. <a href="index.html?next=zpravy.html">Přihlásit se</a></div>'; return; }
+    if(!me){ $('zp-app').innerHTML = '<div class="zp-login">Zprávy jsou jen pro přihlášené členy. <a href="index.html?next=komunita.html%23zpravy">Přihlásit se</a></div>'; return; }
     await loadList(); openFromHash();
-    listT = setInterval(() => { if(!document.hidden) loadList(); }, 30000);
+    listT = setInterval(() => { if(!document.hidden && $('zp-app').offsetParent) loadList(); }, 30000);
     document.addEventListener('visibilitychange', () => { if(!document.hidden){ loadList(); poll(); refreshHdr(); } });
   })();
 })();

@@ -71,6 +71,7 @@
   function showTab(){
     let id = (location.hash || '').slice(1), sub = '';
     if(id.indexOf('napoveda-') === 0){ sub = id.slice(9); id = 'napoveda'; }   // #napoveda-<oddíl> otevře konkrétní část nápovědy
+    if(id.indexOf('zpravy-') === 0) id = 'zpravy';                                 // #zpravy-u=5 / #zpravy-notif / #zpravy-chat otevře konkrétní konverzaci
     if(!tabs.some(t => t.dataset.tab === id)) id = tabs[0].dataset.tab;
     curTab = id;
     tabs.forEach(t => { const on = t.dataset.tab === id; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); if(on) t.scrollIntoView({ block:'nearest', inline:'center' }); });
@@ -81,6 +82,7 @@
     if(loaded && id === 'recenze') openReviews();
     if(id === 'merch') openMerch();
     if(id === 'napoveda') openHelp(sub);
+    if(id === 'zpravy') openZpravy();
     // prohlížeč by na #merch apod. odskočil přímo k panelu (a schoval horní menu) – stránka se otevírá vždy od shora
     if(!sub){ window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0); }
   }
@@ -101,6 +103,19 @@
       if(d){ d.open = true; const p = d.parentElement.closest('details'); if(p) p.open = true; }
       el.scrollIntoView();
     });
+  }
+  // zprávy se stáhnou (vzhled, kód) až při prvním otevření záložky
+  let zpP = null;
+  function openZpravy(){
+    if(zpP){ zpP.then(() => { if(window.CendurZp) window.CendurZp.openFromHash(); }); return; }
+    const host = document.getElementById('zp-host');
+    const cur = document.querySelector('script[src*="komunita.js"]');
+    const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'public/zpravy.css' + v; document.head.appendChild(css);
+    zpP = fetch('public/zpravy-body.html' + v).then(r => { if(!r.ok) throw 0; return r.text(); }).then(t => {
+      host.innerHTML = t;
+      return new Promise(res => { const sc = document.createElement('script'); sc.src = 'public/zpravy.js' + v; sc.onload = sc.onerror = res; document.body.appendChild(sc); });
+    }).catch(() => { zpP = null; host.innerHTML = '<p class="k-empty">Zprávy se nepodařilo načíst. Zkus to prosím znovu.</p>'; });
   }
   // merch se načte (skripty i data ze serveru) až při prvním otevření záložky
   let merchOn = false;

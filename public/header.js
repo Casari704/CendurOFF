@@ -29,7 +29,7 @@
   ];
   const HELP_PAGES = [
     { id:'komunita', label:'Web',      href:'komunita.html' },
-    { id:'zpravy',   label:'Zprávy',        href:'zpravy.html' },
+    { id:'zpravy',   label:'Zprávy',        href:'komunita.html#zpravy' },
     { id:'merch', label:'Merch',          href:'komunita.html#merch' },
     { id:'faq',   label:'Nápověda', href:'komunita.html#napoveda' }
   ];
@@ -51,7 +51,7 @@
     </a>
     <div class="site-actions">
       ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">+ Nahrát<span class="hdr-up-l"> ' + (page==='planovac' ? 'GPX' : 'trasu') + '</span></button>' : ''}
-      <a class="btn hdr-msg" id="hdr-msg" href="zpravy.html" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
+      <a class="btn hdr-msg" id="hdr-msg" href="komunita.html#zpravy" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
       <button class="btn hdr-back" id="hdr-back" type="button" aria-label="Zpět na úvodní dlaždice">← Zpět</button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
@@ -291,9 +291,10 @@
   function setUnread(n){
     n = Number(n) || 0;
     if(msgN){ msgN.textContent = n > 99 ? '99+' : String(n); msgN.hidden = !n; }
-    document.querySelectorAll('.tm-s[href="komunita.html"], .k-tab[href="zpravy.html"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
+    document.querySelectorAll('.tm-s[href="komunita.html"], .k-tab[data-tab="zpravy"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
   }
   // v5.56: při vstupu do aplikace / na web vyskočí okno, že přibyly zprávy nebo upozornění (jen když je přibylo od posledního upozornění)
+  const onZpravy = () => page === 'komunita' && /^#zpravy/.test(location.hash);
   const plural = (n, a, b, c) => n === 1 ? a : (n >= 2 && n <= 4 ? b : c);
   const ridingNow = () => document.body.classList.contains('nav-on') || !!document.querySelector('.rec-on') || !!(document.getElementById('nv-ride') && document.getElementById('nv-ride').classList.contains('open'));
   function promptUnread(d, tries){
@@ -302,7 +303,7 @@
     try{ last = Number(localStorage.getItem(key)) || 0; }catch(e){}
     const total = Number(d.total) || 0;
     if(total < last){ try{ localStorage.setItem(key, String(total)); }catch(e){} return; }   // něco přečetl
-    if(!total || total === last || page === 'zpravy') { if(page === 'zpravy'){ try{ localStorage.setItem(key, String(total)); }catch(e){} } return; }
+    if(!total || total === last || onZpravy()) { if(onZpravy()){ try{ localStorage.setItem(key, String(total)); }catch(e){} } return; }
     if(ridingNow()) return;
     if(askEl && !askEl.hidden){ if((tries || 0) < 3) setTimeout(() => promptUnread(d, (tries || 0) + 1), 6000); return; }
     try{ localStorage.setItem(key, String(total)); }catch(e){}
@@ -312,7 +313,7 @@
     ask({
       title: 'Máš nové zprávy',
       msg: 'Čeká na tebe ' + parts.join(' a ') + '.',
-      yes: { label:'Otevřít zprávy', fn: () => { location.href = d.dm ? 'zpravy.html' : 'zpravy.html#notif'; } },
+      yes: { label:'Otevřít zprávy', fn: () => { location.href = d.dm ? 'komunita.html#zpravy' : 'komunita.html#zpravy-notif'; } },
       no: { label:'Později' }
     });
   }
