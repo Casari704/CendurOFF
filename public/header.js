@@ -29,6 +29,7 @@
   ];
   const HELP_PAGES = [
     { id:'komunita', label:'Komunita',      href:'komunita.html' },
+    { id:'zpravy',   label:'Zprávy',        href:'zpravy.html' },
     { id:'merch', label:'Merch',          href:'merch.html' },
     { id:'faq',   label:'Nápověda', href:'faq.html' }
   ];
@@ -50,6 +51,7 @@
     </a>
     <div class="site-actions">
       ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">+ Nahrát<span class="hdr-up-l"> ' + (page==='planovac' ? 'GPX' : 'trasu') + '</span></button>' : ''}
+      <a class="btn hdr-msg" id="hdr-msg" href="zpravy.html" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
       <button class="btn hdr-back" id="hdr-back" type="button" aria-label="Zpět na úvodní dlaždice">← Zpět</button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
@@ -63,6 +65,12 @@
       header.topbar{flex-wrap:nowrap;}
       .hdr-back{flex:none;font-weight:700;}
       .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
+      .hdr-msg{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
+      .hdr-msg[hidden]{display:none;}
+      .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#A8572E;color:#fff;font-size:0.7rem;font-weight:800;line-height:18px;text-align:center;}
+      .hdr-msg-n[hidden]{display:none;}
+      .tm-s{position:relative;}
+      .tm-s[data-n]::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#A8572E;color:#fff;font-size:0.75rem;font-weight:800;line-height:20px;text-align:center;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
       header.topbar .brand-link{min-width:0;overflow:hidden;}
@@ -277,6 +285,27 @@
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') aboutOverlay.classList.remove('open'); });
 
+  // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u dlaždice Komunita); dotaz jednou za minutu, jen když je stránka vidět
+  const msgBtn = document.getElementById('hdr-msg'), msgN = document.getElementById('hdr-msg-n');
+  let unreadT = 0;
+  function setUnread(n){
+    n = Number(n) || 0;
+    if(msgN){ msgN.textContent = n > 99 ? '99+' : String(n); msgN.hidden = !n; }
+    const kt = document.querySelector('.tm-s[href="komunita.html"]');
+    if(kt){ if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; }
+  }
+  async function refreshUnread(){
+    if(!user){ if(msgBtn) msgBtn.hidden = true; setUnread(0); return; }
+    if(msgBtn) msgBtn.hidden = false;
+    try{ const d = await api('/api/messages/unread'); setUnread(d.total); }catch(e){}
+  }
+  function startUnread(){
+    refreshUnread();
+    if(unreadT) return;
+    unreadT = setInterval(() => { if(!document.hidden && user) refreshUnread(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if(!document.hidden && user) refreshUnread(); });
+  }
+
   // v5.12: počet bodů (kreditů) vedle tlačítka Zpět
   const ptsBtn = document.getElementById('hdr-pts');
   function setPoints(n, unlimited){
@@ -352,7 +381,7 @@
   function setUser(u){
     user = u || null;
     showScope();
-    if(user) refreshPoints(); else setPoints(null);
+    if(user){ refreshPoints(); startUnread(); } else { setPoints(null); refreshUnread(); }
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
     userBtn.hidden = !user;
     loginLink.hidden = !!user;
@@ -503,7 +532,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

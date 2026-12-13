@@ -669,8 +669,9 @@ app.put('/api/routes/:id/rating', requireAuth, async (req, res) => {
     if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
       return res.status(400).json({ error: 'Hodnocení musí být 1 až 5 hvězdiček.' });
     }
-    const routeResult = await pool.query('SELECT id FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
+    const routeResult = await pool.query('SELECT id, owner_id, name FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
     if (!routeResult.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    const hadReview = (await pool.query('SELECT 1 FROM reviews WHERE route_id = $1 AND user_id = $2', [routeId, req.user.id])).rows.length > 0;
     // vložit, nebo přepsat dosavadní hodnocení téhož uživatele
     await pool.query(
       `INSERT INTO ratings (route_id, user_id, stars) VALUES ($1,$2,$3)
@@ -720,6 +721,11 @@ app.put('/api/routes/:id/review', requireAuth, async (req, res) => {
     );
     // v5.12: bod za recenzi s textem (aspoň 10 slov, jednou na trasu a uživatele)
     if (app.locals.points && text.split(/\s+/).filter(Boolean).length >= 10) await app.locals.points.award(req.user.id, 'review', null, 'Recenze trasy', 'review' + routeId);
+    // v5.48: upozornění majiteli trasy (jen u nové recenze, ne při úpravě a ne u vlastní trasy)
+    const rt = routeResult.rows[0];
+    if (!hadReview && rt.owner_id && rt.owner_id !== req.user.id && app.locals.notify) {
+      await app.locals.notify(rt.owner_id, 'review', (req.user.displayName || 'Někdo') + ' přidal(a) recenzi k tvé trase „' + rt.name + '“.', 'index.html?trasa=' + routeId);
+    }
     res.json({ reviews: await reviewsForRoute(routeId) });
   } catch (e) {
     console.error(e);
@@ -891,6 +897,12 @@ try {
   require('./events-api').mount(app, { pool, requireAuth, optionalAuth, atLeast });
 } catch (e) {
   console.error('Akce: modul se nepodařilo připojit:', e);
+}
+// Zprávy a upozornění (v5.48)
+try {
+  require('./messages-api').mount(app, { pool, requireAuth });
+} catch (e) {
+  console.error('Zprávy: modul se nepodařilo připojit:', e);
 }
 // Skupinový chat v Komunitě (v4.63)
 try {
