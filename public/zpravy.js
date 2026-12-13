@@ -160,7 +160,6 @@
 
   $('zp-msgs').addEventListener('click', async e => {
     const b = e.target.closest('[data-del]'); if(!b || !sel || sel.kind !== 'room') return;
-    if(!confirm('Smazat zprávu?')) return;
     try{ await api('/api/chat/' + encodeURIComponent(b.dataset.del), { method:'DELETE' }); const r = b.closest('.zp-m'); if(r) r.remove(); }
     catch(err){ $('zp-err').textContent = err.message; $('zp-err').hidden = false; }
   });
