@@ -2,7 +2,7 @@
 // CendurOFF – hlášení problémů na trase (v5.68), Atlas
 // - značky s vykřičníkem v mapě (od přiblížení 9), data se stahují jen pro aktuální záběr
 // - tlačítko „!“ u ovládání navigace a „Nahlásit problém“ v detailu trasy
-// - hlásit smí ten, kdo trasu projel / je u ní (ověřuje server); místo se vybere z polohy GPS nebo klepnutím na trasu
+// - hlásit smí ten, kdo trasu projel (ověřuje server; GPS není potřeba); místo se vybere z polohy GPS nebo klepnutím na trasu
 // ---------------------------------------------------------------
 (function(){
   const API = () => window.CENDUROFF_API_URL || '';

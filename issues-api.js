@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------
 // CendurOFF – hlášení problémů na trase (v5.68)
-// Hlásit smí jen ten, kdo trasu projel (route_rides), je autorem trasy, nebo je teď v blízkosti trasy (GPS ≤ 300 m).
+// Hlásit smí jen ten, kdo trasu projel (route_rides) nebo je autorem trasy / správce – GPS ani blízkost trasy není potřeba (jde to i z počítače).
+// Potvrdit / odmítnout cizí hlášení smí i ten, kdo je u trasy (GPS ≤ 300 m).
 // Místo problému musí ležet na trase (≤ 120 m). Hlášení vidí všichni jako značku v mapě, dokud není vyřešené / zamítnuté.
 //   GET    /api/issues?bbox=jih,západ,sever,východ  → otevřená a ověřená hlášení v záběru mapy
 //   GET    /api/issues/:id                          → jedno hlášení (odkaz z upozornění)
@@ -75,10 +76,11 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
 
   const isManager = (req, route) => !!req.user && (route.owner_id === req.user.id || atLeast(req, 'moderator'));
   // smí uživatel k trase něco hlásit / potvrzovat? autor trasy, ten kdo ji projel, nebo je u ní (GPS)
-  async function eligible(req, route, gps) {
+  async function eligible(req, route, gps, rideOnly) {
     if (route.owner_id === req.user.id || atLeast(req, 'moderator')) return true;   // správci mohou hlásit odkudkoli (třeba z počítače bez GPS)
     const r = await pool.query('SELECT 1 FROM route_rides WHERE route_id = $1 AND user_id = $2 LIMIT 1', [route.id, req.user.id]);
     if (r.rows.length) return true;
+    if (rideOnly) return false;
     return !!(gps && validPos(Number(gps.lat), Number(gps.lng)) && distToRouteM(route.points, Number(gps.lat), Number(gps.lng)) <= NEAR_GPS_M);
   }
   const loadRoute = async id => (await pool.query(`SELECT id, owner_id, name, points FROM routes WHERE id = $1 AND deleted_at IS NULL AND scope = 'online'`, [id])).rows[0];
@@ -128,7 +130,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const route = await loadRoute(Number(b.route_id));
       if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
       if (distToRouteM(route.points, lat, lng) > ON_ROUTE_M) return res.status(400).json({ error: 'Místo musí ležet na trase.' });
-      if (!(await eligible(req, route, b.gps))) return res.status(403).json({ error: 'Problém může nahlásit jen ten, kdo trasu projel nebo je u ní.' });
+      if (!(await eligible(req, route, null, true))) return res.status(403).json({ error: 'Problém můžeš nahlásit jen na trase, kterou jsi projel(a). Tuhle trasu zatím nemáš projetou.' });
       const day = await pool.query(`SELECT COUNT(*)::int AS n FROM route_issues WHERE user_id = $1 AND created_at > now() - interval '24 hours'`, [req.user.id]);
       if (day.rows[0].n >= PER_DAY) return res.status(429).json({ error: 'Dnes jsi nahlásil(a) hodně problémů, zkus to zítra.' });
       const dup = await pool.query(`SELECT lat, lng FROM route_issues WHERE route_id = $1 AND user_id = $2 AND status IN ('open','verified')`, [route.id, req.user.id]);
