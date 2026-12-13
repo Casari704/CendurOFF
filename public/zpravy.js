@@ -94,7 +94,8 @@
     }
     const mine = sel.kind === 'dm' ? m.from_id === me.id : m.user_id === me.id;
     const who = sel.kind === 'room' && !mine ? '<span class="zp-who">' + esc(m.nick || 'smazaný účet') + '</span>' : '';
-    return h + '<div class="zp-m' + (mine ? ' me' : '') + '" data-id="' + m.id + '">' + who + linkify(m.text) + '<span class="zp-t">' + fmtTime(m.created_at) + '</span></div>';
+    const del = sel.kind === 'room' && (mine || (me && (me.role === 'admin' || me.role === 'moderator'))) ? '<button type="button" class="zp-del" data-del="' + m.id + '">Smazat</button>' : '';
+    return h + '<div class="zp-m' + (mine ? ' me' : '') + '" data-id="' + m.id + '">' + who + linkify(m.text) + del + '<span class="zp-t">' + fmtTime(m.created_at) + '</span></div>';
   }
   let prevDay = { v:null };
   function addMsgs(list, replace){
@@ -153,6 +154,13 @@
     $('zp-app').classList.remove('zp-open'); sel = null; clearInterval(pollT);
     try{ history.replaceState(null, '', location.pathname); }catch(e){}
     renderList();
+  });
+
+  $('zp-msgs').addEventListener('click', async e => {
+    const b = e.target.closest('[data-del]'); if(!b || !sel || sel.kind !== 'room') return;
+    if(!confirm('Smazat zprávu?')) return;
+    try{ await api('/api/chat/' + encodeURIComponent(b.dataset.del), { method:'DELETE' }); const r = b.closest('.zp-m'); if(r) r.remove(); }
+    catch(err){ $('zp-err').textContent = err.message; $('zp-err').hidden = false; }
   });
 
   // ---------- psaní ----------

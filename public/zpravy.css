@@ -61,3 +61,5 @@ body.zp-page header.topbar{flex:none;position:relative;}
 }
 
 @media (max-width:760px){ .zp-wrap:has(.zp-open) .zp-nav{display:none;} }
+.zp-del{display:block;margin-top:2px;background:none;border:0;padding:0;font:inherit;font-size:0.72rem;color:#B3261E;cursor:pointer;text-decoration:underline;}
+.zp-m.me .zp-del{color:#F3C9C5;}

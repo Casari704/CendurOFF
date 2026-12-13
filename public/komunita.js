@@ -68,22 +68,13 @@
   const tabs = Array.from(document.querySelectorAll('.k-tab[data-tab]'));
   const panels = Array.from(document.querySelectorAll('.k-panel'));
   let curTab = null, loaded = false;
-  function askLogin(){
-    const go = () => { location.href = 'index.html?next=' + encodeURIComponent('komunita.html'); };
-    if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Chat je pro přihlášené', msg:'Do chatu se dostanou jen přihlášení členové.', yes:{ label:'Přihlásit se', fn:go } });
-    else go();
-  }
   function showTab(){
     let id = (location.hash || '').slice(1), sub = '';
     if(id.indexOf('napoveda-') === 0){ sub = id.slice(9); id = 'napoveda'; }   // #napoveda-<oddíl> otevře konkrétní část nápovědy
     if(!tabs.some(t => t.dataset.tab === id)) id = tabs[0].dataset.tab;
-    // chat je jen pro přihlášené – nepřihlášený ho neotevře (server ho stejně nepustí)
-    if(id === 'chat' && loaded && !me){ askLogin(); id = curTab && curTab !== 'chat' ? curTab : tabs[0].dataset.tab; try{ history.replaceState(null, '', '#' + id); }catch(e){} }
-    if(id === 'chat' && !loaded) id = tabs[0].dataset.tab;   // než se ví, kdo je přihlášený
     curTab = id;
     tabs.forEach(t => { const on = t.dataset.tab === id; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); if(on) t.scrollIntoView({ block:'nearest', inline:'center' }); });
     panels.forEach(p => { p.hidden = p.id !== id; });
-    chatActive(id === 'chat' && !!me);
     if(loaded && (id === 'aktuality' || id === 'fotoreporty')) openPosts(id);
     if(loaded && id === 'srazy') openEvents();
     if(loaded && id === 'mista') openPlaces();
@@ -124,81 +115,13 @@
   }
   window.addEventListener('hashchange', showTab);
 
-  // ---------- chat ----------
-  const msgsEl = document.getElementById('k-msgs'), textEl = document.getElementById('k-text'), errEl = document.getElementById('k-err');
-  let lastId = 0, timer = 0, chatLoaded = false, sending = false;
+  // ---------- čas ----------
   const pad = n => String(n).padStart(2, '0');
   function fmtTime(iso){
     const d = new Date(iso), now = new Date();
     const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     return d.toDateString() === now.toDateString() ? hm : d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + hm;
   }
-  function msgEl(m){
-    const row = document.createElement('div');
-    row.className = 'k-msg' + (m.user_id === meId ? ' mine' : ''); row.dataset.id = m.id;
-    const head = document.createElement('div'); head.className = 'k-mh';
-    const nick = document.createElement('b'); nick.textContent = (m.nick || 'smazaný účet') + roleTag(m.role);
-    const time = document.createElement('span'); time.textContent = fmtTime(m.created_at);
-    head.appendChild(nick); head.appendChild(time);
-    if(m.user_id === meId || isMod()){
-      const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.del = m.id; head.appendChild(del);
-    }
-    const body = document.createElement('div'); body.className = 'k-mt'; body.innerHTML = lk(m.text);
-    row.appendChild(head); row.appendChild(body);
-    return row;
-  }
-  function addMessages(list, first){
-    if(first) msgsEl.innerHTML = '';
-    if(!list.length){ if(first) msgsEl.innerHTML = '<p class="k-empty">Zatím tu nikdo nenapsal. Začni první.</p>'; return; }
-    const near = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 80;
-    const empty = msgsEl.querySelector('.k-empty'); if(empty) empty.remove();
-    list.forEach(m => { if(!msgsEl.querySelector('[data-id="' + m.id + '"]')){ msgsEl.appendChild(msgEl(m)); } if(m.id > lastId) lastId = m.id; });
-    if(first || near) msgsEl.scrollTop = msgsEl.scrollHeight;
-  }
-  async function poll(){
-    if(document.hidden || !me) return;
-    try{
-      const list = await api('/api/chat' + (lastId ? '?after=' + lastId : ''));
-      addMessages(list, !chatLoaded); chatLoaded = true; errEl.textContent = '';
-    }catch(e){ if(!chatLoaded) msgsEl.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; }
-  }
-  // zprávy se načtou při otevření a pak každých 20 s, jen když je chat vidět (šetří data i baterii)
-  function chatActive(on){
-    clearInterval(timer); timer = 0;
-    if(!on) return;
-    poll();
-    timer = setInterval(poll, 20000);
-  }
-  document.addEventListener('visibilitychange', () => { if(!document.hidden && timer) poll(); });
-  document.getElementById('k-send').addEventListener('submit', async e => {
-    e.preventDefault();
-    const text = textEl.value.trim();
-    if(!text || sending) return;
-    sending = true; errEl.textContent = '';
-    try{
-      const o = { method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ text }) };
-      try{ const t = localStorage.getItem('cenduroff.token'); if(t) o.headers.Authorization = 'Bearer ' + t; }catch(e2){}
-      const res = await fetch(API() + '/api/chat', o);
-      const data = await res.json().catch(() => null);
-      if(!res.ok) throw new Error((data && data.error) || 'Zprávu se nepodařilo odeslat.');
-      textEl.value = ''; textEl.style.height = '';
-      addMessages([data], false); msgsEl.scrollTop = msgsEl.scrollHeight;
-    }catch(err){ errEl.textContent = err.message; }
-    finally{ sending = false; textEl.focus(); }
-  });
-  textEl.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); document.getElementById('k-send').requestSubmit(); } });
-  textEl.addEventListener('input', () => { textEl.style.height = 'auto'; textEl.style.height = Math.min(textEl.scrollHeight, 140) + 'px'; });
-  msgsEl.addEventListener('click', async e => {
-    const b = e.target.closest('[data-del]'); if(!b) return;
-    try{
-      const o = { method:'DELETE', credentials:'include', headers:{} };
-      try{ const t = localStorage.getItem('cenduroff.token'); if(t) o.headers.Authorization = 'Bearer ' + t; }catch(e2){}
-      const res = await fetch(API() + '/api/chat/' + encodeURIComponent(b.dataset.del), o);
-      if(!res.ok){ const d = await res.json().catch(() => null); throw new Error((d && d.error) || 'Smazání se nepovedlo.'); }
-      const row = msgsEl.querySelector('[data-id="' + b.dataset.del + '"]'); if(row) row.remove();
-    }catch(err){ errEl.textContent = err.message; }
-  });
-
 
   // ---------- články: Aktuality a Články (v4.64) ----------
   const MAXP = { aktuality:4, fotoreporty:12 };
