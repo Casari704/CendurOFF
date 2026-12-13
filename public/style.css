@@ -1316,22 +1316,22 @@ body.ride-ui.panel-open #maps-btn{ display:none !important; }
 
 /* v5.92: pořadí tlačítek 1. Změnit mapu, 2. Letecká, 3. Hledání; kompaktnější nabídka map */
 @media (min-width:761px){
-  body:not(.ride-ui) #maps-btn{ left:calc(var(--m) + var(--ps-l)); }
-  body:not(.ride-ui) #satellite-btn{ left:calc(var(--m) + 64px + var(--g) + var(--ps-l)); }
+  body:not(.ride-ui) #satellite-btn{ left:calc(var(--m) + var(--ps-l)); }
+  body:not(.ride-ui) #maps-btn{ left:calc(var(--m) + 64px + var(--g) + var(--ps-l)); }
   body:not(.ride-ui) #search-btn{ left:calc(var(--m) + 2 * (64px + var(--g)) + var(--ps-l)); }
   body:not(.ride-ui) #c-search.atlas{ left:calc(var(--m) + 3 * (64px + var(--g)) + var(--ps-l)); }
 }
 @media (max-width:760px){
   body:not(.ride-ui) #search-btn{ right:8px; }
-  body:not(.ride-ui) #satellite-btn{ right:58px; }
-  body:not(.ride-ui) #maps-btn{ right:108px; }
+  body:not(.ride-ui) #maps-btn{ right:58px; }
+  body:not(.ride-ui) #satellite-btn{ right:108px; }
 }
-body.ride-ui #maps-btn{ top:var(--rt); left:var(--rl); }
-body.ride-ui #satellite-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
+body.ride-ui #satellite-btn{ top:var(--rt); left:var(--rl); }
+body.ride-ui #maps-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 body.ride-ui #search-btn{ top:calc(var(--rt) + 2 * var(--step)); left:var(--rl); }
 @media (orientation:landscape){
-  body.ride-ui #maps-btn{ top:var(--rt); left:var(--rl); }
-  body.ride-ui #satellite-btn{ top:var(--rt); left:calc(var(--rl) + var(--rz) + var(--rzg)); }
+  body.ride-ui #satellite-btn{ top:var(--rt); left:var(--rl); }
+  body.ride-ui #maps-btn{ top:var(--rt); left:calc(var(--rl) + var(--rz) + var(--rzg)); }
   body.ride-ui #search-btn{ top:var(--rt); left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 2); }
   body.ride-ui #c-search.atlas{ left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 3); }
 }
