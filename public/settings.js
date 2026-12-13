@@ -61,7 +61,7 @@
     if(window.CendurHeader) window.CendurHeader.setUser(user);
     loadPoints(); loadWays();
     $('s-name').textContent = user.displayName;
-    $('s-role').textContent = ({ admin:'administrátor', moderator:'moderátor', reporter:'reporter' }[user.role] || 'uživatel') + (user.username && user.username.toLowerCase() !== String(user.displayName).toLowerCase() ? ' · přihlašovací jméno ' + user.username : '');
+    $('s-role').textContent = ({ admin:'administrátor', moderator:'moderátor' }[user.role] || 'uživatel') + (user.username && user.username.toLowerCase() !== String(user.displayName).toLowerCase() ? ' · přihlašovací jméno ' + user.username : '');
     $('s-admin-row').hidden = user.role !== 'admin' && user.role !== 'moderator';
     // v4.60: přihlášen dočasným heslem od admina → rovnou formulář pro nové heslo
     if(user.mustChangePassword){

@@ -9,7 +9,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const num = n => (Number(n) || 0).toLocaleString('cs-CZ');
   let me = null, meId = null;
-  const roleTag = r => ({ admin:' (admin)', moderator:' (moderátor)', reporter:' (reporter)' }[r] || '');
+  const roleTag = r => ({ admin:' (admin)', moderator:' (moderátor)' }[r] || '');
   const isMod = () => !!(me && (me.role === 'admin' || me.role === 'moderator'));
 
   async function api(path){

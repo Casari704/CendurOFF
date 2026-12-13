@@ -45,7 +45,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Databáze není připravená.' }));
   const adminOnly = (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' });
   const modOnly = (req, res, next) => atLeast(req, 'moderator') ? next() : res.status(403).json({ error: 'Jen pro moderátora a admina.' });
-  const ROLES = ['user', 'reporter', 'moderator', 'admin'];
+  const ROLES = ['user', 'moderator', 'admin'];
 
   // ---------------- uživatelé: kdy se naposledy přihlásili ----------------
   app.get('/api/admin/users', whenReady, requireAuth, modOnly, async (req, res) => {
@@ -111,8 +111,8 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // ---------------- v4.67: změna role ----------------
-  // admin nastaví kterékoli roli (kromě sebe); moderátor jen mezi user a reporter a jen u účtů, které jsou pod ním
-  app.post('/api/admin/users/:id/role', whenReady, requireAuth, modOnly, async (req, res) => {
+  // roli mění jen admin (kromě sebe)
+  app.post('/api/admin/users/:id/role', whenReady, requireAuth, adminOnly, async (req, res) => {
     try {
       const id = Number(req.params.id), role = String(req.body && req.body.role || '');
       if (!ROLES.includes(role)) return res.status(400).json({ error: 'Neznámá role.' });
@@ -120,12 +120,6 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
       const t = await pool.query('SELECT role, is_approved FROM users WHERE id = $1', [id]);
       if (!t.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
       if (!t.rows[0].is_approved) return res.status(400).json({ error: 'Nejdřív je potřeba účet schválit.' });
-      if (!isAdmin(req)) {
-        const rank = r => Math.max(0, ROLES.indexOf(r));
-        if (rank(t.rows[0].role) >= rank('moderator') || rank(role) >= rank('moderator')) {
-          return res.status(403).json({ error: 'Moderátor smí měnit jen role Uživatel a Reporter.' });
-        }
-      }
       const r = await pool.query('UPDATE users SET role = $2 WHERE id = $1 RETURNING id, display_name, role', [id, role]);
       res.json({ ok: true, role: r.rows[0].role });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Roli se nepodařilo změnit.' }); }
@@ -136,7 +130,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   app.post('/api/admin/users/:id/reset-password', whenReady, requireAuth, adminOnly, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      if (id === req.user.id) return res.status(400).json({ error: 'Vlastní heslo si změň v Nastavení účtu.' });
+      if (id === req.user.id) return res.status(400).json({ error: 'Vlastní heslo si změň v sekci Můj účet.' });
       const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // bez zaměnitelných znaků (0 O 1 l I)
       const bytes = require('crypto').randomBytes(8);
       let pw = ''; for (let i = 0; i < 8; i++) pw += alphabet[bytes[i] % alphabet.length];

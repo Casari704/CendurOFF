@@ -108,11 +108,9 @@ async function initDb() {
   // v4.60: reset hesla – dočasné heslo od admina (nutno změnit) a žádost „Zapomněl jsem heslo“
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false`);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_requested_at TIMESTAMPTZ`);
-  // v4.64: smí psát fotoreportáže v Komunitě (nastavuje admin)
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS can_report BOOLEAN NOT NULL DEFAULT false`);
-  // v4.67: dřívější příznak „fotoreportér“ se převádí do role (jednorázově, pak se příznak vynuluje)
-  await pool.query(`UPDATE users SET role = 'reporter', can_report = false WHERE can_report = true AND role = 'user'`);
-  await pool.query(`UPDATE users SET can_report = false WHERE can_report = true`);
+  // v5.65: role Reporter byla zrušena (sloužila jen k psaní Článků) – tito uživatelé jsou běžní uživatelé
+  await pool.query(`UPDATE users SET role = 'user' WHERE role = 'reporter'`);
+  await pool.query(`ALTER TABLE users DROP COLUMN IF EXISTS can_report`);
   await pool.query(`CREATE TABLE IF NOT EXISTS user_logins (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_user_logins_user ON user_logins(user_id, created_at)`);
 
@@ -253,8 +251,8 @@ async function requireAuth(req, res, next) {
 function isAdmin(req) {
   return !!(req.user && req.user.role === 'admin');
 }
-// v4.67: úrovně účtu – user < reporter < moderator < admin (nepřihlášený je host)
-const ROLES = ['user', 'reporter', 'moderator', 'admin'];
+// úrovně účtu – user < moderator < admin (nepřihlášený je host)
+const ROLES = ['user', 'moderator', 'admin'];
 const roleRank = r => Math.max(0, ROLES.indexOf(r));
 function atLeast(req, role) {
   return !!req.user && roleRank(req.user.role) >= roleRank(role);

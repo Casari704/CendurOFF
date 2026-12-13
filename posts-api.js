@@ -53,7 +53,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   function ensure() {
     if (!ready) {
       ready = (async () => {
-        await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS can_report BOOLEAN NOT NULL DEFAULT false`);
         await pool.query(`CREATE TABLE IF NOT EXISTS posts (
           id SERIAL PRIMARY KEY,
           kind TEXT NOT NULL,
