@@ -80,10 +80,6 @@
           <div><b id="rec-time">0:00:00</b><span>čas</span></div>
           <div><b id="rec-dist">0,0</b><span>km</span></div>
         </div>
-        <div class="rec-actions">
-          <button class="ghost-btn" id="rec-pause" type="button">Pauza</button>
-          <button class="primary-btn" id="rec-stop" type="button">Stop</button>
-        </div>
       </div>`);
   }
   if(!document.getElementById('ride-overlay')){
@@ -128,10 +124,6 @@
   if(!document.getElementById('menu-btn')){
     const fb = document.getElementById('satellite-btn');
     if(fb) fb.insertAdjacentHTML('beforebegin', `<button class="map-btn map-btn-square" id="menu-btn" type="button" title="Menu" aria-label="Zobrazit / skrýt menu" aria-expanded="false"><svg class="menu-grid" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>`);
-  }
-  if(!document.getElementById('rec-toggle')){
-    const rp = document.getElementById('rec-panel');
-    if(rp) rp.insertAdjacentHTML('beforeend', `<button class="rec-toggle" id="rec-toggle" type="button" aria-label="Sbalit / rozbalit panel záznamu" aria-expanded="true">▴</button>`);
   }
   if(!document.getElementById('lightbox')){
     document.body.insertAdjacentHTML('beforeend', `
@@ -3190,12 +3182,9 @@ function ensureRecLine(){
     recLine = L.polyline(rec.points.map(p=>[p[0],p[1]]), { pane:'rec-track', color:REC_COLOR, weight:routeWeight('rec'), opacity:0.95, interactive:false }).addTo(map);
   }
 }
-// sbalený panel záznamu = jen tečka, čas a km (ťuknutím se rozbalí na Pauza / Stop)
-function setRecCompact(on){
-  if(!recPanel) return;
-  recPanel.classList.toggle('compact', !!on);
-  const t = document.getElementById('rec-toggle');
-  if(t){ t.textContent = on ? '▾' : '▴'; t.setAttribute('aria-expanded', on ? 'false' : 'true'); }
+// panel záznamu je vždy jen tečka, čas a km; záznam se spouští i zastavuje tlačítkem Stopaře
+function setRecCompact(){
+  if(recPanel) recPanel.classList.add('compact');
 }
 function updateRecUi(){
   const active = rec.state !== 'idle';
@@ -3206,14 +3195,13 @@ function updateRecUi(){
   }
   if(recBtnLabel) recBtnLabel.textContent = rec.state==='recording' ? 'Nahrávám…' : rec.state==='paused' ? 'Pozastaveno' : 'Stopař';
   if(recPanel){
+    recPanel.classList.add('compact');
     recPanel.classList.toggle('open', active && !recPanelHidden);
     recPanel.classList.toggle('paused', rec.state==='paused');
   }
   placeRecPanel();
   const st = document.getElementById('rec-state');
   if(st) st.textContent = rec.state==='paused' ? 'Pozastaveno' : 'Nahrávám';
-  const pauseBtn = document.getElementById('rec-pause');
-  if(pauseBtn) pauseBtn.textContent = rec.state==='paused' ? 'Pokračovat' : 'Pauza';
   updateRecStats();
 }
 function updateRecStats(){
@@ -3353,19 +3341,8 @@ function resetRideForm(){
 if(recBtn){
   recBtn.addEventListener('click', ()=>{
     if(rec.state==='idle'){ recStart(); return; }
-    // během záznamu tlačítko jen schovává/ukazuje panel záznamu (ať nepřekáží mapě)
-    recPanelHidden = !recPanelHidden;
-    updateRecUi();
-  });
-  document.getElementById('rec-pause').addEventListener('click', ()=>{
-    if(rec.state==='recording') recPause(); else recResume();
-  });
-  document.getElementById('rec-stop').addEventListener('click', openRideDialog);
-  const recToggle = document.getElementById('rec-toggle');
-  if(recToggle) recToggle.addEventListener('click', e=>{ e.stopPropagation(); setRecCompact(!recPanel.classList.contains('compact')); });
-  // ve sbaleném stavu rozbalí panel ťuknutí kamkoli na lištu
-  recPanel.addEventListener('click', e=>{
-    if(recPanel.classList.contains('compact') && !e.target.closest('button')) setRecCompact(false);
+    // během záznamu tlačítko záznam zastaví a otevře uložení jízdy (tam je i „Pokračovat v záznamu“)
+    openRideDialog();
   });
   document.getElementById('ride-resume').addEventListener('click', ()=>{ closeRideDialog(); recResume(); });
   document.getElementById('ride-discard').addEventListener('click', ()=>{
