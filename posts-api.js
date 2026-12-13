@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------
 // CendurOFF Komunita – články (v4.64)
 //   kind 'aktuality'   – krátké zprávy, píše jen admin
-//   kind 'fotoreporty' – články z výletů, píší reporter, moderátor a admin (users.role)
 // Čtení je veřejné. Fotky se ukládají jako obrázky (bytea) a posílají se zvlášť (GET /api/posts/photo/:id),
 // takže seznam článků je malý a fotky se stahují až když jsou vidět.
 //   GET    /api/posts?kind=…&before=<id>   – 10 článků, nejnovější první
@@ -14,8 +13,8 @@
 const { detectImageType } = require('./security');
 const { syncPhotos } = require('./photo-util');
 
-const KINDS = ['aktuality', 'fotoreporty'];
-const MAX_PHOTOS = { aktuality: 4, fotoreporty: 12 };
+const KINDS = ['aktuality'];
+const MAX_PHOTOS = { aktuality: 4 };
 const MAX_PHOTO_BYTES = 1500000;
 const MAX_TITLE = 120, MAX_TEXT = 8000;
 const PAGE = 10;
@@ -85,6 +84,8 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_post_comments_post ON post_comments(post_id, id)`);
+        // v5.65: záložka Články (kind 'fotoreporty') byla zrušena – smaže se i s fotkami a komentáři (ON DELETE CASCADE)
+        await pool.query(`DELETE FROM posts WHERE kind = 'fotoreporty'`);
       })().catch(err => { ready = null; console.error('Články: tabulky se nepodařilo založit:', err); throw err; });
     }
     return ready;
@@ -93,14 +94,13 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Články nejsou připravené.' }));
 
   async function canWrite(req, kind) {
-    if (kind === 'aktuality') return isAdmin(req);
-    return atLeast(req, 'reporter');   // reporter, moderátor, admin
+    return kind === 'aktuality' && isAdmin(req);
   }
   const clean = (s, n) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim().slice(0, n);
 
   app.get('/api/posts/perm', whenReady, requireAuth, async (req, res) => {
     try {
-      res.json({ aktuality: await canWrite(req, 'aktuality'), fotoreporty: await canWrite(req, 'fotoreporty') });
+      res.json({ aktuality: await canWrite(req, 'aktuality') });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Oprávnění se nepodařilo zjistit.' }); }
   });
 
@@ -139,7 +139,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const b = req.body || {};
       const kind = String(b.kind || '');
       if (!KINDS.includes(kind)) return res.status(400).json({ error: 'Neznámá kategorie.' });
-      if (!(await canWrite(req, kind))) return res.status(403).json({ error: kind === 'aktuality' ? 'Aktuality přidává jen admin.' : 'Články smí přidávat jen reporteři, moderátoři a admin.' });
+      if (!(await canWrite(req, kind))) return res.status(403).json({ error: 'Aktuality přidává jen admin.' });
       const title = clean(b.title, MAX_TITLE), text = clean(b.text, MAX_TEXT);
       if (title.length < 3) return res.status(400).json({ error: 'Napiš nadpis (aspoň 3 znaky).' });
       if (!text) return res.status(400).json({ error: 'Napiš text článku.' });

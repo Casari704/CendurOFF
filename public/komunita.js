@@ -75,7 +75,7 @@
     curTab = id;
     tabs.forEach(t => { const on = t.dataset.tab === id; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); if(on) t.scrollIntoView({ block:'nearest', inline:'center' }); });
     panels.forEach(p => { p.hidden = p.id !== id; });
-    if(loaded && (id === 'aktuality' || id === 'fotoreporty')) openPosts(id);
+    if(loaded && id === 'aktuality') openPosts(id);
     if(loaded && id === 'srazy') openEvents();
     if(loaded && id === 'mista') openPlaces();
     if(loaded && id === 'recenze') openReviews();
@@ -127,7 +127,7 @@
   }
 
   // ---------- články: Aktuality a Články (v4.64) ----------
-  const MAXP = { aktuality:4, fotoreporty:12 };
+  const MAXP = { aktuality:4 };
   const posts = {};   // kind -> { loaded, oldest, more, perm, files:[dataURL], editId }
   const MONTHS = ['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
   function fmtDate(iso){ const d = new Date(iso); return d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
@@ -317,7 +317,7 @@
     f.querySelector('.k-files').hidden = false; f.querySelector('button[type=submit]').textContent = 'Publikovat';
     drawThumbs(kind);
   }
-  ['aktuality', 'fotoreporty'].forEach(kind => {
+  ['aktuality'].forEach(kind => {
     const f = document.getElementById('k-form-' + kind), box = document.getElementById('k-posts-' + kind);
     document.getElementById('k-more-' + kind).addEventListener('click', () => loadPosts(kind, true));
     document.querySelector('[data-new="' + kind + '"]').addEventListener('click', () => { closeForm(kind); f.hidden = false; drawThumbs(kind); f.title.focus(); });

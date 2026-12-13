@@ -880,7 +880,7 @@ try {
 } catch (e) {
   console.error('Profil/chyby: modul se nepodařilo připojit:', e);
 }
-// Články v Komunitě – aktuality a fotoreportáže (v4.64)
+// Aktuality v Komunitě (v4.64)
 try {
   require('./posts-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
 } catch (e) {
