@@ -2148,8 +2148,7 @@ function onPositionError(err){
   // vypršení času / dočasně nedostupná poloha (slabý signál v lese) není důvod vypínat
   // sledování ani záznam - watchPosition běží dál a polohu pošle, až ji zase bude mít
   if(err && (err.code === 2 || err.code === 3) && watchId != null){
-    if(!lastLatLng) toast('Čekám na GPS signál…');
-    return;
+    return;   // stav „Hledám GPS“ ukazuje pruh nahoře (public/gps.js), hláška navíc není potřeba
   }
   // zamítnuté oprávnění: odběr zrušíme, ať další klik na tlačítko polohy požádá znovu
   if(err && err.code === 1 && watchId != null){
