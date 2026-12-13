@@ -1252,7 +1252,7 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
 
 /* v5.84: počítač – ovládací prvky ukotvené k rohům: vlevo nahoře podklady + hledání, vlevo dole navigace, vpravo nahoře Stopař, vpravo dole přiblížení.
    Jednotně: odstup 16 px od okrajů (dole 40 px kvůli logu a autorství map), 8 px mezi tlačítky.
-   Při otevřeném seznamu tras (vlevo, 340 px) nebo detailu trasy (vpravo, 420 px) se odpovídající tlačítka posunou vedle panelu. */
+   Při otevřeném seznamu tras (vlevo) se levá tlačítka posunou vedle něj; pravá tlačítka (Stopař, přiblížení) zakryje detail trasy. */
 @media (min-width:761px){
   body:not(.ride-ui){ --ps-l:0px; --ps-r:0px; --m:16px; --mb:40px; --g:8px; }
   body.list-open:not(.ride-ui){ --ps-l:340px; }
@@ -1265,7 +1265,7 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
   body:not(.ride-ui) #locate-controls{ right:var(--m); bottom:var(--mb); gap:var(--g); }
   body:not(.ride-ui) .nav-grid{ gap:var(--g); }
   body:not(.ride-ui) .nav-grid .nav-issue{ bottom:calc(100% + var(--g)); }
-  body:not(.ride-ui) #locate-controls #rec-btn{ position:fixed; top:calc(var(--hdr-bottom, 68px) + var(--m)); right:calc(var(--m) + var(--ps-r)); bottom:auto; left:auto; width:150px; height:64px; z-index:950; }
+  body:not(.ride-ui) #locate-controls #rec-btn{ position:fixed; top:calc(var(--hdr-bottom, 68px) + var(--m)); right:var(--m); bottom:auto; left:auto; width:150px; height:64px; z-index:950; }
   body:not(.ride-ui) .nav-grid #locate-btn{ position:fixed; left:calc(var(--m) + var(--ps-l)); bottom:var(--mb); width:150px; height:64px; z-index:950; }
   body:not(.ride-ui) .nav-grid #zoom-in-btn, body:not(.ride-ui) .nav-grid #zoom-out-btn{ grid-column:1; }
   body:not(.ride-ui) .nav-grid #zoom-in3-btn, body:not(.ride-ui) .nav-grid #zoom-out3-btn{ grid-column:2; }
