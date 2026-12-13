@@ -591,6 +591,8 @@ function panelCoversMap(){
     (!routeListEl.classList.contains('collapsed') || detailPanelEl.classList.contains('open'));
 }
 function panelsChanged(){
+  document.body.classList.toggle('list-open', !routeListEl.classList.contains('collapsed'));   // v5.84: počítač – tlačítka v rozích uhnou postranním panelům
+  document.body.classList.toggle('detail-open', detailPanelEl.classList.contains('open'));
   document.body.classList.toggle('panel-open', panelCoversMap());   // v4.78.1: tlačítka mimo mapu (menu, výběr mapy) nezakrývají nadpis panelu
   if(typeof headingMode !== 'undefined' && headingMode === 'heading' && !panelCoversMap() && map) setMapRotation(true);
 }

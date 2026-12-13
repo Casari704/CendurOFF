@@ -1249,3 +1249,19 @@ body.ride-ui.panel-open #free-hud, body.c-search-open #free-hud{ display:none !i
 /* jízdní režim (telefon): vedle tlačítka navigace vlevo dole, stejná velikost jako ono */
 body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb);min-width:0;border-radius:8px;bottom:var(--rbm);left:calc(var(--rl) + var(--step));right:auto;top:auto;font-size:calc(var(--rb) * 0.7);z-index:960;}
 @media (orientation:landscape){ body.ride-ui .nav-grid .nav-issue{width:var(--rz);height:var(--rz);border-radius:11px;font-size:calc(var(--rz) * 0.7);left:calc(var(--rl) + var(--rz) + var(--rzg));} }
+
+/* v5.84: počítač – ovládací prvky ukotvené k rohům: vlevo nahoře podklady + hledání, vlevo dole navigace, vpravo nahoře Stopař, vpravo dole přiblížení.
+   Při otevřeném seznamu tras (vlevo, 340 px) nebo detailu trasy (vpravo, 420 px) se odpovídající tlačítka posunou vedle panelu. */
+@media (min-width:761px){
+  body:not(.ride-ui){ --ps-l:0px; --ps-r:0px; }
+  body.list-open:not(.ride-ui){ --ps-l:340px; }
+  body.detail-open:not(.ride-ui){ --ps-r:420px; }
+  body:not(.ride-ui) #satellite-btn{ left:calc(16px + var(--ps-l)); right:auto; }
+  body:not(.ride-ui) #search-btn{ left:calc(16px + 64px + 12px + var(--ps-l)); right:auto; }
+  body:not(.ride-ui) #fullscreen-btn{ left:calc(16px + 2 * (64px + 12px) + var(--ps-l)); right:auto; }
+  body:not(.ride-ui) #c-search.atlas{ left:calc(16px + 2 * (64px + 12px) + var(--ps-l)); right:auto; }
+  body:not(.ride-ui) #locate-controls #rec-btn{ position:fixed; top:calc(var(--hdr-bottom, 68px) + 8px); right:calc(16px + var(--ps-r)); bottom:auto; left:auto; width:150px; height:64px; z-index:950; }
+  body:not(.ride-ui) .nav-grid #locate-btn{ position:fixed; left:calc(16px + var(--ps-l)); bottom:48px; width:150px; height:64px; z-index:950; }
+  body:not(.ride-ui) .nav-grid #zoom-in-btn, body:not(.ride-ui) .nav-grid #zoom-out-btn{ grid-column:1; }
+  body:not(.ride-ui) .nav-grid #zoom-in3-btn, body:not(.ride-ui) .nav-grid #zoom-out3-btn{ grid-column:2; }
+}
