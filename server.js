@@ -656,6 +656,14 @@ app.put('/api/routes/:id/description', requireAuth, async (req, res) => {
   }
 });
 
+// v5.105: hodnotit a psát recenze smí jen ten, kdo trasu projel (route_rides); moderátor a admin odkudkoli
+async function mayRate(req, routeId) {
+  if (atLeast(req, 'moderator')) return true;
+  const r = await pool.query('SELECT 1 FROM route_rides WHERE route_id = $1 AND user_id = $2 LIMIT 1', [routeId, req.user.id]);
+  return r.rows.length > 0;
+}
+const NOT_RIDDEN_MSG = 'Hodnotit a psát recenze můžeš jen u tras, které jsi projel(a). Tuhle trasu zatím nemáš projetou.';
+
 // ---------------------------------------------------------------
 // Hodnocení tras (1-5 hvězdiček, jedno hodnocení na uživatele a trasu)
 // ---------------------------------------------------------------
@@ -669,6 +677,7 @@ app.put('/api/routes/:id/rating', requireAuth, async (req, res) => {
     }
     const routeResult = await pool.query('SELECT id, owner_id, name FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
     if (!routeResult.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    if (!(await mayRate(req, routeId))) return res.status(403).json({ error: NOT_RIDDEN_MSG });
     // vložit, nebo přepsat dosavadní hodnocení téhož uživatele
     await pool.query(
       `INSERT INTO ratings (route_id, user_id, stars) VALUES ($1,$2,$3)
@@ -710,6 +719,7 @@ app.put('/api/routes/:id/review', requireAuth, async (req, res) => {
     }
     const routeResult = await pool.query('SELECT id, owner_id, name FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
     if (!routeResult.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    if (!(await mayRate(req, routeId))) return res.status(403).json({ error: NOT_RIDDEN_MSG });
     const hadReview = (await pool.query('SELECT 1 FROM reviews WHERE route_id = $1 AND user_id = $2', [routeId, req.user.id])).rows.length > 0;
     // vložit, nebo přepsat dosavadní recenzi téhož uživatele k téže trase
     await pool.query(
