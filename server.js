@@ -786,7 +786,7 @@ app.post('/api/routes/:id/photos', requireAuth, upload.single('photo'), async (r
       [req.params.id, dataUrl, makeMain, req.user.id]
     );
     // v5.12: odměna za fotku k trase (max. 3 odměněné na trasu)
-    if (app.locals.points && countResult.rows[0].n < 3) await app.locals.points.award(req.user.id, 'photo', null, 'Fotka k trase', 'photo' + inserted.rows[0].id);
+    if (app.locals.points && countResult.rows[0].n < 3) await app.locals.points.award(req.user.id, 'photo', null, 'Fotka k trase', 'photo' + req.params.id + '_' + countResult.rows[0].n);   // v5.106: odměna podle pořadí fotky na trase, ne podle id – smazání a nahrání znovu body nezdvojí
     res.status(201).json(inserted.rows[0]);
   } catch (e) {
     console.error(e);
