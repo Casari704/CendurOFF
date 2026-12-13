@@ -1392,6 +1392,7 @@ async function openDetail(id){
       <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Roadbook<small>Roadbook NAVI</small></span></button>
     </div>
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
+    ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit problém</button>'}
     <div class="detail-owner">Přidal(a) ${escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
     ${renderRatingBlock(route)}
@@ -1485,6 +1486,7 @@ async function openDetail(id){
   });
   // v4.85: Dojet na trasu – k začátku, na konec nebo na nejbližší bod trasy (terénem / po cestách)
   inner.querySelector('#detail-go-reach').addEventListener('click', () => reachRoute(route));
+  { const ib = inner.querySelector('#detail-issue'); if(ib){ ib.hidden = !currentUser; ib.addEventListener('click', () => window.CendurIssues && CendurIssues.report(route)); } }
   // v4.3: odznak a motorka autora trasy (veřejný profil jezdce)
   if(route.owner_id && window.CendurRider){
     fetch(API_URL + '/api/riders/' + encodeURIComponent(route.owner_id)).then(r => r.ok ? r.json() : null).then(p => {
@@ -3506,6 +3508,7 @@ async function enterApp(){
     if(window.CendurChko) CendurChko.attach(map, layerMenu);
     if(window.CendurOsmPoints) CendurOsmPoints.attach(map, layerMenu);
     if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
+    if(window.CendurIssues) CendurIssues.attach({ map, user: () => currentUser, routes: () => routesCache, pos: () => lastLatLng, toast });
   }
   positionFloatingMapButtons();
   setTimeout(positionFloatingMapButtons, 100);

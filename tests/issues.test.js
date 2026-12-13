@@ -1,0 +1,15 @@
+const test = require('node:test'); const assert = require('node:assert');
+const { distToRouteM, words, cleanText } = require('../issues-api');
+const route = [[49.80, 17.80], [49.80, 17.81], [49.81, 17.81]];   // vodorovný a svislý úsek
+test('hlášení: vzdálenost bodu od trasy', () => {
+  assert.ok(distToRouteM(route, 49.80, 17.805) < 1);                 // na trase
+  const d = distToRouteM(route, 49.8009, 17.805);                    // ~100 m severně od úseku
+  assert.ok(d > 90 && d < 110, 'd=' + d);
+  assert.ok(distToRouteM(route, 49.82, 17.90) > 1000);               // daleko
+  assert.strictEqual(distToRouteM([], 49, 17), Infinity);
+});
+test('hlášení: slova a čištění popisu', () => {
+  assert.strictEqual(words('  zavřená   cesta  kvůli těžbě '), 4);
+  assert.strictEqual(words(''), 0);
+  assert.strictEqual(cleanText('  a \n  b  ', 10), 'a b');
+});

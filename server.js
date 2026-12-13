@@ -884,6 +884,12 @@ try {
 } catch (e) {
   console.error('Články: modul se nepodařilo připojit:', e);
 }
+// Hlášení problémů na trase (v5.68)
+try {
+  require('./issues-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
+} catch (e) {
+  console.error('Hlášení problémů: modul se nepodařilo připojit:', e);
+}
 // Místa v Komunitě (v4.70)
 try {
   require('./places-api').mount(app, { pool, requireAuth, atLeast });
