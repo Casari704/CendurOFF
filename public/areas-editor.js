@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------
 // CendurOFF – Nastavení → Oblasti působnosti (v5.109)
 // Až 3 oblasti (město + poloměr 5–50 km) s živým náhledem na malé mapě (OpenStreetMap, ČR, přiblížení 6–10).
-// Mapa se stáhne až po rozbalení sekce. Hledání města: Nominatim (zdarma), jen po klepnutí na „Najít“.
+// Body v mapě jdou tahat myší/prstem. Mapa se stáhne až po rozbalení sekce. Hledání města: Nominatim (zdarma), jen po klepnutí na „Najít“.
 // ---------------------------------------------------------------
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -31,24 +31,46 @@
   }
 
   // ---------- mapa ----------
-  function draw(fit){
-    if(!mapReady) return;
-    layer.clearLayers();
-    const col = P.color(me ? me.id : 1), pts = [], list = areas.filter(Boolean);
-    if(list.length) P.addUser(map, layer, list, col, 'me');
+  let shapes = null, pins = [];
+  const pinIcon = (i, on, col) => L.divIcon({ className:'ob-pin-w', iconSize:[28, 28], iconAnchor:[14, 14], html:'<div class="ob-pin' + (on ? ' on' : '') + '" style="background:' + col + '">' + (i + 1) + '</div>' });
+  function drawShapes(){
+    shapes.clearLayers();
+    const list = areas.filter(Boolean);
+    if(list.length) P.addUser(map, shapes, list, P.color(me ? me.id : 1), 'me');
+  }
+  function drawPins(){
+    layer.clearLayers(); pins = [];
+    const col = P.color(me ? me.id : 1);
     areas.forEach((a, i) => {
       if(!a) return;
-      L.circleMarker([a.lat, a.lng], { radius: i === active ? 7 : 5, color:'#fff', weight:2, fillColor:col, fillOpacity:1 }).bindTooltip(String(i + 1), { permanent:true, direction:'right', offset:[6, 0], className:'ob-tip' }).addTo(layer);
-      P.shape(a.lat, a.lng, a.radius_km).forEach(p => pts.push(p));
+      const m = L.marker([a.lat, a.lng], { draggable:true, icon:pinIcon(i, i === active, col), zIndexOffset: i === active ? 1000 : 0, keyboard:false }).addTo(layer);
+      m.on('mousedown touchstart dragstart', () => setActive(i));
+      m.on('drag', () => { const ll = m.getLatLng(); areas[i].lat = ll.lat; areas[i].lng = ll.lng; drawShapes(); });
+      m.on('dragend', () => { areas[i].label = 'Vybráno v mapě'; renderRows(); });
+      pins[i] = m;
     });
-    if(fit && pts.length) map.fitBounds(pts, { padding:[16, 16], maxZoom:9 });
+  }
+  function draw(fit){
+    if(!mapReady) return;
+    drawShapes(); drawPins();
+    if(fit){
+      const pts = []; areas.forEach(a => { if(a) P.shape(a.lat, a.lng, a.radius_km).forEach(p => pts.push(p)); });
+      if(pts.length) map.fitBounds(pts, { padding:[16, 16], maxZoom:9 });
+    }
+  }
+  // přepnutí aktivní oblasti bez překreslení řádků a mapy (jen zvýraznění)
+  function setActive(i){
+    if(active === i) return;
+    active = i;
+    Array.prototype.forEach.call($('ob-rows').children, (r, k) => r.classList.toggle('on', k === i));
+    if(mapReady){ const col = P.color(me ? me.id : 1); pins.forEach((m, k) => { if(m){ m.setIcon(pinIcon(k, k === i, col)); m.setZIndexOffset(k === i ? 1000 : 0); } }); }
   }
   async function openMap(){
     if(mapReady || loaded) return; loaded = true;
     try{
       await P.loadLeaflet();
       $('ob-map').innerHTML = '';
-      map = P.newMap($('ob-map')); layer = L.layerGroup().addTo(map); mapReady = true;
+      map = P.newMap($('ob-map')); shapes = L.layerGroup().addTo(map); layer = L.layerGroup().addTo(map); mapReady = true;
       map.on('click', e => {
         const r = areas[active] ? areas[active].radius_km : 20;
         areas[active] = { label: areas[active] ? areas[active].label : '', lat:e.latlng.lat, lng:e.latlng.lng, radius_km:r };
@@ -87,7 +109,7 @@
   $('ob-rows').addEventListener('click', e => {
     const row = e.target.closest('.ob-row'); if(!row) return;
     const i = Number(row.dataset.i);
-    if(e.target.closest('.ob-find')){ active = i; find(i); return; }
+    if(e.target.closest('.ob-find')){ setActive(i); find(i); return; }
     if(e.target.closest('.ob-del')){ areas[i] = null; renderRows(); draw(false); return; }
     const pick = e.target.closest('.ob-res button');
     if(pick){
@@ -99,16 +121,16 @@
       }
       return;
     }
-    if(i !== active){ active = i; renderRows(); draw(false); }
+    setActive(i);
   });
   $('ob-rows').addEventListener('input', e => {
     if(!e.target.classList.contains('ob-r')) return;
     const i = Number(e.target.closest('.ob-row').dataset.i); if(!areas[i]) return;
     areas[i].radius_km = Number(e.target.value);
     e.target.closest('.ob-row').querySelector('.ob-rv').textContent = areas[i].radius_km + ' km';
-    active = i; draw(false);   // živý náhled
+    setActive(i); drawShapes();   // živý náhled
   });
-  $('ob-rows').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList.contains('ob-city')){ e.preventDefault(); const i = Number(e.target.closest('.ob-row').dataset.i); active = i; find(i); } });
+  $('ob-rows').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList.contains('ob-city')){ e.preventDefault(); const i = Number(e.target.closest('.ob-row').dataset.i); setActive(i); find(i); } });
 
   $('ob-vis').addEventListener('click', () => {
     setVis(!visible);
