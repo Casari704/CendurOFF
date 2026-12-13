@@ -6,11 +6,11 @@ body.faq-page header.topbar{position:sticky;top:0;}
 .f-wrap h1{font-size:clamp(28px,4vw,40px);margin:0 0 6px;}
 .f-lead{margin:0 0 18px;color:var(--ink-soft);}
 .f-toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;}
-.f-toc a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:0.88rem;}
+.f-toc a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:0.88rem;}
 .f-toc a:hover{border-color:var(--moss);color:var(--moss-dark);}
 .f-wrap section{margin:0 0 26px;scroll-margin-top:80px;}
 .f-wrap h2{font-size:1.35rem;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);}
-.f-wrap details{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;margin:0 0 8px;padding:0 16px;}
+.f-wrap details{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;margin:0 0 8px;padding:0 16px;}
 .f-wrap details[open]{padding-bottom:12px;border-color:var(--moss);}
 .f-wrap summary{cursor:pointer;font-family:'Exo 2',sans-serif;font-weight:700;font-size:1.02rem;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;}
 .f-wrap summary::-webkit-details-marker{display:none;}
@@ -20,13 +20,13 @@ body.faq-page header.topbar{position:sticky;top:0;}
 .f-wrap details p{margin:4px 0 8px;}
 .f-wrap ul,.f-wrap ol{margin:4px 0 8px;padding-left:22px;}
 .f-wrap li{margin:3px 0;}
-.f-note{background:#FFF1C2;border:2px solid #F5B700;border-radius:8px;padding:10px 14px;margin:0 0 10px;font-size:0.95rem;}
+.f-note{background:#FFF1C2;border:2px solid #F5B700;border-radius:5px;padding:10px 14px;margin:0 0 10px;font-size:0.95rem;}
 .c-tr{color:#00A844;}.c-ce{color:#E07800;}.c-of{color:#E8133A;}
-.dg{display:inline-block;background:#C8191F;color:#fff;font-weight:800;padding:0 6px;border-radius:4px;font-family:'Exo 2',sans-serif;}
+.dg{display:inline-block;background:#C8191F;color:#fff;font-weight:800;padding:0 6px;border-radius:3px;font-family:'Exo 2',sans-serif;}
 
 .f-wrap details ol{margin:6px 0 8px;padding-left:22px;}
 .f-wrap details ol li{margin:4px 0;}
-.f-dl{display:inline-block;padding:10px 18px;border-radius:8px;background:#F5A300;color:#111;font-weight:800;text-decoration:none;}
+.f-dl{display:inline-block;padding:10px 18px;border-radius:5px;background:#F5A300;color:#111;font-weight:800;text-decoration:none;}
 .f-dl:hover{background:#E09400;}
 /* changelog aplikace */
 .f-log h3{font-size:1.05rem;margin:14px 0 4px;}

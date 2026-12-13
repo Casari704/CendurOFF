@@ -9,19 +9,19 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.54">
-<link rel="stylesheet" href="public/faq.css?v=5.54">
+<link rel="stylesheet" href="public/style.css?v=5.55">
+<link rel="stylesheet" href="public/faq.css?v=5.55">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
   .a-wrap h2{font-size:1.3rem;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
   .a-wrap h2 small{font-family:'Roboto',sans-serif;font-weight:500;font-size:0.85rem;color:var(--ink-soft);}
-  .pt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;} .pt-line input{width:120px;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;box-sizing:border-box;} .pt-line input[type=text]{width:220px;} .pt-line input#pt-slots{width:70px;}
+  .pt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;} .pt-line input{width:120px;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;box-sizing:border-box;} .pt-line input[type=text]{width:220px;} .pt-line input#pt-slots{width:70px;}
   .a-pfold > summary{cursor:pointer;list-style:none;} .a-pfold > summary::-webkit-details-marker{display:none;} .a-pfold > summary h2{display:inline-block;margin:0;} .a-pfold > summary h2::before{content:'▸ ';} .a-pfold[open] > summary h2::before{content:'▾ ';}
   .a-sub{font-size:1rem;margin:14px 0 6px;} .a-sub small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px;}
-  .a-cfg td:nth-child(3){color:var(--ink-soft);font-size:.85rem;} .a-cfg input{width:86px;text-align:right;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;}
+  .a-cfg td:nth-child(3){color:var(--ink-soft);font-size:.85rem;} .a-cfg input{width:86px;text-align:right;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;font:inherit;}
   .a-cfgbox{max-height:none !important;} .a-cfg{table-layout:fixed;} .a-cfg th:nth-child(1){width:42%;} .a-cfg th:nth-child(2){width:120px;}
-  .a-box{overflow:auto;max-height:510px;background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;}
+  .a-box{overflow:auto;max-height:510px;background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;}
   table.a-t{width:100%;border-collapse:collapse;font-size:0.9rem;}
   .a-t th,.a-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap;}
   .a-t th{font-family:'Exo 2',sans-serif;font-size:0.8rem;letter-spacing:0.5px;text-transform:uppercase;color:var(--ink-soft);cursor:pointer;user-select:none;}
@@ -39,7 +39,7 @@
     .a-box:has(#a-users){max-height:none;overflow:visible;border:0;background:none;}
     #a-users,#a-users tbody{display:block;width:100%;}
     #a-users thead{display:none;}
-    #a-users tbody tr:not(.det){display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 8px;overflow:hidden;}
+    #a-users tbody tr:not(.det){display:block;background:var(--surface);border:1px solid var(--line);border-radius:7px;margin:0 0 8px;overflow:hidden;}
     #a-users tbody tr.a-pend{background:#FFF8E5;}
     #a-users tbody tr.det{display:block;margin:-4px 0 8px;}
     #a-users tbody tr.det td{display:block;}
@@ -58,18 +58,18 @@
   .a-t tr.row:hover td{background:rgba(79,112,72,0.06);}
   .a-t tr.det td{background:#fff;white-space:normal;}
   .a-t .big{font-weight:800;font-family:'Exo 2',sans-serif;font-size:1rem;}
-  .a-btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font-weight:600;font-size:0.82rem;color:var(--ink);cursor:pointer;margin-right:4px;}
+  .a-btn{border:1px solid var(--line);background:#fff;border-radius:4px;padding:6px 10px;font-weight:600;font-size:0.82rem;color:var(--ink);cursor:pointer;margin-right:4px;}
   .a-btn:hover{border-color:var(--moss);}
   .a-role{display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;margin-right:6px;}
-  .a-role select{min-width:108px;font:inherit;padding:5px 6px;border-radius:6px;border:1px solid var(--line);background:#fff;}
+  .a-role select{min-width:108px;font:inherit;padding:5px 6px;border-radius:4px;border:1px solid var(--line);background:#fff;}
   .a-role-fixed{font-size:0.82rem;font-weight:700;color:var(--ink-soft);margin-right:6px;}
   .a-btn.red{color:#B3261E;border-color:#E3B4B0;}
   .a-btn.go{color:#fff;background:var(--moss);border-color:var(--moss);}
   .a-empty{padding:16px;color:var(--ink-soft);}
-  .a-deleted{font-size:0.72rem;font-weight:700;background:#E4E0D6;color:#333;padding:1px 6px;border-radius:4px;margin-left:6px;}
+  .a-deleted{font-size:0.72rem;font-weight:700;background:#E4E0D6;color:#333;padding:1px 6px;border-radius:3px;margin-left:6px;}
   .a-riders{margin:4px 0;padding-left:18px;}
   .a-note{color:var(--ink-soft);margin:0 0 6px;font-size:0.92rem;}
-  .a-fold{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:4px 6px 4px 0;}
+  .a-fold{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:5px;padding:4px 6px 4px 0;}
   .a-fold:focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
   .a-chev{display:inline-block;transition:transform .15s;font-size:0.9em;color:var(--moss);}
   .a-fold[aria-expanded="true"] .a-chev{transform:rotate(90deg);}
@@ -78,21 +78,21 @@
   section.a-closed > :not(h2){display:none !important;}
   section.a-closed h2 small{display:none;}
   #a-users-sec,#a-stats-sec{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px;}
-  .a-pending{cursor:pointer;background:#FFF4D6;border:2px solid #E0B43C;border-radius:10px;padding:10px 14px;font-weight:700;margin:6px 0 10px;}
+  .a-pending{cursor:pointer;background:#FFF4D6;border:2px solid #E0B43C;border-radius:7px;padding:10px 14px;font-weight:700;margin:6px 0 10px;}
   .a-pend td{background:#FFF8E5;}
   .a-remove td{background:#FDECEA;}
   .a-remove-in{position:sticky;left:12px;max-width:min(560px,calc(100vw - 72px));white-space:normal;}
   .a-remove-in p{margin:6px 0;}
-  .a-remove select{font:inherit;padding:5px;border-radius:8px;border:1px solid #bbb;max-width:100%;}
+  .a-remove select{font:inherit;padding:5px;border-radius:5px;border:1px solid #bbb;max-width:100%;}
   .a-btn.green{background:#4F7048;border-color:#4F7048;color:#fff;}
   .a-ach{font-size:1.05rem;white-space:nowrap;}
   .a-owner{margin-top:10px;padding-top:10px;border-top:1px solid #ddd;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-  .a-owner select{font:inherit;padding:6px;border-radius:8px;border:1px solid #bbb;max-width:100%;}
+  .a-owner select{font:inherit;padding:6px;border-radius:5px;border:1px solid #bbb;max-width:100%;}
   .a-err-msg{font-family:monospace;font-size:0.82rem;word-break:break-word;}
-  .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:6px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
+  .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:4px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.54">
+<link rel="stylesheet" href="public/theme.css?v=5.55">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -151,11 +151,11 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.54"></script>
-<script src="public/errors.js?v=5.54"></script>
-<script src="public/rider.js?v=5.54"></script>
-<script src="public/header.js?v=5.54"></script>
-<script src="public/pwa.js?v=5.54"></script>
+<script src="public/config.js?v=5.55"></script>
+<script src="public/errors.js?v=5.55"></script>
+<script src="public/rider.js?v=5.55"></script>
+<script src="public/header.js?v=5.55"></script>
+<script src="public/pwa.js?v=5.55"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';

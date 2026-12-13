@@ -67,10 +67,10 @@
       .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
       .hdr-msg{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
       .hdr-msg[hidden]{display:none;}
-      .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#A8572E;color:#fff;font-size:0.7rem;font-weight:800;line-height:18px;text-align:center;}
+      .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:#A8572E;color:#fff;font-size:0.7rem;font-weight:800;line-height:18px;text-align:center;}
       .hdr-msg-n[hidden]{display:none;}
       .tm-s{position:relative;}
-      .tm-s[data-n]::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#A8572E;color:#fff;font-size:0.75rem;font-weight:800;line-height:20px;text-align:center;}
+      .tm-s[data-n]::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:7px;background:#A8572E;color:#fff;font-size:0.75rem;font-weight:800;line-height:20px;text-align:center;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
       header.topbar .brand-link{min-width:0;overflow:hidden;}
@@ -83,7 +83,7 @@
       #tile-menu.open{display:grid;}
       #tile-menu{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto 1fr auto;gap:10px;}
       .tm-head{display:flex;align-items:center;gap:10px;}
-      .tm-head img{height:34px;border-radius:5px;}
+      .tm-head img{height:34px;border-radius:3px;}
       .tm-head b{font-family:'Exo 2',sans-serif;font-size:1.35rem;font-weight:700;}
       .tm-head span{margin-left:auto;font-size:0.82rem;color:#C9B87A;text-align:right;}
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
@@ -92,12 +92,12 @@
       .tm-sc{font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
       .tm-scope{display:none;margin-top:6px;text-align:right;}
       #tile-menu.open .tm-scope{display:block;}
-      .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid rgba(199,154,62,.5);border-radius:12px;padding:6px 10px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
+      .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid rgba(199,154,62,.5);border-radius:8px;padding:6px 10px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
       .tm-grp{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;}
-      .tm-tile{border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+      .tm-tile{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
         gap:4px;padding:10px;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:800;font-size:1.25rem;line-height:1.1;
         border:1px solid rgba(199,154,62,.5);box-sizing:border-box;min-height:0;transition:filter .15s,border-color .15s;}
       .tm-tile:hover,.tm-s:hover{border-color:#E0C27A;}
@@ -113,7 +113,7 @@
       .tm-tile .tm-n{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;font-size:0.8rem;
         background:rgba(0,0,0,.25);margin-bottom:2px;}
       .tm-side{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
-      .tm-s{border-radius:12px;background:#26342A;border:1px solid rgba(199,154,62,.3);color:#EFEAD8;display:flex;align-items:center;justify-content:center;transition:border-color .15s;letter-spacing:0.02em;
+      .tm-s{border-radius:8px;background:#26342A;border:1px solid rgba(199,154,62,.3);color:#EFEAD8;display:flex;align-items:center;justify-content:center;transition:border-color .15s;letter-spacing:0.02em;
         text-align:center;padding:12px 8px;font-weight:700;font-size:0.98rem;text-decoration:none;font-family:inherit;cursor:pointer;min-height:48px;box-sizing:border-box;}
       /* na šířku: nahoře ATLAS přes dva sloupce, pod ním příprava (1 → 2); vpravo podélné dlaždice
          začínající ve stejné linii jako ATLAS */

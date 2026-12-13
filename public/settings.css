@@ -5,7 +5,7 @@ body.settings-page{overflow:auto;background:var(--page);line-height:1.5;}
 body.settings-page header.topbar{position:sticky;top:0;}
 .s-wrap{max-width:720px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:16px;}
 .s-wrap h1{font-size:clamp(26px,4vw,36px);margin:0 0 4px;}
-.s-card{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:12px;padding:6px 18px 8px;}
+.s-card{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;padding:6px 18px 8px;}
 .s-card h2{font-size:0.8rem;letter-spacing:0.18em;text-transform:uppercase;color:#8A6A25;margin:12px 0 2px;font-family:'Roboto',sans-serif;font-weight:700;}
 .s-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line);}
 .s-card h2 + .s-row{border-top:0;}
@@ -19,7 +19,7 @@ body.settings-page header.topbar{position:sticky;top:0;}
 
 /* tlačítka – všechna stejná velikost a písmo */
 .s-btn{display:inline-flex;align-items:center;justify-content:center;min-width:110px;min-height:42px;padding:0 14px;box-sizing:border-box;
-  border-radius:8px;border:1.5px solid var(--moss-dark);background:none;color:var(--moss-dark);
+  border-radius:5px;border:1.5px solid var(--moss-dark);background:none;color:var(--moss-dark);
   font:700 0.92rem 'Roboto',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;}
 .s-btn:hover{background:var(--moss-dark);color:#fff;}
 .s-btn.primary{background:var(--moss);border-color:var(--moss);color:#fff;}
@@ -29,7 +29,7 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .s-btns .s-btn{min-width:0;}
 
 /* přepínač zapnuto / vypnuto */
-.s-switch{flex:none;width:58px;height:32px;border-radius:16px;border:0;background:#C9C4B6;position:relative;cursor:pointer;padding:0;transition:background .15s;}
+.s-switch{flex:none;width:58px;height:32px;border-radius:11px;border:0;background:#C9C4B6;position:relative;cursor:pointer;padding:0;transition:background .15s;}
 .s-switch span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s;}
 .s-switch[aria-checked="true"]{background:var(--moss);}
 .s-switch[aria-checked="true"] span{left:29px;}
@@ -38,7 +38,7 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .s-form{display:flex;flex-direction:column;gap:4px;padding:0 0 14px;}
 .s-form[hidden]{display:none;}
 .s-form label{font-size:0.85rem;font-weight:600;margin-top:6px;}
-.s-form input{height:42px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:1rem;background:#fff;}
+.s-form input{height:42px;border:1px solid var(--line);border-radius:5px;padding:0 12px;font-size:1rem;background:#fff;}
 .s-msg{min-height:1.2em;font-size:0.88rem;color:var(--rust-dark);margin-top:4px;}
 .s-msg.ok{color:var(--moss-dark);}
 .s-form-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
@@ -54,11 +54,11 @@ body.settings-page header.topbar{position:sticky;top:0;}
 
 /* v4.3: profil jezdce */
 .s-badge-row{align-items:flex-start;}
-.s-badge{flex:none;width:56px;height:56px;border-radius:14px;background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:30px;}
-.s-prog{height:8px;border-radius:4px;background:#E5E0D2;overflow:hidden;margin:6px 0 4px;}
-.s-prog i{display:block;height:100%;width:0;background:var(--moss);border-radius:4px;transition:width .4s;}
+.s-badge{flex:none;width:56px;height:56px;border-radius:9px;background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:30px;}
+.s-prog{height:8px;border-radius:3px;background:#E5E0D2;overflow:hidden;margin:6px 0 4px;}
+.s-prog i{display:block;height:100%;width:0;background:var(--moss);border-radius:3px;transition:width .4s;}
 .s-bike{display:flex;gap:8px;padding:0 0 14px;}
-.s-bike input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:1rem;background:#fff;}
+.s-bike input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:5px;padding:0 12px;font-size:1rem;background:#fff;}
 .s-badges{padding:4px 0 12px;border-top:1px solid var(--line);}
 .s-badges summary{cursor:pointer;font-weight:700;padding:10px 0 4px;}
 .s-badges ul{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px;}
@@ -71,7 +71,7 @@ body.settings-page header.topbar{position:sticky;top:0;}
 /* v4.4: sběratelské odznaky */
 .s-ach-intro{margin:0 0 10px;}
 .s-ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding-bottom:14px;}
-.s-ach-i{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;}
+.s-ach-i{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;}
 .s-ach-i:not(.got) .s-ach-ic{filter:grayscale(1);opacity:.45;}
 .s-ach-i.got{border-color:var(--moss);background:#F3F6EE;}
 .s-ach-ic{font-size:2rem;line-height:1;flex:none;width:40px;text-align:center;}
@@ -84,8 +84,8 @@ body.settings-page header.topbar{position:sticky;top:0;}
 /* v4.7: přepínač podkladu plánovače */
 .s-seg{display:flex;gap:0;flex:none;}
 .s-seg .s-btn{border-radius:0;}
-.s-seg .s-btn:first-child{border-radius:8px 0 0 8px;}
-.s-seg .s-btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px;}
+.s-seg .s-btn:first-child{border-radius:5px 0 0 5px;}
+.s-seg .s-btn:last-child{border-radius:0 5px 5px 0;margin-left:-1px;}
 
 #s-pts-ways,#s-pts-hist{list-style:none;margin:6px 0 0;padding:0;font-size:0.92rem;line-height:1.6;}
 #s-pts-ways li,#s-pts-hist li{opacity:1;color:#1E2A1E;}

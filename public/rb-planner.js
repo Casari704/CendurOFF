@@ -751,7 +751,7 @@ function renderLegend(){
     sec('Terén – pozor', RB.ICON_ORDER.filter(k => RB.ICONS[k].group === 'teren').map(k => cell(RB.iconSVG(k, 40), RB.ICONS[k].name, RB.ICONS[k].desc))) +
     sec('Nebezpečí', RB.DANGER.slice(1).map(d => cell('<span class="rb-danger" style="font-size:22px">' + d.mark + '</span>', d.name, d.desc))) +
     sec('Ostatní', [cell(RB.tulipSVG({ kind:'start' }, 54), 'Start', 'začátek trasy'), cell(RB.tulipSVG({ kind:'finish' }, 54), 'Cíl', 'konec trasy'),
-      cell('<span style="border:2px solid #111;border-radius:4px;padding:1px 7px;font-weight:800">64°</span>', 'CAP', 'kurz za instrukcí ve stupních')]);
+      cell('<span style="border:2px solid #111;border-radius:3px;padding:1px 7px;font-weight:800">64°</span>', 'CAP', 'kurz za instrukcí ve stupních')]);
 }
 $('rb-legend-btn').addEventListener('click', () => { renderLegend(); openModal('rb-legend-overlay'); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); });
