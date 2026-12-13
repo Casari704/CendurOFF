@@ -68,7 +68,9 @@ function mount(app, { pool, requireAuth }) {
   };
 
   const hits = new Map();
-  const isBlocked = async (a, b) => (await pool.query('SELECT 1 FROM user_blocks WHERE (user_id = $1 AND blocked_id = $2) OR (user_id = $2 AND blocked_id = $1) LIMIT 1', [a, b])).rows.length > 0;
+  // blokace administrátora se nepočítá: admin může psát komukoliv (a nikdo ho nezablokuje), platí jen jeho vlastní blokace
+  const isBlocked = async (a, b) => (await pool.query(`SELECT 1 FROM user_blocks k JOIN users bu ON bu.id = k.blocked_id
+    WHERE bu.role <> 'admin' AND ((k.user_id = $1 AND k.blocked_id = $2) OR (k.user_id = $2 AND k.blocked_id = $1)) LIMIT 1`, [a, b])).rows.length > 0;
 
   app.get('/api/messages/unread', whenReady, requireAuth, async (req, res) => {
     try {
@@ -121,7 +123,7 @@ function mount(app, { pool, requireAuth }) {
     try {
       const peer = Number(req.params.id), uid = req.user.id;
       if (!Number.isInteger(peer) || peer === uid) return res.status(400).json({ error: 'Neplatný uživatel.' });
-      const u = await pool.query('SELECT id, display_name AS nick FROM users WHERE id = $1 AND is_approved = true', [peer]);
+      const u = await pool.query('SELECT id, display_name AS nick, role FROM users WHERE id = $1 AND is_approved = true', [peer]);
       if (!u.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
       const after = Number(req.query.after);
       const base = 'SELECT id, from_id, text, created_at, read_at FROM dm_messages WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)) AND id > COALESCE((SELECT cleared_id FROM dm_clears WHERE user_id = $1 AND peer_id = $2), 0)';
@@ -192,6 +194,8 @@ function mount(app, { pool, requireAuth }) {
     try {
       const peer = Number(req.params.id);
       if (!Number.isInteger(peer) || peer === req.user.id) return res.status(400).json({ error: 'Neplatný uživatel.' });
+      const t = await pool.query('SELECT role FROM users WHERE id = $1', [peer]);
+      if (t.rows[0] && t.rows[0].role === 'admin') return res.status(403).json({ error: 'Administrátora nelze zablokovat.' });
       await pool.query('INSERT INTO user_blocks (user_id, blocked_id) SELECT $1, id FROM users WHERE id = $2 ON CONFLICT DO NOTHING', [req.user.id, peer]);
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se uložit.' }); }

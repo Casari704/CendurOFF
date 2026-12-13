@@ -124,7 +124,7 @@
     try{
       const d = await api(pathFor(0));
       if(!sel || sel.kind !== it.kind || sel.id !== it.id) return;
-      if(it.kind === 'dm'){ $('zp-ttl').textContent = d.peer.nick; sel.title = d.peer.nick; setBlock(d.blocked); addMsgs(d.messages, true); }
+      if(it.kind === 'dm'){ $('zp-ttl').textContent = d.peer.nick; sel.title = d.peer.nick; sel.role = d.peer.role; setBlock(d.blocked); addMsgs(d.messages, true); }
       else addMsgs(d, true);
     }catch(e){ $('zp-err').textContent = e.message; $('zp-err').hidden = false; }
     renderList(); loadList(); refreshHdr();
@@ -150,8 +150,8 @@
   $('zp-block').addEventListener('click', async () => {
     if(!sel || sel.kind !== 'dm') return;
     const on = $('zp-block').dataset.b === '1';
-    if(!on && !confirm('Zablokovat ' + sel.title + '? Nebudete si moci psát.')) return;
-    try{ await api('/api/messages/block/' + sel.id, { method: on ? 'DELETE' : 'POST' }); setBlock(!on); }catch(e){ $('zp-err').textContent = e.message; $('zp-err').hidden = false; }
+    if(!on && sel.role !== 'admin' && !confirm('Zablokovat ' + sel.title + '? Nebudete si moci psát.')) return;
+    try{ await api('/api/messages/block/' + sel.id, { method: on ? 'DELETE' : 'POST' }); setBlock(!on); }catch(e){ if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Zablokovat nelze', msg:e.message, yes:{ label:'OK' } }); else { $('zp-err').textContent = e.message; $('zp-err').hidden = false; } }
   });
   // smazání celé konverzace (soukromé zprávy: jen u mě, druhý ji vidí dál) nebo všech upozornění
   $('zp-clear').addEventListener('click', async () => {
