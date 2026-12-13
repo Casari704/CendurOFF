@@ -86,6 +86,20 @@
     if(loaded && id === 'srazy') openEvents();
     if(loaded && id === 'mista') openPlaces();
     if(loaded && id === 'recenze') openReviews();
+    if(id === 'merch') openMerch();
+  }
+  // merch se načte (skripty i data ze serveru) až při prvním otevření záložky
+  let merchOn = false;
+  function openMerch(){
+    if(!merchOn){
+      merchOn = true;
+      const cur = document.querySelector('script[src*="komunita.js"]');
+      const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+      const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src + v; s.onload = s.onerror = res; document.body.appendChild(s); });
+      load('public/merch-gallery.js').then(() => load('public/merch.js'));
+    }
+    // galerie v dosud skryté záložce neznaly svoji šířku
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }
   window.addEventListener('hashchange', showTab);
 

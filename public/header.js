@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------
-// Společná hlavička pro Atlas (index.html), Plánovač (planovac.html), Merch (merch.html)
+// Společná hlavička pro Atlas (index.html), Plánovač (planovac.html), Merch (komunita.html #merch)
 // a od v2.0 i Roadbook editor / Roadbook NAVI. Stránky jsou v dlaždicovém menu přes celou obrazovku.
 //
 // Na stránce stačí prázdný <header class="topbar" data-page="atlas|planovac|merch"></header>
@@ -30,7 +30,7 @@
   const HELP_PAGES = [
     { id:'komunita', label:'Komunita',      href:'komunita.html' },
     { id:'zpravy',   label:'Zprávy',        href:'zpravy.html' },
-    { id:'merch', label:'Merch',          href:'merch.html' },
+    { id:'merch', label:'Merch',          href:'komunita.html#merch' },
     { id:'faq',   label:'Nápověda', href:'faq.html' }
   ];
   // v2.9: Admin sekce není v Menu – je v okně uživatele (vedle „Odhlásit se“), jen pro adminy
@@ -155,7 +155,7 @@
   <div class="tm-side">
     <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Můj účet</button>
     <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Komunita</a>
-    <a class="tm-s${page==='merch' ? ' cur' : ''}" href="merch.html">Merch</a>
+    <a class="tm-s${page==='merch' ? ' cur' : ''}" href="komunita.html#merch">Merch</a>
     <a class="tm-s${page==='faq' ? ' cur' : ''}" href="faq.html">Nápověda</a>
   </div>
 </div>`);
@@ -246,7 +246,7 @@
       <a href="https://www.facebook.com/PetrolMachineSilesia" target="_blank" rel="noopener">Petrol Machine Silesia</a>
       nebo na e-mailu <a href="mailto:petrol.machine@gmail.com">petrol.machine@gmail.com</a>.</p>
     <p class="sub about-soon">Pokud se ti náš projekt líbí, můžeš nás podpořit třeba nákupem
-      <a href="merch.html">merche nebo samolepek CendurOFF</a>.</p>
+      <a href="komunita.html#merch">merche nebo samolepek CendurOFF</a>.</p>
   </div>
 </div>`);
   }

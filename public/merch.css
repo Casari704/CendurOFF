@@ -1,37 +1,12 @@
-/* ---------- CendurOFF Merch (merch.html) ---------- */
-:root{
-  --ink:#1E2A1E; --ink-soft:#52604C; --text-mid:#3D4A39;
-  --bg-app:#172218; --bg-app-2:#22331F; --line-dark:#2C4229;
-  --page:#EFEAD8; --surface:#FBF8EE; --line:#D8D0B4;
-  --moss:#4F7048; --moss-dark:#3C5636; --rust:#A8572E; --rust-dark:#8A4523; --gold:#C79A3E;
-  --photo:#E6E4E0;
-}
-*{box-sizing:border-box;}
-html,body{margin:0;}
-body{font-family:'Roboto',system-ui,sans-serif;color:var(--ink);background:var(--page);line-height:1.5;}
-h1,h2,h3{font-family:'Exo 2',sans-serif;margin:0;}
-a{color:var(--rust-dark);}
-a:not(.tm-tile):not(.tm-s):not(.nav-link):not(.brand-link):hover{color:var(--rust);}
-img{max-width:100%;}
-
-/* hlavička je společná (style.css + header.js); tady jen přilepení k hornímu okraji při rolování */
-html,body{height:auto;}
-body{overflow:auto;}
-header.topbar{position:sticky;top:0;}
-
-/* úvod */
-.m-wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;}
-.m-hero{background:var(--bg-app);color:#EFEAD8;padding:56px 0 64px;border-top:1px solid var(--line-dark);}
-.m-hero-in{display:flex;flex-wrap:wrap;align-items:center;gap:48px;}
-.m-hero-text{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px;}
-.m-eyebrow{font-size:0.8rem;letter-spacing:0.18em;color:var(--gold);font-weight:700;}
-.m-hero h1{font-weight:900;font-style:italic;font-size:clamp(48px,7vw,88px);line-height:1;}
-.m-hero h1 span{color:var(--gold);}
-.m-hero h1 .m-h1-pre{color:#EFEAD8;}
-.m-hero h1{font-size:clamp(40px,6vw,76px);}
-.m-hero p{margin:0;font-size:1.1rem;line-height:1.6;color:#D9D3BC;max-width:560px;}
-.m-hero-logo{flex:0 1 300px;width:300px;max-width:70vw;height:auto;margin:0 auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,0.35));}
-.m-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;}
+/* ---------- CendurOFF Merch (záložka v komunita.html) ---------- */
+#merch{--text-mid:#3D4A39;--photo:#E6E4E0;--line-dark:#2C4229;}
+#merch .m-section h2,#merch .m-order h2{border:0;padding:0;margin:0;}
+#merch .m-order h2{color:#EFEAD8;}
+#merch .m-product h3{margin:0;}
+#merch a:not(.m-btn){color:var(--rust-dark);}
+#merch .m-order a{color:#E9C77E;}
+#merch .m-btn-moss,#merch .m-btn-rust{color:#fff;}
+#merch .m-root{margin-top:22px;}
 
 /* tlačítka */
 .m-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:6px;padding:12px 20px;
@@ -44,7 +19,6 @@ header.topbar{position:sticky;top:0;}
 .m-btn-gold:hover{background:#D9AE55;color:var(--bg-app);}
 
 /* obsah */
-.m-main{padding-top:56px;padding-bottom:72px;display:flex;flex-direction:column;gap:64px;}
 .m-section{display:flex;flex-direction:column;gap:24px;}
 .m-head{display:flex;flex-direction:column;gap:8px;max-width:720px;}
 .m-head h2,.m-feature h2,.m-order h2{font-weight:800;font-size:clamp(26px,3.4vw,34px);line-height:1.15;}
@@ -100,13 +74,8 @@ header.topbar{position:sticky;top:0;}
 .m-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;font-size:0.9rem;line-height:1.6;color:#D9D3BC;border-top:1px solid var(--line-dark);padding-top:20px;}
 .m-notes b{color:#EFEAD8;}
 
-.m-foot{background:var(--bg-app);color:#A89E7C;padding:24px;font-size:0.85rem;text-align:center;}
-.m-foot a{color:var(--gold);}
 
 @media (max-width:760px){
-  .m-hero{padding:36px 0 44px;}
-  .m-hero-logo{width:200px;}
-  .m-main{padding-top:32px;gap:44px;}
   .m-body{padding:22px;}
   .m-gallery-3{grid-template-columns:repeat(2,minmax(0,1fr));}
   .m-order{padding:28px 20px;}
@@ -133,7 +102,8 @@ header.topbar{position:sticky;top:0;}
 .m-sticker-g .mg-track img{max-height:340px;object-fit:contain;}
 
 /* v5.25: produkty kreslené z dat + úpravy adminem */
-.m-root{display:flex;flex-direction:column;gap:64px;}
+.m-root{display:flex;flex-direction:column;gap:44px;}
+#merch .m-order{margin-top:44px;}
 .m-section .m-head p+p{margin-top:2px;}
 .m-pname{font-weight:800;font-size:1.35rem;}
 .m-admin-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:0.9rem;color:var(--ink-soft);}
