@@ -31,7 +31,7 @@
     { id:'komunita', label:'Komunita',      href:'komunita.html' },
     { id:'zpravy',   label:'Zprávy',        href:'zpravy.html' },
     { id:'merch', label:'Merch',          href:'komunita.html#merch' },
-    { id:'faq',   label:'Nápověda', href:'faq.html' }
+    { id:'faq',   label:'Nápověda', href:'komunita.html#napoveda' }
   ];
   // v2.9: Admin sekce není v Menu – je v okně uživatele (vedle „Odhlásit se“), jen pro adminy
   const ADMIN_PAGE = { id:'admin', label:'Admin sekce', href:'admin.html' };
@@ -156,7 +156,7 @@
     <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Můj účet</button>
     <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Komunita</a>
     <a class="tm-s${page==='merch' ? ' cur' : ''}" href="komunita.html#merch">Merch</a>
-    <a class="tm-s${page==='faq' ? ' cur' : ''}" href="faq.html">Nápověda</a>
+    <a class="tm-s${page==='faq' ? ' cur' : ''}" href="komunita.html#napoveda">Nápověda</a>
   </div>
 </div>`);
   }

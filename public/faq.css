@@ -33,3 +33,7 @@ body.faq-page header.topbar{position:sticky;top:0;}
 .f-log h3:first-child{margin-top:4px;}
 .f-log h3 span{font-weight:400;font-size:0.85rem;color:var(--ink-soft);margin-left:6px;}
 .f-log ul{margin:0 0 4px;padding-left:20px;}
+
+/* v5.51: nápověda jako záložka Komunity */
+.f-embed{max-width:none;padding:0;margin:0;}
+.f-embed .f-lead{margin-top:0;}

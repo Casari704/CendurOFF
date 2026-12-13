@@ -74,7 +74,8 @@
     else go();
   }
   function showTab(){
-    let id = (location.hash || '').slice(1);
+    let id = (location.hash || '').slice(1), sub = '';
+    if(id.indexOf('napoveda-') === 0){ sub = id.slice(9); id = 'napoveda'; }   // #napoveda-<oddíl> otevře konkrétní část nápovědy
     if(!tabs.some(t => t.dataset.tab === id)) id = tabs[0].dataset.tab;
     // chat je jen pro přihlášené – nepřihlášený ho neotevře (server ho stejně nepustí)
     if(id === 'chat' && loaded && !me){ askLogin(); id = curTab && curTab !== 'chat' ? curTab : tabs[0].dataset.tab; try{ history.replaceState(null, '', '#' + id); }catch(e){} }
@@ -88,6 +89,25 @@
     if(loaded && id === 'mista') openPlaces();
     if(loaded && id === 'recenze') openReviews();
     if(id === 'merch') openMerch();
+    if(id === 'napoveda') openHelp(sub);
+  }
+  // nápověda se stáhne až při prvním otevření záložky
+  let helpP = null;
+  function openHelp(sub){
+    const box = document.querySelector('#napoveda .f-body');
+    if(!helpP){
+      const cur = document.querySelector('script[src*="komunita.js"]');
+      const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+      helpP = fetch('public/faq-body.html' + v).then(r => { if(!r.ok) throw 0; return r.text(); }).then(t => { box.innerHTML = t; box.querySelectorAll('details').forEach(d => { d.open = false; }); })
+        .catch(() => { helpP = null; box.innerHTML = '<p class="k-empty">Nápovědu se nepodařilo načíst. Zkus to prosím znovu.</p>'; });
+    }
+    helpP.then(() => {
+      if(!sub) return;
+      const el = document.getElementById('faq-' + sub); if(!el) return;
+      const d = el.tagName === 'DETAILS' ? el : el.querySelector('details');
+      if(d){ d.open = true; const p = d.parentElement.closest('details'); if(p) p.open = true; }
+      el.scrollIntoView();
+    });
   }
   // merch se načte (skripty i data ze serveru) až při prvním otevření záložky
   let merchOn = false;
