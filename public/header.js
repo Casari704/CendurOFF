@@ -293,16 +293,39 @@
     if(msgN){ msgN.textContent = n > 99 ? '99+' : String(n); msgN.hidden = !n; }
     document.querySelectorAll('.tm-s[href="komunita.html"], .k-tab[href="zpravy.html"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
   }
-  async function refreshUnread(){
+  // v5.56: při vstupu do aplikace / na web vyskočí okno, že přibyly zprávy nebo upozornění (jen když je přibylo od posledního upozornění)
+  const plural = (n, a, b, c) => n === 1 ? a : (n >= 2 && n <= 4 ? b : c);
+  const ridingNow = () => document.body.classList.contains('nav-on') || !!document.querySelector('.rec-on') || !!(document.getElementById('nv-ride') && document.getElementById('nv-ride').classList.contains('open'));
+  function promptUnread(d, tries){
+    if(!user || !d) return;
+    const key = 'cenduroff.msgPrompt.' + user.id; let last = 0;
+    try{ last = Number(localStorage.getItem(key)) || 0; }catch(e){}
+    const total = Number(d.total) || 0;
+    if(total < last){ try{ localStorage.setItem(key, String(total)); }catch(e){} return; }   // něco přečetl
+    if(!total || total === last || page === 'zpravy') { if(page === 'zpravy'){ try{ localStorage.setItem(key, String(total)); }catch(e){} } return; }
+    if(ridingNow()) return;
+    if(askEl && !askEl.hidden){ if((tries || 0) < 3) setTimeout(() => promptUnread(d, (tries || 0) + 1), 6000); return; }
+    try{ localStorage.setItem(key, String(total)); }catch(e){}
+    const parts = [];
+    if(d.dm) parts.push(d.dm + ' ' + plural(d.dm, 'nová zpráva', 'nové zprávy', 'nových zpráv'));
+    if(d.notif) parts.push(d.notif + ' ' + plural(d.notif, 'nové upozornění', 'nová upozornění', 'nových upozornění'));
+    ask({
+      title: 'Máš nové zprávy',
+      msg: 'Čeká na tebe ' + parts.join(' a ') + '.',
+      yes: { label:'Otevřít zprávy', fn: () => { location.href = d.dm ? 'zpravy.html' : 'zpravy.html#notif'; } },
+      no: { label:'Později' }
+    });
+  }
+  async function refreshUnread(withPrompt){
     if(!user){ if(msgBtn) msgBtn.hidden = true; setUnread(0); return; }
     if(msgBtn) msgBtn.hidden = false;
-    try{ const d = await api('/api/messages/unread'); setUnread(d.total); }catch(e){}
+    try{ const d = await api('/api/messages/unread'); setUnread(d.total); if(withPrompt === true) setTimeout(() => promptUnread(d), 3500); }catch(e){}
   }
   function startUnread(){
-    refreshUnread();
+    refreshUnread(true);
     if(unreadT) return;
     unreadT = setInterval(() => { if(!document.hidden && user) refreshUnread(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if(!document.hidden && user) refreshUnread(); });
+    document.addEventListener('visibilitychange', () => { if(!document.hidden && user) refreshUnread(true); });
   }
 
   // v5.50: text → bezpečné HTML s klikacími odkazy (http/https, www., holé domény); vždy do nového okna
