@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
 // CendurOFF – Lidé (v5.109): společné pomůcky pro nastavení oblastí i společnou mapu
-//  - shape(): nepravidelná křivka kolem středu (průměrně o poloměru r), pro stejné seed vždy stejná
+//  - shape(): dokonalý kruh; addUser(): oblasti jednoho člověka jako jeden celek (sjednocení kruhů, v překryvu se výplň nesčítá)
 //  - inside(): leží bod uvnitř křivky?
 //  - loadLeaflet(): Leaflet se stáhne až když je potřeba (stránky ho jinak nemají)
 //  - baseLayer(): OpenStreetMap jen pro ČR a přiblížení 6–10 (málo dlaždic, drží je prohlížeč)
@@ -10,21 +10,54 @@
   const BOUNDS = [[48.2, 11.7], [51.3, 19.2]];   // ČR s malou rezervou
   const PALETTE = ['#C0392B', '#1E88E5', '#2E7D32', '#8E24AA', '#EF6C00', '#00838F', '#6D4C41', '#AD1457', '#5D6D1E', '#3949AB'];
 
-  function rng(seed){   // mulberry32
-    let a = (seed >>> 0) + 0x6D2B79F5;
-    return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  }
-  function shape(lat, lng, rKm, seed){
-    const R = rng(seed || 1), n = 72;
-    const k = [[2, 0.07], [3, 0.055], [5, 0.03]].map(([m, amp]) => [m, amp * (0.6 + 0.8 * R()), R() * Math.PI * 2]);
-    const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.57, out = [];
-    for(let i = 0; i < n; i++){
-      const t = i / n * Math.PI * 2;
-      let f = 1; k.forEach(([m, a, ph]) => { f += a * Math.sin(m * t + ph); });
-      const r = rKm * f;
-      out.push([lat + Math.cos(t) * r / ky, lng + Math.sin(t) * r / kx]);
-    }
+  const KY = 110.57, kxAt = lat => 111.32 * Math.cos(lat * Math.PI / 180);
+  // dokonalý kruh o poloměru rKm (v km) jako mnohoúhelník
+  function shape(lat, lng, rKm){
+    const n = 90, kx = kxAt(lat), out = [];
+    for(let i = 0; i < n; i++){ const t = i / n * Math.PI * 2; out.push([lat + Math.cos(t) * rKm / KY, lng + Math.sin(t) * rKm / kx]); }
     return out;
+  }
+  const distKm = (a, b) => { const kx = kxAt((a[0] + b[0]) / 2); return Math.hypot((a[0] - b[0]) * KY, (a[1] - b[1]) * kx); };
+  // vnější obrys sjednocení kružnic: jen ty části každé kružnice, které neleží uvnitř jiné (vrací pole lomených čar)
+  function unionOutline(circ){
+    const N = 180, lines = [];
+    circ.forEach((c, i) => {
+      const kx = kxAt(c.lat), on = [], pts = [];
+      for(let k = 0; k < N; k++){
+        const t = k / N * Math.PI * 2, p = [c.lat + Math.cos(t) * c.r / KY, c.lng + Math.sin(t) * c.r / kx];
+        pts.push(p);
+        on.push(!circ.some((d, j) => j !== i && distKm(p, [d.lat, d.lng]) < d.r - 1e-6 && !(Math.abs(d.r - c.r) < 1e-9 && d.lat === c.lat && d.lng === c.lng && j > i)));
+      }
+      if(on.every(Boolean)){ lines.push(pts.concat([pts[0]])); return; }
+      if(!on.some(Boolean)) return;
+      let start = 0; while(on[start]) start++;            // začátek ve skryté části, ať se úseky neláčou přes konec pole
+      let cur = [];
+      for(let q = 1; q <= N; q++){
+        const k = (start + q) % N;
+        if(on[k]){ cur.push(pts[k]); if(q === 1 || !on[(k + N - 1) % N]) cur.unshift(pts[(k + N - 1) % N]); }
+        else if(cur.length){ cur.push(pts[k]); lines.push(cur); cur = []; }
+      }
+      if(cur.length) lines.push(cur);
+    });
+    return lines;
+  }
+  // vykreslí oblasti jednoho člověka jako jeden celek: společná průhledná výplň (bez sčítání v překryvu) + vnější obrys
+  function addUser(map, layer, areas, color, key){
+    const circ = areas.map(a => ({ lat:a.lat, lng:a.lng, r:a.radius_km || a.r }));
+    let overlap = false;
+    for(let i = 0; i < circ.length; i++) for(let j = i + 1; j < circ.length; j++) if(distKm([circ[i].lat, circ[i].lng], [circ[j].lat, circ[j].lng]) < circ[i].r + circ[j].r) overlap = true;
+    let opt = { stroke:false, fillColor:color, fillOpacity:0.17, interactive:false };
+    if(overlap){
+      map._ppr = map._ppr || {};
+      const name = 'pp' + key;
+      if(!map._ppr[name]){
+        const pane = map.createPane(name); pane.style.zIndex = 390; pane.style.opacity = 0.2; pane.style.pointerEvents = 'none';
+        map._ppr[name] = L.svg({ pane:name });
+      }
+      opt = { stroke:false, fillColor:color, fillOpacity:1, interactive:false, renderer:map._ppr[name], pane:name };
+    }
+    circ.forEach(c => L.polygon(shape(c.lat, c.lng, c.r), opt).addTo(layer));
+    unionOutline(circ).forEach(l => L.polyline(l, { color, weight:2, opacity:0.9, interactive:false, lineJoin:'round' }).addTo(layer));
   }
   function inside(poly, lat, lng){
     let c = false;
@@ -55,5 +88,5 @@
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  window.CendurPeople = { shape, inside, color, loadLeaflet, newMap, esc, BOUNDS };
+  window.CendurPeople = { shape, inside, color, loadLeaflet, newMap, esc, addUser, unionOutline, BOUNDS };
 })();

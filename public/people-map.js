@@ -43,11 +43,10 @@
 
   function draw(){
     layer.clearLayers(); polys = [];
-    people.forEach(p => p.areas.forEach((a, i) => {
-      const poly = P.shape(a.lat, a.lng, a.r, p.id * 10 + i), col = P.color(p.id);
-      L.polygon(poly, { color:col, weight:1.5, fillColor:col, fillOpacity:0.17, interactive:false }).addTo(layer);
-      polys.push({ poly, p });
-    }));
+    people.forEach(p => {
+      P.addUser(map, layer, p.areas, P.color(p.id), p.id);
+      p.areas.forEach(a => polys.push({ poly: P.shape(a.lat, a.lng, a.r), p }));
+    });
   }
 
   async function open(user){

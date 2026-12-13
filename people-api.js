@@ -6,7 +6,7 @@
 // Zobrazení je dobrovolné (výchozí vypnuto). Střed oblasti se ukládá zaokrouhlený na ~5 km (0,05°),
 // aby z něj nešla zjistit adresa; viditelné je jen přihlášeným schváleným členům.
 // ---------------------------------------------------------------
-const MAX_AREAS = 3, MIN_R = 10, MAX_R = 300, GRID = 0.05, MAX_BIO = 140;
+const MAX_AREAS = 3, MIN_R = 5, MAX_R = 50, GRID = 0.05, MAX_BIO = 140;
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS user_people (

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
 // CendurOFF – Nastavení → Oblasti působnosti (v5.109)
-// Až 3 oblasti (město + poloměr 10–300 km) s živým náhledem na malé mapě (OpenStreetMap, ČR, přiblížení 6–10).
+// Až 3 oblasti (město + poloměr 5–50 km) s živým náhledem na malé mapě (OpenStreetMap, ČR, přiblížení 6–10).
 // Mapa se stáhne až po rozbalení sekce. Hledání města: Nominatim (zdarma), jen po klepnutí na „Najít“.
 // ---------------------------------------------------------------
 (function(){
@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id);
   const P = window.CendurPeople;
   if(!$('ob-det') || !P) return;
-  const MIN_R = 10, MAX_R = 300;
+  const MIN_R = 5, MAX_R = 50;
   let me = null, areas = [null, null, null], visible = false, active = 0, map = null, layer = null, loaded = false, mapReady = false;
 
   async function api(url, options){
@@ -34,13 +34,12 @@
   function draw(fit){
     if(!mapReady) return;
     layer.clearLayers();
-    const col = P.color(me ? me.id : 1), pts = [];
+    const col = P.color(me ? me.id : 1), pts = [], list = areas.filter(Boolean);
+    if(list.length) P.addUser(map, layer, list, col, 'me');
     areas.forEach((a, i) => {
       if(!a) return;
-      const poly = P.shape(a.lat, a.lng, a.radius_km, (me ? me.id : 1) * 10 + i);
-      L.polygon(poly, { color:col, weight: i === active ? 3 : 1.5, fillColor:col, fillOpacity: i === active ? 0.28 : 0.16 }).addTo(layer);
-      L.circleMarker([a.lat, a.lng], { radius:5, color:'#fff', weight:2, fillColor:col, fillOpacity:1 }).bindTooltip(String(i + 1), { permanent:true, direction:'right', offset:[6, 0], className:'ob-tip' }).addTo(layer);
-      poly.forEach(p => pts.push(p));
+      L.circleMarker([a.lat, a.lng], { radius: i === active ? 7 : 5, color:'#fff', weight:2, fillColor:col, fillOpacity:1 }).bindTooltip(String(i + 1), { permanent:true, direction:'right', offset:[6, 0], className:'ob-tip' }).addTo(layer);
+      P.shape(a.lat, a.lng, a.radius_km).forEach(p => pts.push(p));
     });
     if(fit && pts.length) map.fitBounds(pts, { padding:[16, 16], maxZoom:9 });
   }
@@ -51,7 +50,7 @@
       $('ob-map').innerHTML = '';
       map = P.newMap($('ob-map')); layer = L.layerGroup().addTo(map); mapReady = true;
       map.on('click', e => {
-        const r = areas[active] ? areas[active].radius_km : 50;
+        const r = areas[active] ? areas[active].radius_km : 20;
         areas[active] = { label: areas[active] ? areas[active].label : '', lat:e.latlng.lat, lng:e.latlng.lng, radius_km:r };
         if(!areas[active].label) areas[active].label = 'Vybráno v mapě';
         renderRows(); draw(false);
@@ -68,7 +67,7 @@
       row.innerHTML = '<div class="ob-top"><b>' + (i + 1) + '</b><input type="text" class="ob-city" maxlength="60" placeholder="Město nebo místo" autocomplete="off" value="' + P.esc(a ? a.label : '') + '">' +
         '<button type="button" class="s-btn ob-find">Najít</button>' + (a ? '<button type="button" class="s-btn ob-del" title="Odebrat oblast">×</button>' : '') + '</div>' +
         '<ul class="ob-res" hidden></ul>' +
-        '<div class="ob-rad"><input type="range" class="ob-r" min="' + MIN_R + '" max="' + MAX_R + '" step="5" value="' + (a ? a.radius_km : 50) + '"' + (a ? '' : ' disabled') + '><span class="ob-rv">' + (a ? a.radius_km + ' km' : 'nenastaveno') + '</span></div>';
+        '<div class="ob-rad"><input type="range" class="ob-r" min="' + MIN_R + '" max="' + MAX_R + '" step="1" value="' + (a ? a.radius_km : 20) + '"' + (a ? '' : ' disabled') + '><span class="ob-rv">' + (a ? a.radius_km + ' km' : 'nenastaveno') + '</span></div>';
       box.appendChild(row);
     });
   }
@@ -95,7 +94,7 @@
       const x = ($('ob-rows').children[i].querySelector('.ob-res')._list || [])[Number(pick.dataset.k)];
       if(x){
         const lbl = (x.name || (x.display_name || '').split(',')[0] || '').slice(0, 60);
-        areas[i] = { label:lbl, lat:Number(x.lat), lng:Number(x.lon), radius_km: areas[i] ? areas[i].radius_km : 50 };
+        areas[i] = { label:lbl, lat:Number(x.lat), lng:Number(x.lon), radius_km: areas[i] ? areas[i].radius_km : 20 };
         active = i; renderRows(); draw(true);
       }
       return;
