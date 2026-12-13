@@ -59,7 +59,7 @@
       const fixed = [items[0], notif].filter(x => x.title.toLowerCase().includes(q));
       if(fixed.length) html += '<div class="zp-sec">Chaty</div>' + fixed.map(x => itemHtml(x, isOn(x))).join('');
       html += '<div class="zp-sec">Členové</div>';
-      html += users == null ? '<p class="zp-empty">Hledám…</p>' : users.length ? users.map(u => itemHtml({ kind:'dm', id:u.id, title:u.nick, sub:'Napsat zprávu' }, isOn({ kind:'dm', id:u.id }))).join('') : '<p class="zp-empty">Nikdo takový nenalezen.</p>';
+      html += users == null ? '<p class="zp-empty">Hledám…</p>' : users.length ? users.map(u => itemHtml({ kind:'dm', id:u.id, title:u.nick, sub:({ admin:'Administrátor', moderator:'Moderátor' }[u.role] || 'Napsat zprávu') }, isOn({ kind:'dm', id:u.id }))).join('') : '<p class="zp-empty">Nikdo takový nenalezen.</p>';
     }
     $('zp-list').innerHTML = html;
   }

@@ -2,7 +2,7 @@
 // CendurOFF Zprávy (v5.48) – soukromé zprávy mezi členy + upozornění od systému
 //  GET    /api/messages/unread                 → { dm, notif, total }   (levný dotaz pro odznak v hlavičce)
 //  GET    /api/messages/conversations          → { items:[ {kind:'dm'|'notif', ...} ], blocked:[ids] }
-//  GET    /api/messages/users?q=               → hledání členů podle přezdívky
+//  GET    /api/messages/users?q=               → hledání členů podle přezdívky nebo role (admin, moderátor)
 //  GET    /api/messages/with/:userId?after=    → zprávy s jedním členem (a označí je jako přečtené)
 //  POST   /api/messages/with/:userId           → { text }
 //  GET    /api/messages/notifications?after=   → upozornění (a označí je jako přečtená)
@@ -99,9 +99,12 @@ function mount(app, { pool, requireAuth }) {
   app.get('/api/messages/users', whenReady, requireAuth, async (req, res) => {
     try {
       const q = cleanText(req.query.q, 40).replace(/[%_\\]/g, m => '\\' + m);
-      const r = await pool.query(`SELECT id, display_name AS nick FROM users
-        WHERE is_approved = true AND id <> $1 AND ($2 = '' OR display_name ILIKE $3)
-        ORDER BY (display_name ILIKE $4) DESC, display_name ASC LIMIT 15`, [req.user.id, q, '%' + q + '%', q + '%']);
+      // kdo napíše „admin“ nebo „moderátor“ (stačí začátek, od 3 znaků), najde i členy s touto rolí bez ohledu na přezdívku
+      const rq = q.replace(/\\/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const roles = rq.length >= 3 ? ['admin', 'moderator'].filter(x => x.startsWith(rq)) : [];
+      const r = await pool.query(`SELECT id, display_name AS nick, role FROM users
+        WHERE is_approved = true AND id <> $1 AND ($2 = '' OR display_name ILIKE $3 OR role = ANY($5::text[]))
+        ORDER BY (role = ANY($5::text[])) DESC, (display_name ILIKE $4) DESC, display_name ASC LIMIT 15`, [req.user.id, q, '%' + q + '%', q + '%', roles]);
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hledání se nepovedlo.' }); }
   });
