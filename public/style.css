@@ -1368,3 +1368,6 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 @media (min-width:761px){
   body:not(.ride-ui) .nav-grid .nav-issue{ position:fixed; left:calc(var(--m) + var(--ps-l) + 150px + var(--g)); bottom:var(--mb); right:auto; top:auto; width:64px; height:64px; z-index:950; }
 }
+
+/* v5.101: klepnutí / chycení trasy v mapě nekreslí černý obdélník (prohlížečový rámeček fokusu kolem SVG čáry) */
+.leaflet-container path.leaflet-interactive:focus, .leaflet-container svg:focus, .leaflet-container .leaflet-interactive:focus{ outline:none; }
