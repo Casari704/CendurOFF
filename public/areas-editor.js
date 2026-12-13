@@ -8,7 +8,9 @@
   const $ = id => document.getElementById(id);
   const P = window.CendurPeople;
   if(!$('ob-det') || !P) return;
-  const MIN_R = 5, MAX_R = 50;
+  const MIN_R = 5;
+  // největší poloměr podle počtu oblastí: 1 → 40 km, 2 → 30 km, 3 → 20 km
+  const maxR = () => { const n = areas.filter(Boolean).length; return n <= 1 ? 40 : n === 2 ? 30 : 20; };
   let me = null, areas = [null, null, null], visible = false, active = 0, map = null, layer = null, loaded = false, mapReady = false;
 
   async function api(url, options){
@@ -84,12 +86,14 @@
   // ---------- řádky ----------
   function renderRows(){
     const box = $('ob-rows'); box.innerHTML = '';
+    const mx = maxR();
+    areas.forEach(a => { if(a && a.radius_km > mx) a.radius_km = mx; });
     areas.forEach((a, i) => {
       const row = document.createElement('div'); row.className = 'ob-row' + (i === active ? ' on' : ''); row.dataset.i = i;
       row.innerHTML = '<div class="ob-top"><b>' + (i + 1) + '</b><input type="text" class="ob-city" maxlength="60" placeholder="Město nebo místo" autocomplete="off" value="' + P.esc(a ? a.label : '') + '">' +
         '<button type="button" class="s-btn ob-find">Najít</button>' + (a ? '<button type="button" class="s-btn ob-del" title="Odebrat oblast">×</button>' : '') + '</div>' +
         '<ul class="ob-res" hidden></ul>' +
-        '<div class="ob-rad"><input type="range" class="ob-r" min="' + MIN_R + '" max="' + MAX_R + '" step="1" value="' + (a ? a.radius_km : 20) + '"' + (a ? '' : ' disabled') + '><span class="ob-rv">' + (a ? a.radius_km + ' km' : 'nenastaveno') + '</span></div>';
+        '<div class="ob-rad"><input type="range" class="ob-r" min="' + MIN_R + '" max="' + mx + '" step="1" value="' + (a ? a.radius_km : Math.min(20, mx)) + '"' + (a ? '' : ' disabled') + '><span class="ob-rv">' + (a ? a.radius_km + ' km' : 'nenastaveno') + '</span></div>';
       box.appendChild(row);
     });
   }

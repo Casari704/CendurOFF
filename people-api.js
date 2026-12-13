@@ -36,6 +36,10 @@ function cleanArea(a) {
   return { label: clean(a.label, 60), lat: Number(snap(lat).toFixed(2)), lng: Number(snap(lng).toFixed(2)), radius_km: Math.min(MAX_R, Math.max(MIN_R, r)) };
 }
 
+// největší poloměr podle počtu oblastí: 1 → 40 km, 2 → 30 km, 3 → 20 km
+const maxRFor = n => (n <= 1 ? 40 : n === 2 ? 30 : 20);
+const capRadius = list => { const m = maxRFor(list.length); list.forEach(a => { if (a.radius_km > m) a.radius_km = m; }); return list; };
+
 function mount(app, { pool, requireAuth }) {
   let ready = null;
   const ensure = () => ready || (ready = pool.query(SCHEMA_SQL).catch(e => { ready = null; console.error('Lidé: tabulky se nepodařilo založit:', e); throw e; }));
@@ -45,7 +49,7 @@ function mount(app, { pool, requireAuth }) {
   async function mine(userId) {
     const p = (await pool.query('SELECT visible, bio FROM user_people WHERE user_id = $1', [userId])).rows[0];
     const a = (await pool.query('SELECT label, lat, lng, radius_km FROM user_areas WHERE user_id = $1 ORDER BY idx', [userId])).rows;
-    return { visible: !!(p && p.visible), bio: p ? p.bio : '', areas: a };
+    return { visible: !!(p && p.visible), bio: p ? p.bio : '', areas: capRadius(a) };
   }
 
   app.get('/api/people/me', whenReady, requireAuth, async (req, res) => {
@@ -58,6 +62,7 @@ function mount(app, { pool, requireAuth }) {
     try {
       const b = req.body || {};
       const areas = (Array.isArray(b.areas) ? b.areas : []).slice(0, MAX_AREAS).map(cleanArea).filter(Boolean);
+      capRadius(areas);
       const visible = b.visible === true;
       if (visible && !areas.length) return res.status(400).json({ error: 'Pro zobrazení na mapě nastav aspoň jednu oblast.' });
       await client.query('BEGIN');
@@ -88,9 +93,9 @@ function mount(app, { pool, requireAuth }) {
         map.get(x.id).areas.push({ label: x.label, lat: x.lat, lng: x.lng, r: x.radius_km });
       }
       res.set('Cache-Control', 'private, max-age=120');
-      res.json([...map.values()]);
+      res.json([...map.values()].map(p => { const m = maxRFor(p.areas.length); p.areas.forEach(a => { if (a.r > m) a.r = m; }); return p; }));
     } catch (e) { console.error(e); res.status(500).json({ error: 'Lidé se nepodařilo načíst.' }); }
   });
 }
 
-module.exports = { mount, cleanArea, snap, MAX_AREAS, MIN_R, MAX_R };
+module.exports = { mount, cleanArea, maxRFor, capRadius, snap, MAX_AREAS, MIN_R, MAX_R };
