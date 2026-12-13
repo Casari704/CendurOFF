@@ -76,7 +76,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   const isManager = (req, route) => !!req.user && (route.owner_id === req.user.id || atLeast(req, 'moderator'));
   // smí uživatel k trase něco hlásit / potvrzovat? autor trasy, ten kdo ji projel, nebo je u ní (GPS)
   async function eligible(req, route, gps) {
-    if (route.owner_id === req.user.id) return true;
+    if (route.owner_id === req.user.id || atLeast(req, 'moderator')) return true;   // správci mohou hlásit odkudkoli (třeba z počítače bez GPS)
     const r = await pool.query('SELECT 1 FROM route_rides WHERE route_id = $1 AND user_id = $2 LIMIT 1', [route.id, req.user.id]);
     if (r.rows.length) return true;
     return !!(gps && validPos(Number(gps.lat), Number(gps.lng)) && distToRouteM(route.points, Number(gps.lat), Number(gps.lng)) <= NEAR_GPS_M);

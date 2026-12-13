@@ -98,6 +98,7 @@
 
   // ---------- výběr místa klepnutím na trasu ----------
   function pickOnRoute(route, done){
+    const list = Array.isArray(route) ? route : [route];
     if(pickCleanup) pickCleanup();
     const bar = document.createElement('div'); bar.className = 'iss-pickbar';
     bar.innerHTML = '<span>Klepni na trasu v mapě, kde je problém</span><button type="button">Zrušit</button>';
@@ -105,10 +106,11 @@
     const el = map.getContainer();
     const onClick = ev => {
       ev.stopPropagation(); ev.preventDefault();
-      const ll = map.mouseEventToLatLng(ev), s = snap(route.points, ll.lat, ll.lng);
+      const ll = map.mouseEventToLatLng(ev); let s = null, hit = null;
+      list.forEach(r => { const x = snap(r.points, ll.lat, ll.lng); if(x && (!s || x.dist < s.dist)){ s = x; hit = r; } });
       const tol = Math.max(30, 40 * 156543 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, map.getZoom()));   // ~40 px od čáry
       if(!s || s.dist > tol){ say('Klepni blíž k trase.', 2500); return; }
-      cleanup(); done({ lat: s.lat, lng: s.lng });
+      cleanup(); done({ lat: s.lat, lng: s.lng, route: hit });
     };
     function cleanup(){ el.removeEventListener('click', onClick, true); bar.remove(); pickCleanup = null; }
     bar.querySelector('button').addEventListener('click', () => { cleanup(); done(null); });
@@ -171,8 +173,11 @@
     const u = user();
     if(!u){ say('Pro hlášení problému se přihlas.'); return; }
     const p = ctx.pos && ctx.pos();
-    if(!p){ say('Čekám na GPS signál…'); return; }
-    const routes = Object.values(ctx.routes() || {}).filter(r => !r.scope || r.scope === 'online');
+    const routes = Object.values(ctx.routes() || {}).filter(r => (!r.scope || r.scope === 'online') && Array.isArray(r.points));
+    if(!p){   // bez GPS (počítač) – místo problému se vybere klepnutím na trasu v mapě
+      pickOnRoute(routes, pk => { if(pk && pk.route) report(pk.route, { lat: pk.lat, lng: pk.lng }); });
+      return;
+    }
     let best = null;
     routes.forEach(r => { const s = snap(r.points, p[0], p[1]); if(s && s.dist <= NEAR_M && (!best || s.dist < best.s.dist)) best = { r, s }; });
     if(!best){ say('Nejsi poblíž žádné trasy. Problém nahlásíš v detailu trasy.', 4500); return; }
