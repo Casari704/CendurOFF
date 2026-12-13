@@ -5,6 +5,7 @@
 //  GET    /api/messages/users?q=               → hledání členů podle přezdívky nebo role (admin, moderátor)
 //  GET    /api/messages/with/:userId?after=    → zprávy s jedním členem (a označí je jako přečtené)
 //  POST   /api/messages/with/:userId           → { text }
+//  DELETE /api/messages/with/:userId           → smaže konverzaci jen u mě;  DELETE /api/messages/notifications → smaže moje upozornění
 //  GET    /api/messages/notifications?after=   → upozornění (a označí je jako přečtená)
 //  POST   /api/messages/block/:userId  /  DELETE /api/messages/block/:userId
 // Upozornění vytváří server: app.locals.notify(userId, type, text, link).
@@ -32,6 +33,12 @@ CREATE TABLE IF NOT EXISTS notifications (
   read_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS notif_user_idx ON notifications (user_id, id);
+CREATE TABLE IF NOT EXISTS dm_clears (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cleared_id INTEGER NOT NULL,
+  PRIMARY KEY (user_id, peer_id)
+);
 CREATE TABLE IF NOT EXISTS user_blocks (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -79,7 +86,8 @@ function mount(app, { pool, requireAuth }) {
       const uid = req.user.id;
       const dm = await pool.query(`
         WITH m AS (SELECT CASE WHEN from_id = $1 THEN to_id ELSE from_id END AS peer, id, text, created_at, from_id, to_id, read_at
-                   FROM dm_messages WHERE from_id = $1 OR to_id = $1),
+                   FROM dm_messages WHERE (from_id = $1 OR to_id = $1)
+                     AND id > COALESCE((SELECT cleared_id FROM dm_clears c WHERE c.user_id = $1 AND c.peer_id = CASE WHEN from_id = $1 THEN to_id ELSE from_id END), 0)),
         last AS (SELECT DISTINCT ON (peer) peer, id, text, created_at, from_id FROM m ORDER BY peer, id DESC),
         un AS (SELECT peer, COUNT(*) AS n FROM m WHERE to_id = $1 AND read_at IS NULL GROUP BY peer)
         SELECT l.peer AS id, u.display_name AS nick, l.text, l.created_at, l.from_id, COALESCE(un.n, 0)::int AS unread
@@ -116,7 +124,7 @@ function mount(app, { pool, requireAuth }) {
       const u = await pool.query('SELECT id, display_name AS nick FROM users WHERE id = $1 AND is_approved = true', [peer]);
       if (!u.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
       const after = Number(req.query.after);
-      const base = 'SELECT id, from_id, text, created_at, read_at FROM dm_messages WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1))';
+      const base = 'SELECT id, from_id, text, created_at, read_at FROM dm_messages WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)) AND id > COALESCE((SELECT cleared_id FROM dm_clears WHERE user_id = $1 AND peer_id = $2), 0)';
       const r = Number.isFinite(after) && after > 0
         ? await pool.query(base + ' AND id > $3 ORDER BY id ASC LIMIT 200', [uid, peer, after])
         : await pool.query('SELECT * FROM (' + base + ' ORDER BY id DESC LIMIT 100) t ORDER BY id ASC', [uid, peer]);
@@ -156,6 +164,28 @@ function mount(app, { pool, requireAuth }) {
       res.set('Cache-Control', 'no-store');
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Upozornění se nepodařilo načíst.' }); }
+  });
+
+  // smazání celé konverzace: jen u toho, kdo ji maže (druhý ji vidí dál); smazaná je trvale, až když ji smažou oba
+  app.delete('/api/messages/with/:id', whenReady, requireAuth, async (req, res) => {
+    try {
+      const peer = Number(req.params.id), uid = req.user.id;
+      if (!Number.isInteger(peer) || peer === uid) return res.status(400).json({ error: 'Neplatný uživatel.' });
+      const m = await pool.query('SELECT COALESCE(MAX(id), 0)::int AS mx FROM dm_messages WHERE (from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)', [uid, peer]);
+      const mx = m.rows[0].mx;
+      if (mx) {
+        await pool.query('INSERT INTO dm_clears (user_id, peer_id, cleared_id) VALUES ($1,$2,$3) ON CONFLICT (user_id, peer_id) DO UPDATE SET cleared_id = EXCLUDED.cleared_id', [uid, peer, mx]);
+        await pool.query('UPDATE dm_messages SET read_at = now() WHERE to_id = $1 AND from_id = $2 AND read_at IS NULL', [uid, peer]);
+        const o = await pool.query('SELECT cleared_id FROM dm_clears WHERE user_id = $1 AND peer_id = $2', [peer, uid]);
+        if (o.rows[0]) await pool.query('DELETE FROM dm_messages WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)) AND id <= $3', [uid, peer, Math.min(mx, o.rows[0].cleared_id)]);
+      }
+      res.json({ ok: true });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Konverzaci se nepodařilo smazat.' }); }
+  });
+
+  app.delete('/api/messages/notifications', whenReady, requireAuth, async (req, res) => {
+    try { await pool.query('DELETE FROM notifications WHERE user_id = $1', [req.user.id]); res.json({ ok: true }); }
+    catch (e) { console.error(e); res.status(500).json({ error: 'Upozornění se nepodařilo smazat.' }); }
   });
 
   app.post('/api/messages/block/:id', whenReady, requireAuth, async (req, res) => {

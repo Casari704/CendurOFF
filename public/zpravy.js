@@ -118,6 +118,7 @@
     $('zp-ttl').textContent = it.title; $('zp-err').hidden = true;
     setComposer(it.kind === 'notif' ? 'Na upozornění nelze odpovídat.' : '');
     $('zp-block').hidden = it.kind !== 'dm';
+    $('zp-clear').hidden = it.kind === 'room'; $('zp-clear').textContent = it.kind === 'notif' ? 'Smazat vše' : 'Smazat konverzaci';
     try{ history.replaceState(null, '', it.kind === 'dm' ? '#u=' + it.id : '#' + it.kind); }catch(e){}
     $('zp-msgs').innerHTML = '';
     try{
@@ -151,6 +152,18 @@
     const on = $('zp-block').dataset.b === '1';
     if(!on && !confirm('Zablokovat ' + sel.title + '? Nebudete si moci psát.')) return;
     try{ await api('/api/messages/block/' + sel.id, { method: on ? 'DELETE' : 'POST' }); setBlock(!on); }catch(e){ $('zp-err').textContent = e.message; $('zp-err').hidden = false; }
+  });
+  // smazání celé konverzace (soukromé zprávy: jen u mě, druhý ji vidí dál) nebo všech upozornění
+  $('zp-clear').addEventListener('click', async () => {
+    if(!sel || sel.kind === 'room') return;
+    const isN = sel.kind === 'notif';
+    if(!confirm(isN ? 'Smazat všechna upozornění?' : 'Smazat celou konverzaci s ' + sel.title + '? Smaže se jen u tebe.')) return;
+    try{
+      await api(isN ? '/api/messages/notifications' : '/api/messages/with/' + sel.id, { method:'DELETE' });
+      if(isN) $('zp-msgs').innerHTML = '<div class="zp-day">Zatím žádná upozornění.</div>';
+      else{ $('zp-back').click(); $('zp-thread').hidden = true; $('zp-none').hidden = false; }
+      loadList(); refreshHdr();
+    }catch(err){ $('zp-err').textContent = err.message; $('zp-err').hidden = false; }
   });
   $('zp-back').addEventListener('click', () => {
     $('zp-app').classList.remove('zp-open'); sel = null; clearInterval(pollT);

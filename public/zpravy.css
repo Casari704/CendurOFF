@@ -67,3 +67,4 @@ body.zp-page header.topbar{flex:none;position:relative;}
 .zp-comp[hidden]{display:none !important;}
 .zp-ro{padding:12px 14px;border-top:1px solid var(--line);background:#F3EDD8;color:var(--ink-soft);font-size:0.9rem;text-align:center;}
 .zp-ro[hidden]{display:none;}
+.zp-thread[hidden],.zp-none[hidden]{display:none !important;}
