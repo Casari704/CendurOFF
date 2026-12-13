@@ -160,7 +160,7 @@
     if(!menu.querySelector('.layer-menu-sep')){
       menu.insertAdjacentHTML('beforeend', '<div class="layer-menu-title layer-menu-sep">Na mapě zobrazit</div>');
     }
-    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="chko-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span class="chko-swatch"></span><span>CHKO (chráněné krajinné oblasti)<small class="layer-status"></small></span></button>');
+    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="chko-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span class="chko-swatch"></span><span>CHKO<small class="layer-status"></small></span></button>');
     toggleBtn = menu.querySelector('#chko-toggle');
     statusEl = toggleBtn.querySelector('.layer-status');
     toggleBtn.addEventListener('click', (e)=>{
