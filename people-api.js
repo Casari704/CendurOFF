@@ -2,7 +2,7 @@
 // CendurOFF – Lidé: oblasti působnosti členů na mapě (v5.109)
 //   GET /api/people/me  → moje nastavení { visible, bio, areas:[{label,lat,lng,radius_km}] }
 //   PUT /api/people/me  → { visible, bio, areas:[…až 3] }
-//   GET /api/people     → členové, kteří se na mapě chtějí ukázat: [{ id, nick, role, bio, areas:[{label,lat,lng,r}] }]
+//   GET /api/people     → členové, kteří se na mapě chtějí ukázat: [{ id, nick, role, bike, bio, areas:[{label,lat,lng,r}] }]
 // Zobrazení je dobrovolné (výchozí vypnuto). Střed oblasti se ukládá zaokrouhlený na ~5 km (0,05°),
 // aby z něj nešla zjistit adresa; viditelné je jen přihlášeným schváleným členům.
 // ---------------------------------------------------------------
@@ -78,13 +78,13 @@ function mount(app, { pool, requireAuth }) {
 
   app.get('/api/people', whenReady, requireAuth, async (req, res) => {
     try {
-      const r = await pool.query(`SELECT u.id, u.display_name AS nick, u.role, p.bio, a.idx, a.label, a.lat, a.lng, a.radius_km
+      const r = await pool.query(`SELECT u.id, u.display_name AS nick, u.role, u.bike, p.bio, a.idx, a.label, a.lat, a.lng, a.radius_km
         FROM user_people p JOIN users u ON u.id = p.user_id AND u.is_approved = true
         JOIN user_areas a ON a.user_id = p.user_id
         WHERE p.visible = true ORDER BY u.id, a.idx LIMIT 1500`);
       const map = new Map();
       for (const x of r.rows) {
-        if (!map.has(x.id)) map.set(x.id, { id: x.id, nick: x.nick, role: x.role, bio: x.bio, areas: [] });
+        if (!map.has(x.id)) map.set(x.id, { id: x.id, nick: x.nick, role: x.role, bike: x.bike || '', bio: x.bio, areas: [] });
         map.get(x.id).areas.push({ label: x.label, lat: x.lat, lng: x.lng, r: x.radius_km });
       }
       res.set('Cache-Control', 'private, max-age=120');
