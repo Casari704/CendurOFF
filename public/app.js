@@ -1917,7 +1917,7 @@ function positionFloatingMapButtons(){
   const root = document.documentElement.style;
   root.setProperty('--hdr-bottom', bottom + 'px');
   root.setProperty('--top-offset', bottom + 'px');
-  ['satellite-btn','fullscreen-btn'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.top = ''; });
+  ['satellite-btn','fullscreen-btn','maps-btn'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.top = ''; });
 }
 window.addEventListener('resize', positionFloatingMapButtons);
 window.addEventListener('load', positionFloatingMapButtons);
@@ -1988,27 +1988,26 @@ if(RIDE_MQ.addEventListener) RIDE_MQ.addEventListener('change', applyRideUi); el
 // dalších vrstev (benzínky, CHKO – doplní je fuel.js / chko.js)
 const satelliteBtn = document.getElementById('satellite-btn');
 document.body.insertAdjacentHTML('beforeend', `<div id="layer-menu" role="menu">
-  <div class="layer-menu-title">Podkladová mapa</div>
+  <div class="layer-menu-title">Změnit mapu</div>
 </div>`);
 const layerMenu = document.getElementById('layer-menu');
+const mapsBtn = document.getElementById('maps-btn');
 function openLayerMenu(){ placeLayerMenu(); layerMenu.classList.add('open'); }
 function placeLayerMenu(){
-  const r = satelliteBtn.getBoundingClientRect();
-  if(r.left + r.width/2 < window.innerWidth/2){
-    // tlačítko vlevo (jízdní režim) -> nabídka vedle něj doprava
-    layerMenu.style.left = Math.round(r.right + 8) + 'px';
-    layerMenu.style.right = 'auto';
-    layerMenu.style.top = Math.round(r.top) + 'px';
-  } else {
-    layerMenu.style.left = 'auto';
-    layerMenu.style.top = Math.round(r.bottom + 8) + 'px';
-    layerMenu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
-  }
+  // nabídka se otevře pod tlačítkem „Změnit mapu“ (když je schované, pod tlačítkem podkladu)
+  const anchor = (mapsBtn && mapsBtn.offsetParent !== null) ? mapsBtn : satelliteBtn;
+  const r = anchor.getBoundingClientRect();
+  const w = layerMenu.offsetWidth || 290;
+  const left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8));
+  layerMenu.style.left = left + 'px';
+  layerMenu.style.right = 'auto';
+  layerMenu.style.top = Math.round(r.bottom + 8) + 'px';
   layerMenu.style.maxHeight = Math.max(160, window.innerHeight - parseFloat(layerMenu.style.top) - 8) + 'px';
   layerMenu.style.overflowY = 'auto';
 }
+if(mapsBtn) mapsBtn.addEventListener('click', e => { e.stopPropagation(); if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open'); else openLayerMenu(); });
 document.addEventListener('click', (e)=>{
-  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== satelliteBtn) layerMenu.classList.remove('open');
+  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== satelliteBtn && !(mapsBtn && mapsBtn.contains(e.target))) layerMenu.classList.remove('open');
 });
 window.addEventListener('resize', ()=>{ if(layerMenu.classList.contains('open')) placeLayerMenu(); });
 

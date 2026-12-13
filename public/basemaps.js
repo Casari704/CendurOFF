@@ -12,7 +12,7 @@
   const MAPY_KEY = 'n4wfb3viWHe2NhkIAEa3qhWcSj7YbJR3IQpz-1B3wsg';
   const STORE = 'baseMap', STORE_STREET = 'baseStreet';
   const ORDER = ['osm', 'mapy', 'sat'];
-  const NAMES = { osm:'OpenStreetMap', mapy:'Turistická (Mapy.com)', sat:'Satelit' };
+  const NAMES = { osm:'OpenStreetMap', mapy:'Turistická (Mapy.com)', sat:'Letecká' };
   // v4.38: vlastní kreslené ikony (emoji vypadaly na každém zařízení jinak)
   const SVG_MAP = '<svg class="bm-ico" viewBox="0 0 28 28" aria-hidden="true">' +
     '<path d="M3.5 7.2 10 4.5l8 2.8 6.5-2.7v16.2L18 23.5l-8-2.8-6.5 2.7z" fill="#FBF8EE" stroke="#1E2A1E" stroke-width="1.8" stroke-linejoin="round"/>' +
@@ -32,6 +32,12 @@
     '</g></svg>';
   const ICONS = { osm:SVG_MAP, mapy:SVG_MAP, sat:SVG_SAT };
 
+  // náhledy v nabídce (malé kreslené dlaždice)
+  const THUMB = {
+    mapy:'<svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#E4EBCB"/><path d="M0 28 18 24 36 30 56 22v18H0z" fill="#CFDDB0"/><path d="M-2 12 24 20 58 6" stroke="#F4D35E" stroke-width="3.5" fill="none"/><path d="M6 36C16 28 24 34 32 26S46 22 54 14" stroke="#C0392B" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/></svg>',
+    osm:'<svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#F2EFE9"/><rect x="34" y="4" width="18" height="14" fill="#AAD3DF"/><rect x="4" y="22" width="22" height="14" fill="#C8E6B4"/><path d="M-2 18 58 22M24 -2 30 42" stroke="#fff" stroke-width="4" fill="none"/><path d="M-2 18 58 22" stroke="#F9B872" stroke-width="1.4" fill="none"/></svg>',
+    sat:'<svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#46563A"/><path d="M0 0h24l-6 18H0z" fill="#5E7048"/><path d="M30 14 56 6v18H38z" fill="#7B6B48"/><path d="M0 30 20 26 34 40H0z" fill="#33442C"/><path d="M-2 22 58 34" stroke="#B9B39A" stroke-width="1.6" fill="none"/></svg>'
+  };
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function put(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
   function loadStreet(){ return get(STORE_STREET) === 'mapy' ? 'mapy' : 'osm'; }
@@ -118,7 +124,7 @@
         if(!menu || menu.querySelector('.base-opts')) return;
         const box = document.createElement('div');
         box.className = 'base-opts';
-        box.innerHTML = ORDER.map(k => '<button type="button" class="layer-opt" data-base="' + k + '" role="menuitemradio"><span class="layer-radio"></span>' + NAMES[k] + '</button>').join('');
+        box.innerHTML = ['mapy', 'osm', 'sat'].map(k => '<button type="button" class="layer-opt base-opt" data-base="' + k + '" role="menuitemradio"><span class="bm-thumb">' + THUMB[k] + '</span><span>' + NAMES[k] + '</span></button>').join('');
         const title = menu.querySelector('.layer-menu-title');
         if(title) title.after(box); else menu.prepend(box);
         const sync = () => box.querySelectorAll('[data-base]').forEach(b => {
