@@ -1363,3 +1363,8 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
   body.ride-ui #search-btn{ top:var(--rt); left:calc(var(--rl) + var(--rz) + var(--rzg)); }
   body.ride-ui #c-search.atlas{ left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 2); }
 }
+
+/* v5.100: počítač – tlačítko „!“ (nahlásit problém) vlevo dole vedle NAVIGOVAT */
+@media (min-width:761px){
+  body:not(.ride-ui) .nav-grid .nav-issue{ position:fixed; left:calc(var(--m) + var(--ps-l) + 150px + var(--g)); bottom:var(--mb); right:auto; top:auto; width:64px; height:64px; z-index:950; }
+}
