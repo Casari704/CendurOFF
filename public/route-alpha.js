@@ -1,13 +1,13 @@
 // ---------------------------------------------------------------
 // Průhlednost tras (v4.40) – sdílené pro Atlas, GPX planner, Roadbook editor i jízdu podle roadbooku
-// - volba v nabídce mapy: 0 / 25 / 50 / 75 %, platí na všech stránkách (localStorage)
+// - volba v nabídce mapy: 0 / 10 / 25 / 50 %, platí na všech stránkách (localStorage)
 // - průhlednost se nastavuje celé vrstvě s trasami (CSS proměnná --route-alpha), takže čára
 //   i její bílý okraj zprůhlední stejně a pod trasou je vidět cesta
 // ---------------------------------------------------------------
 (function(){
   const KEY = 'routeAlpha';
-  const STEPS = [0, 25, 50, 75];
-  let val = (() => { try{ const v = parseInt(localStorage.getItem(KEY), 10); return STEPS.includes(v) ? v : 0; }catch(e){ return 0; } })();
+  const STEPS = [0, 10, 25, 50];
+  let val = (() => { try{ const v = parseInt(localStorage.getItem(KEY), 10); return STEPS.includes(v) ? v : (v > 50 ? 50 : 0); }catch(e){ return 0; } })();
   let row = null;
 
   function apply(){ document.documentElement.style.setProperty('--route-alpha', String(1 - val / 100)); }

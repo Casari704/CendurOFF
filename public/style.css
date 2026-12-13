@@ -1066,9 +1066,9 @@ a.rb-chip:hover{background:#E4DCC6;}
 /* v4.40: průhlednost tras (public/route-alpha.js) */
 .leaflet-pane[class*="leaflet-route-"], .leaflet-pl-route-pane, .leaflet-pl-others-pane, .leaflet-rec-track-pane, .leaflet-cendurArrows-pane,
 #rb-map .leaflet-overlay-pane, #nv-mini .leaflet-overlay-pane, #nv-bigmap-map .leaflet-overlay-pane{opacity:var(--route-alpha, 1);}
-.ra-row{display:flex;gap:4px;padding:4px 8px 8px;}
-.ra-row button{flex:1;padding:7px 0;border:1px solid var(--line);border-radius:5px;background:var(--surface);
-  font:600 0.82rem 'Roboto',sans-serif;color:var(--ink);cursor:pointer;}
+.ra-row{display:flex;gap:4px;padding:2px 8px 6px;}
+.ra-row button{flex:1;padding:3px 0;border:1px solid var(--line);border-radius:5px;background:var(--surface);
+  font:600 0.72rem 'Roboto',sans-serif;color:var(--ink);cursor:pointer;}
 .ra-row button.on{background:var(--moss);border-color:var(--moss);color:#fff;}
 
 /* v4.59: cíl navigace (dlouhý stisk v mapě) */

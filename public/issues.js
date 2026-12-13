@@ -9,6 +9,7 @@
   const TYPES = { prekazka:'Překážka', zavrena:'Zavřená cesta', jine:'Jiné' };
   const STATUS = { open:'nahlášeno', verified:'ověřeno' };
   const MAX_WORDS = 25, MAX_CHARS = 200, MIN_ZOOM = 9, NEAR_M = 300;
+  let on = (() => { try{ return localStorage.getItem('cenduroff.issuesOn') !== '0'; }catch(e){ return true; } })();
   let map = null, ctx = null, layer = null, timer = 0, cacheKey = '', pickCleanup = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const say = (m, ms) => (ctx && ctx.toast) ? ctx.toast(m, ms) : window.toast && window.toast(m, ms);
@@ -85,7 +86,7 @@
     list.forEach(it => { const m = L.marker([it.lat, it.lng], { icon: icon(it), keyboard:false, zIndexOffset: 800 }); m.bindPopup(() => popup(it), { minWidth: 200, maxWidth: 260 }); m.addTo(layer); });
   }
   async function load(){
-    if(!map) return;
+    if(!map || !on) return;
     if(map.getZoom() < MIN_ZOOM){ layer.clearLayers(); cacheKey = ''; return; }
     const b = map.getBounds(), r = v => v.toFixed(2);
     const key = [r(b.getSouth()), r(b.getWest()), r(b.getNorth()), r(b.getEast())].join(',');
@@ -190,6 +191,27 @@
     }catch(e){}
   }
 
+  function applyVisible(){
+    if(!map || !layer) return;
+    if(on){ if(!map.hasLayer(layer)) map.addLayer(layer); cacheKey = ''; load(); }
+    else if(map.hasLayer(layer)) map.removeLayer(layer);
+  }
+  // zaškrtávátko „Problémy na trasách“ v nabídce podkladových map
+  function addToggle(menu){
+    if(!menu || menu.querySelector('#issues-toggle')) return;
+    if(!menu.querySelector('.layer-menu-sep')) menu.insertAdjacentHTML('beforeend', '<div class="layer-menu-title layer-menu-sep">Na mapě zobrazit</div>');
+    menu.insertAdjacentHTML('beforeend', '<button type="button" class="layer-opt layer-toggle" id="issues-toggle" role="menuitemcheckbox" aria-checked="false"><span class="layer-check"></span><span>Problémy na trasách</span></button>');
+    const b = menu.querySelector('#issues-toggle');
+    const sync = () => { b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); };
+    b.addEventListener('click', e => {
+      e.stopPropagation();   // nabídka zůstane otevřená
+      on = !on;
+      try{ localStorage.setItem('cenduroff.issuesOn', on ? '1' : '0'); }catch(err){}
+      sync(); applyVisible();
+      say(on ? 'Problémy na trasách zobrazeny (od přiblížení ' + MIN_ZOOM + ').' : 'Problémy na trasách skryty.', 2200);
+    });
+    sync();
+  }
   function refreshUi(){
     const b = document.getElementById('issue-btn'); if(b) b.hidden = !user();
     const d = document.getElementById('detail-issue');
@@ -200,13 +222,13 @@
     attach(c){
       if(map) return;
       ctx = c; map = c.map;
-      layer = L.layerGroup().addTo(map);
+      layer = L.layerGroup(); if(on) layer.addTo(map);
       map.on('moveend', schedule);
       load(); focusFromUrl();
       const b = document.getElementById('issue-btn');
       if(b) b.addEventListener('click', reportHere);
       refreshUi();
     },
-    report, reportHere, refreshUi, snap
+    report, reportHere, refreshUi, snap, addToggle
   };
 })();
