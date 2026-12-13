@@ -116,7 +116,7 @@
     $('zp-app').classList.add('zp-open');
     $('zp-none').hidden = true; $('zp-thread').hidden = false;
     $('zp-ttl').textContent = it.title; $('zp-err').hidden = true;
-    $('zp-form').hidden = it.kind === 'notif';
+    setComposer(it.kind === 'notif' ? 'Na upozornění nelze odpovídat.' : '');
     $('zp-block').hidden = it.kind !== 'dm';
     try{ history.replaceState(null, '', it.kind === 'dm' ? '#u=' + it.id : '#' + it.kind); }catch(e){}
     $('zp-msgs').innerHTML = '';
@@ -140,9 +140,11 @@
       if(list.length){ if($('zp-msgs').querySelector('.zp-day:only-child')) $('zp-msgs').innerHTML = ''; addMsgs(list, false); loadList(); refreshHdr(); }
     }catch(e){}
   }
+  // psát lze jen do soukromých zpráv a společného chatu; jinak se místo políčka ukáže věta (bez ní by zpráva z upozornění skončila ve veřejném chatu)
+  function setComposer(note){ $('zp-form').hidden = !!note; $('zp-ro').hidden = !note; $('zp-ro').textContent = note || ''; $('zp-emo').hidden = true; }
   function setBlock(b){
     const btn = $('zp-block'); btn.dataset.b = b ? '1' : ''; btn.textContent = b ? 'Odblokovat' : 'Zablokovat';
-    $('zp-form').hidden = !!b;
+    setComposer(b ? 'Konverzace je zablokovaná, psát si nemůžete.' : '');
   }
   $('zp-block').addEventListener('click', async () => {
     if(!sel || sel.kind !== 'dm') return;
@@ -171,7 +173,7 @@
   });
   $('zp-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const text = ta.value.trim(); if(!text || !sel) return;
+    const text = ta.value.trim(); if(!text || !sel || sel.kind === 'notif') return;
     const btn = $('zp-send'); btn.disabled = true; $('zp-err').hidden = true;
     try{
       const path = sel.kind === 'dm' ? '/api/messages/with/' + sel.id : '/api/chat';
