@@ -1998,10 +1998,12 @@ function placeLayerMenu(){
   const anchor = (mapsBtn && mapsBtn.offsetParent !== null) ? mapsBtn : satelliteBtn;
   const r = anchor.getBoundingClientRect();
   const w = layerMenu.offsetWidth || 290;
-  const left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8));
+  // telefon na výšku (tlačítka jsou ve sloupci vlevo): nabídka vedle tlačítka, ať tlačítko zůstane vidět a jde jím nabídku zavřít
+  const side = document.body.classList.contains('ride-ui') && window.innerHeight > window.innerWidth;
+  const left = side ? Math.min(Math.round(r.right + 8), Math.max(8, window.innerWidth - w - 8)) : Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8));
   layerMenu.style.left = left + 'px';
   layerMenu.style.right = 'auto';
-  layerMenu.style.top = Math.round(r.bottom + 8) + 'px';
+  layerMenu.style.top = Math.round(side ? r.top : r.bottom + 8) + 'px';
   layerMenu.style.maxHeight = Math.max(160, window.innerHeight - parseFloat(layerMenu.style.top) - 8) + 'px';
   layerMenu.style.overflowY = 'auto';
 }
