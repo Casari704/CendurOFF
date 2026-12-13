@@ -2324,7 +2324,11 @@ function placeRecPanel(){
   if(!rp) return;
   const root = document.documentElement;
   rp.style.top = '';
-  if(!document.body.classList.contains('ride-ui') || !rp.classList.contains('open')){
+  const ride = document.body.classList.contains('ride-ui');
+  // v5.116: i na počítači (šířka) leží lišta Stopaře nahoře uprostřed – hlášky (Slabý GPS, Volná jízda) jdou pod ni.
+  //  Na úzké obrazovce je lišta dole, tam se nic neposouvá.
+  const topBar = rp.classList.contains('open') && (ride || rp.getBoundingClientRect().top < window.innerHeight / 2);
+  if(!topBar){
     if(hud && hud.style.top) hud.style.top = '';
     root.style.removeProperty('--rec-bottom'); return;
   }
