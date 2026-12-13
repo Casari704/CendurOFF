@@ -1159,7 +1159,7 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn{ displ
 @media (max-width:760px){ #route-tools{padding:4px 10px 6px;} #route-list h2{padding:8px 14px;} }
 
 /* ---------- v5.09: hledání míst (Atlas i Plánovač, public/placesearch.js) ---------- */
-#c-search{position:absolute;z-index:1260;max-width:520px;background:var(--surface);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,0.3);padding:6px;}
+#c-search{position:absolute;z-index:1600;max-width:520px;background:var(--surface);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,0.3);padding:6px;}
 #c-search[hidden]{display:none;}
 #c-search-form{display:flex;gap:6px;margin:0;}
 #c-search-q{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);}
@@ -1187,7 +1187,13 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn{ displ
 /* jízdní režim: lupa je pod tlačítkem podkladů vlevo, panel vedle sloupce tlačítek */
 body.ride-ui #search-btn{ position:fixed; z-index:960; display:flex; align-items:center; justify-content:center;
   width:var(--rb); height:var(--rb); min-width:0; padding:0; border-radius:8px; top:calc(var(--rt) + var(--step)); left:var(--rl); right:auto; bottom:auto; }
-body.ride-ui #c-search.atlas{ position:fixed; z-index:1260; top:var(--rt); left:calc(var(--rl) + var(--step)); right:calc(var(--rr) + var(--step)); width:auto; max-width:none; }
+body.ride-ui #c-search.atlas{ position:fixed; z-index:1600; top:var(--rt); left:calc(var(--rl) + var(--step)); right:calc(var(--rr) + var(--step)); width:auto; max-width:none; }
+
+/* v5.71: telefon na šířku – lupa vpravo vedle tlačítka podkladů (stejná velikost 66 px), panel hledání začíná až za ní */
+@media (orientation:landscape){
+  body.ride-ui #search-btn{ top:var(--rt); left:calc(var(--rl) + var(--rz) + var(--rzg)); width:var(--rz); height:var(--rz); border-radius:11px; }
+  body.ride-ui #c-search.atlas{ left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 2); }
+}
 
 /* v5.42: začátek / konec označené trasy v Atlasu */
 .rt-end{border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.45);box-sizing:border-box;}
