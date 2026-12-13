@@ -92,7 +92,7 @@ function mount(app, { pool, requireAuth }) {
                      AND id > COALESCE((SELECT cleared_id FROM dm_clears c WHERE c.user_id = $1 AND c.peer_id = CASE WHEN from_id = $1 THEN to_id ELSE from_id END), 0)),
         last AS (SELECT DISTINCT ON (peer) peer, id, text, created_at, from_id FROM m ORDER BY peer, id DESC),
         un AS (SELECT peer, COUNT(*) AS n FROM m WHERE to_id = $1 AND read_at IS NULL GROUP BY peer)
-        SELECT l.peer AS id, u.display_name AS nick, l.text, l.created_at, l.from_id, COALESCE(un.n, 0)::int AS unread
+        SELECT l.peer AS id, u.display_name AS nick, u.role, l.text, l.created_at, l.from_id, COALESCE(un.n, 0)::int AS unread
         FROM last l JOIN users u ON u.id = l.peer LEFT JOIN un ON un.peer = l.peer
         ORDER BY l.id DESC LIMIT 100`, [uid]);
       const nt = await pool.query(`SELECT

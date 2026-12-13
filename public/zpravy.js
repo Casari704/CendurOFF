@@ -33,6 +33,8 @@
     return d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear();
   }
   const linkify = t => (window.CendurHeader && window.CendurHeader.linkify) ? window.CendurHeader.linkify(t) : esc(t);
+  // u administrátora se vždy ukazuje „– admin“
+  const nm = (nick, role) => String(nick || '') + (role === 'admin' ? ' – admin' : '');
   const initial = s => (String(s || '?').trim()[0] || '?').toUpperCase();
   const refreshHdr = () => { if(window.CendurHeader && window.CendurHeader.refreshUnread) window.CendurHeader.refreshUnread(); };
 
@@ -49,7 +51,7 @@
     const q = $('zp-search').value.trim().toLowerCase();
     const items = [ROOM].map(r => Object.assign({ sub:'Veřejný chat všech členů' }, r));
     const n = convs.find(c => c.kind === 'notif');
-    const dms = convs.filter(c => c.kind === 'dm').map(c => ({ kind:'dm', id:c.id, title:c.nick, text:c.text, mine:c.from_id === me.id, unread:c.unread }));
+    const dms = convs.filter(c => c.kind === 'dm').map(c => ({ kind:'dm', id:c.id, title:nm(c.nick, c.role), text:c.text, mine:c.from_id === me.id, unread:c.unread }));
     const notif = { kind:'notif', id:'notif', title:NOTIF.title, text:n && n.text, unread:n ? n.unread : 0, sub:'Zatím nic nového' };
     let html = '';
     if(!q){
@@ -59,7 +61,7 @@
       const fixed = [items[0], notif].filter(x => x.title.toLowerCase().includes(q));
       if(fixed.length) html += '<div class="zp-sec">Chaty</div>' + fixed.map(x => itemHtml(x, isOn(x))).join('');
       html += '<div class="zp-sec">Členové</div>';
-      html += users == null ? '<p class="zp-empty">Hledám…</p>' : users.length ? users.map(u => itemHtml({ kind:'dm', id:u.id, title:u.nick, sub:({ admin:'Administrátor', moderator:'Moderátor' }[u.role] || 'Napsat zprávu') }, isOn({ kind:'dm', id:u.id }))).join('') : '<p class="zp-empty">Nikdo takový nenalezen.</p>';
+      html += users == null ? '<p class="zp-empty">Hledám…</p>' : users.length ? users.map(u => itemHtml({ kind:'dm', id:u.id, title:nm(u.nick, u.role), sub:({ admin:'Administrátor', moderator:'Moderátor' }[u.role] || 'Napsat zprávu') }, isOn({ kind:'dm', id:u.id }))).join('') : '<p class="zp-empty">Nikdo takový nenalezen.</p>';
     }
     $('zp-list').innerHTML = html;
   }
@@ -93,7 +95,7 @@
       return h + '<div class="zp-m zp-notif' + (m.read_at ? '' : ' new') + '" data-id="' + m.id + '">' + linkify(m.text) + link + '<span class="zp-t">' + fmtTime(m.created_at) + '</span></div>';
     }
     const mine = sel.kind === 'dm' ? m.from_id === me.id : m.user_id === me.id;
-    const who = sel.kind === 'room' && !mine ? '<span class="zp-who">' + esc(m.nick || 'smazaný účet') + '</span>' : '';
+    const who = sel.kind === 'room' && !mine ? '<span class="zp-who">' + esc(m.nick ? nm(m.nick, m.role) : 'smazaný účet') + '</span>' : '';
     const del = sel.kind === 'room' && (mine || (me && (me.role === 'admin' || me.role === 'moderator'))) ? '<button type="button" class="zp-del" data-del="' + m.id + '">Smazat</button>' : '';
     return h + '<div class="zp-m' + (mine ? ' me' : '') + '" data-id="' + m.id + '">' + who + linkify(m.text) + del + '<span class="zp-t">' + fmtTime(m.created_at) + '</span></div>';
   }
@@ -124,7 +126,7 @@
     try{
       const d = await api(pathFor(0));
       if(!sel || sel.kind !== it.kind || sel.id !== it.id) return;
-      if(it.kind === 'dm'){ $('zp-ttl').textContent = d.peer.nick; sel.title = d.peer.nick; sel.role = d.peer.role; setBlock(d.blocked); addMsgs(d.messages, true); }
+      if(it.kind === 'dm'){ sel.title = nm(d.peer.nick, d.peer.role); $('zp-ttl').textContent = sel.title; sel.role = d.peer.role; setBlock(d.blocked); addMsgs(d.messages, true); }
       else addMsgs(d, true);
     }catch(e){ $('zp-err').textContent = e.message; $('zp-err').hidden = false; }
     renderList(); loadList(); refreshHdr();
