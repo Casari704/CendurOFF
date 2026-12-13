@@ -28,7 +28,7 @@
     // v4.26: Roadbook NAVI už není samostatná stránka – jízda podle roadbooku se otevírá v Atlasu (public/rb-ride.js)
   ];
   const HELP_PAGES = [
-    { id:'komunita', label:'Komunita',      href:'komunita.html' },
+    { id:'komunita', label:'Web',      href:'komunita.html' },
     { id:'zpravy',   label:'Zprávy',        href:'zpravy.html' },
     { id:'merch', label:'Merch',          href:'komunita.html#merch' },
     { id:'faq',   label:'Nápověda', href:'komunita.html#napoveda' }
@@ -154,7 +154,7 @@
   </div></div>
   <div class="tm-side">
     <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Můj účet</button>
-    <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Komunita</a>
+    <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Web</a>
     <a class="tm-s${page==='merch' ? ' cur' : ''}" href="komunita.html#merch">Merch</a>
     <a class="tm-s${page==='faq' ? ' cur' : ''}" href="komunita.html#napoveda">Nápověda</a>
   </div>
@@ -285,7 +285,7 @@
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') aboutOverlay.classList.remove('open'); });
 
-  // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u dlaždice Komunita); dotaz jednou za minutu, jen když je stránka vidět
+  // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u dlaždice Web); dotaz jednou za minutu, jen když je stránka vidět
   const msgBtn = document.getElementById('hdr-msg'), msgN = document.getElementById('hdr-msg-n');
   let unreadT = 0;
   function setUnread(n){

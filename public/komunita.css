@@ -282,7 +282,7 @@ select.k-in{background:#fff;}
 /* v5.50: odkazy do jiných částí (Atlas, Plánovač, Roadbook) nad záložkami Komunity – oddělené od záložek */
 .k-apps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;}
 .k-apps span{font-size:0.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-right:2px;}
-.k-apps a{padding:6px 14px;border-radius:999px;border:1px solid rgba(199,154,62,.7);background:var(--bg-app);color:#EFEAD8;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:700;font-size:0.85rem;}
+.k-apps a{padding:6px 14px;border-radius:3px;border:1px solid rgba(199,154,62,.7);background:var(--bg-app);color:#EFEAD8;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:700;font-size:0.85rem;}
 .k-apps a:hover{background:var(--bg-app-2);color:#fff;}
 .k-tab{position:relative;}
 .k-tab[data-n]::after{content:attr(data-n);margin-left:8px;display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rust);color:#fff;font-size:0.7rem;line-height:18px;text-align:center;}
