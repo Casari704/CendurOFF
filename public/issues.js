@@ -60,12 +60,14 @@
       if(it.status !== 'verified') btns += '<button type="button" data-s="verified">Ověřeno</button>';
       btns += '<button type="button" data-s="fixed">Vyřešeno</button><button type="button" data-s="rejected">Zamítnout</button>';
     }
+    if(u && it.mine) btns += '<button type="button" data-edit="1">Upravit</button>';
     if(u && (it.mine || it.can_manage)) btns += '<button type="button" data-del="1" class="danger">Smazat</button>';
     if(btns) h += '<div class="iss-act">' + btns + '</div><div class="iss-err" hidden></div>';
     el.innerHTML = h;
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if(!b) return;
       const err = el.querySelector('.iss-err'); if(err) err.hidden = true;
+      if(b.dataset.edit){ editForm(el, it); return; }
       try{
         if(b.dataset.v){
           const p = ctx.pos && ctx.pos();
@@ -80,6 +82,26 @@
       }catch(ex){ if(err){ err.textContent = ex.message; err.hidden = false; } else say(ex.message, 4000); }
     });
     return el;
+  }
+  // úprava vlastního hlášení přímo v bublině
+  function editForm(el, it){
+    el.innerHTML = '<div class="iss-types">' + Object.keys(TYPES).map(k => '<button type="button" data-t="' + k + '"' + (k === it.type ? ' class="on"' : '') + '>' + TYPES[k] + '</button>').join('') + '</div>' +
+      '<textarea class="iss-text" rows="2" maxlength="' + MAX_CHARS + '" placeholder="Krátký popis"></textarea><div class="iss-err" hidden></div>' +
+      '<div class="iss-act"><button type="button" data-save="1">Uložit</button><button type="button" data-back="1">Zrušit</button></div>';
+    const ta = el.querySelector('textarea'); ta.value = it.text || '';
+    let type = it.type;
+    el.onclick = null;
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if(!b) return; e.stopPropagation();
+      if(b.dataset.t){ type = b.dataset.t; el.querySelectorAll('.iss-types button').forEach(x => x.classList.toggle('on', x === b)); }
+      else if(b.dataset.back){ map.closePopup(); }
+      else if(b.dataset.save){
+        const text = ta.value.replace(/\s+/g, ' ').trim(), err = el.querySelector('.iss-err');
+        if(words(text) > MAX_WORDS){ err.textContent = 'Popis může mít nejvýš ' + MAX_WORDS + ' slov.'; err.hidden = false; return; }
+        try{ await call('/api/issues/' + it.id, { method:'PATCH', body: JSON.stringify({ type, text }) }); map.closePopup(); cacheKey = ''; load(); say('Hlášení upraveno.'); }
+        catch(ex){ err.textContent = ex.message; err.hidden = false; }
+      }
+    });
   }
   function render(list){
     layer.clearLayers();
@@ -168,6 +190,31 @@
     drawLoc();
   }
 
+  // rychlé hlášení u navigace: místo = moje poloha na trase, ptá se jen na druh (4 dlaždice, Zrušit s odpočtem)
+  function quickReport(route, loc){
+    const SEC = 8;
+    const box = document.createElement('div'); box.className = 'iss-quick';
+    box.innerHTML = '<div class="iss-qt">Nahlásit problém na mém místě</div><div class="iss-qgrid">' +
+      Object.keys(TYPES).map(k => '<button type="button" data-t="' + k + '">' + TYPES[k] + '</button>').join('') +
+      '<button type="button" class="iss-qcancel"></button></div>';
+    document.body.appendChild(box);
+    let left = SEC, timer = null;
+    const cancelBtn = box.querySelector('.iss-qcancel');
+    const close = () => { clearInterval(timer); box.remove(); };
+    const tick = () => { cancelBtn.textContent = 'Zrušit (' + left + ')'; if(left-- <= 0) close(); };
+    tick(); timer = setInterval(tick, 1000);
+    cancelBtn.addEventListener('click', close);
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-t]'); if(!b) return;
+      clearInterval(timer); box.querySelectorAll('button').forEach(x => x.disabled = true);
+      try{
+        const p = ctx.pos && ctx.pos();
+        await call('/api/issues', { method:'POST', body: JSON.stringify({ route_id: route.id, type: b.dataset.t, text: '', lat: loc.lat, lng: loc.lng, gps: p ? { lat:p[0], lng:p[1] } : null }) });
+        close(); say('Problém je nahlášený. Upravit nebo smazat ho půjde klepnutím na značku v mapě.', 5000); cacheKey = ''; load();
+      }catch(ex){ close(); say(ex.message, 5000); }
+    });
+  }
+
   // tlačítko „!“ u navigace: najde trasu, u které právě jsem
   function reportHere(){
     const u = user();
@@ -181,7 +228,7 @@
     let best = null;
     routes.forEach(r => { const s = snap(r.points, p[0], p[1]); if(s && s.dist <= NEAR_M && (!best || s.dist < best.s.dist)) best = { r, s }; });
     if(!best){ say('Nejsi poblíž žádné trasy. Problém nahlásíš v detailu trasy.', 4500); return; }
-    report(best.r, { lat: best.s.lat, lng: best.s.lng });
+    quickReport(best.r, { lat: best.s.lat, lng: best.s.lng });
   }
 
   async function focusFromUrl(){

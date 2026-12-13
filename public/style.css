@@ -1275,3 +1275,12 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
 .ridden-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:#E3F1E4;color:#2E7D32;font-size:0.72rem;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap;}
 .detail-ridden{display:inline-block;margin:0 0 8px;padding:2px 9px;border-radius:9px;background:#E3F1E4;color:#2E7D32;font-size:0.82rem;font-weight:700;}
 .detail-ridden[hidden]{display:none;}
+
+/* v5.90: rychlé hlášení problému – 4 dlaždice */
+.iss-quick{position:fixed;left:0;right:0;bottom:0;z-index:6000;background:var(--surface);border-top:2px solid var(--gold);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.35);}
+.iss-qt{font-family:'Exo 2',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:8px;text-align:center;}
+.iss-qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto;}
+.iss-qgrid button{font:inherit;font-weight:800;font-size:1rem;min-height:64px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;}
+.iss-qgrid button[data-t]{background:#FBE3B0;border-color:#F59E0B;}
+.iss-qgrid .iss-qcancel{color:#B3261E;}
+.iss-qgrid button:disabled{opacity:.5;}

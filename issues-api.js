@@ -124,7 +124,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
       if (!TYPES[type]) return res.status(400).json({ error: 'Vyber druh problému.' });
       if (text.length > MAX_CHARS || words(text) > MAX_WORDS) return res.status(400).json({ error: 'Popis může mít nejvýš ' + MAX_WORDS + ' slov.' });
-      if (type === 'jine' && text.length < 3) return res.status(400).json({ error: 'U druhu „Jiné“ napiš krátký popis.' });
       const lat = Number(b.lat), lng = Number(b.lng);
       if (!validPos(lat, lng)) return res.status(400).json({ error: 'Chybí místo problému.' });
       const route = await loadRoute(Number(b.route_id));
@@ -181,6 +180,22 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       }
       res.json({ ok: true, status });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Stav se nepodařilo změnit.' }); }
+  });
+
+  // úprava vlastního hlášení (druh, popis) – jen autor hlášení
+  app.patch('/api/issues/:id', whenReady, requireAuth, async (req, res) => {
+    try {
+      const b = req.body || {};
+      const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
+      if (!TYPES[type]) return res.status(400).json({ error: 'Vyber druh problému.' });
+      if (text.length > MAX_CHARS || words(text) > MAX_WORDS) return res.status(400).json({ error: 'Popis může mít nejvýš ' + MAX_WORDS + ' slov.' });
+      const q = await pool.query('SELECT id, user_id, status FROM route_issues WHERE id = $1', [Number(req.params.id)]);
+      const it = q.rows[0];
+      if (!it) return res.status(404).json({ error: 'Hlášení nenalezeno.' });
+      if (it.user_id !== req.user.id) return res.status(403).json({ error: 'Upravit ho smí jen autor hlášení.' });
+      await pool.query('UPDATE route_issues SET type = $2, text = $3 WHERE id = $1', [it.id, type, text]);
+      res.json({ ok: true });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo upravit.' }); }
   });
 
   app.delete('/api/issues/:id', whenReady, requireAuth, async (req, res) => {
