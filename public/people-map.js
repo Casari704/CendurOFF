@@ -34,9 +34,9 @@
     const box = $('pm-who');
     if(!hit.length){ box.innerHTML = '<p class="k-note">Tady zatím nikdo nejezdí.</p>'; return; }
     box.innerHTML = '<p class="k-note">Tady jezdí (' + hit.length + '):</p>' + hit.map(h => {
-      const p = h.p, ar = p.areas.map(a => P.esc(a.label || 'oblast') + ' · ' + a.r + ' km').join(', ');
+      const p = h.p;
       return '<div class="pm-card"><i class="pm-dot" style="background:' + P.color(p.id) + '"></i><div class="pm-txt"><b>' + P.esc(p.nick) + '</b>' + (ROLE[p.role] ? ' <small>' + ROLE[p.role] + '</small>' : '') +
-        (p.bio ? '<div>' + P.esc(p.bio) + '</div>' : '') + '<small>' + ar + '</small></div>' +
+        (p.bio ? '<div>' + P.esc(p.bio) + '</div>' : '') + '</div>' +
         (me && me.id === p.id ? '<span class="pm-me">to jsi ty</span>' : '<a class="k-btn pm-msg" href="komunita.html#zpravy-u=' + p.id + '">Napsat</a>') + '</div>';
     }).join('');
   }
