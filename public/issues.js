@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------
 (function(){
   const API = () => window.CENDUROFF_API_URL || '';
-  const TYPES = { zavada:'Závada', zavrena:'Zavřená cesta', prekazka:'Překážka', jine:'Jiné' };
+  const TYPES = { prekazka:'Překážka', zavrena:'Zavřená cesta', jine:'Jiné' };
   const STATUS = { open:'nahlášeno', verified:'ověřeno' };
   const MAX_WORDS = 25, MAX_CHARS = 200, MIN_ZOOM = 9, NEAR_M = 300;
   let map = null, ctx = null, layer = null, timer = 0, cacheKey = '', pickCleanup = null;

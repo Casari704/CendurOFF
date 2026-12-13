@@ -10,7 +10,7 @@
 //   DELETE /api/issues/:id                          → autor hlášení nebo správce trasy
 // Autor trasy a admin dostanou upozornění (zprávy → Upozornění), autor hlášení dostane upozornění o rozhodnutí.
 // ---------------------------------------------------------------
-const TYPES = { zavada: 'Závada', zavrena: 'Zavřená cesta', prekazka: 'Překážka', jine: 'Jiné' };
+const TYPES = { prekazka: 'Překážka', zavrena: 'Zavřená cesta', jine: 'Jiné' };
 const STATUSES = ['verified', 'fixed', 'rejected'];
 const STATUS_TXT = { verified: 'ověřeno', fixed: 'vyřešeno', rejected: 'zamítnuto' };
 const MAX_WORDS = 25, MAX_CHARS = 200;
@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS route_issue_votes (
   vote TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (issue_id, user_id)
-);`;
+);
+UPDATE route_issues SET type = 'jine' WHERE type = 'zavada';`;
 
 function cleanText(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
 const words = s => (String(s).match(/\S+/g) || []).length;
