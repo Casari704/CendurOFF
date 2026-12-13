@@ -6,11 +6,10 @@
 //
 //  CendurRide.start({ route:{id,name,points}, items?, sim?, guest?, user?, loginHref?, onEnd? })
 //     items  – instrukce předem (editor: rozpracovaný roadbook); jinak se stáhnou ze serveru,
-//              bez signálu se vezmou z telefonu, a když trasa roadbook nemá, vygenerují se
+//              když trasa roadbook nemá, vygenerují se
 //     sim    – simulace bez GPS (30 / 60 / 120 / 150 km/h, výchozí 60)
 //     guest  – nepřihlášený: jen simulace a nahoře hláška s tlačítkem Přihlásit se (loginHref)
 //  CendurRide.isOpen() · CendurRide.stop()
-//  CendurRide.offline.{save(route), remove(id), has(id), info(id)} – roadbook do telefonu
 //
 // Poloha z GPS (public/gps.js) se promítá na trasu → počítadlo km, odpočet do další instrukce
 // a posun krabiček (nové přijíždějí shora, aktuální je dole nad odpočtem).
@@ -129,31 +128,17 @@ function build(){
 }
 const isOpen = () => !!($('nv-ride') && $('nv-ride').classList.contains('open'));
 
-// ---------------------------------------------------------------
-// Offline: trasa a roadbook uložené v telefonu (v2.5)
-// ---------------------------------------------------------------
-const OFF_INDEX = 'offline:index';
-const offKey = id => 'offline:route:' + id;
-async function offlineIndex(){ return (await RB.store.get(OFF_INDEX)) || []; }
-async function saveOffline(r, quiet){
-  let rb = null;
-  try{ rb = (await api('/api/roadbooks/' + r.id)).roadbook || null; }
-  catch(e){ if(!quiet) toast('Roadbook se nepodařilo stáhnout: ' + e.message, 4500); return false; }
-  const rec = { route: { id: r.id, name: r.name, distance_km: r.distance_km, points: r.points, owner_id: r.owner_id }, roadbook: rb, savedAt: Date.now() };
-  await RB.store.set(offKey(r.id), rec);
-  // v aplikaci CendurOFF: kopie i pro Android Auto (roadbook na displeji motorky)
-  try{ if(window.CendurApp && window.CendurApp.storeRoadbook) window.CendurApp.storeRoadbook(r.id, JSON.stringify(rec)); }catch(e){}
-  const idx = (await offlineIndex()).filter(x => x.id !== r.id);
-  idx.push({ id: r.id, name: r.name, distance_km: r.distance_km, savedAt: rec.savedAt, status: rb ? rb.status : null });
-  await RB.store.set(OFF_INDEX, idx);
-  return true;
-}
-async function removeOffline(id){
-  await RB.store.del(offKey(id));
-  try{ if(window.CendurApp && window.CendurApp.removeRoadbook) window.CendurApp.removeRoadbook(id); }catch(e){}
-  await RB.store.set(OFF_INDEX, (await offlineIndex()).filter(x => x.id !== id));
-}
-async function offlineInfo(id){ return (await offlineIndex()).find(x => x.id === id) || null; }
+// v5.67: ukládání roadbooku do telefonu (jízda bez signálu) bylo zrušeno – jednorázově se uklidí dřív uložené kopie
+(async function cleanOldOffline(){
+  try{
+    const idx = (await RB.store.get('offline:index')) || [];
+    for(const x of idx){
+      await RB.store.del('offline:route:' + x.id);
+      try{ if(window.CendurApp && window.CendurApp.removeRoadbook) window.CendurApp.removeRoadbook(x.id); }catch(e){}
+    }
+    if(idx.length || (await RB.store.get('offline:index')) != null) await RB.store.del('offline:index');
+  }catch(e){}
+})();
 
 // ---------------------------------------------------------------
 // Start a konec jízdy
@@ -187,15 +172,7 @@ async function start(o){
       let res = null;
       try{ res = await api('/api/roadbooks/' + r.id); }
       catch(e){ if(!e.offline) throw e; res = null; }
-      if(!res){
-        // bez signálu: roadbook z telefonu
-        const off = await RB.store.get(offKey(r.id));
-        if(!off) throw new Error('jsi offline a tahle trasa není uložená v telefonu');
-        res = { roadbook: off.roadbook };
-        toast('Offline – jedeš podle roadbooku uloženého v telefonu.', 3500);
-      } else if(await offlineInfo(r.id)){
-        saveOffline(r, true);   // máme signál → offline kopii rovnou obnovíme
-      }
+      if(!res) throw new Error('jsi offline – roadbook se bez připojení k internetu nenačte');
       if(res.roadbook && res.roadbook.data && Array.isArray(res.roadbook.data.items)){
         reversed = !!(res.roadbook.data.settings && res.roadbook.data.settings.reversed);
         R = RB.prepareRoute(r.points, reversed);
@@ -522,7 +499,6 @@ function render(force){
 }
 
 window.CendurRide = {
-  start, stop: () => { if(isOpen()) stop(); }, isOpen,
-  offline: { save: saveOffline, remove: removeOffline, info: offlineInfo }
+  start, stop: () => { if(isOpen()) stop(); }, isOpen
 };
 })();

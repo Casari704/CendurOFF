@@ -1392,7 +1392,6 @@ async function openDetail(id){
       <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Roadbook<small>Roadbook NAVI</small></span></button>
     </div>
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
-    <div class="detail-off" id="detail-off" hidden></div>
     <div class="detail-owner">Přidal(a) ${escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
     ${renderRatingBlock(route)}
@@ -1473,7 +1472,6 @@ async function openDetail(id){
     if(gr && st !== 'auto'){
       gr.onclick = () => startRoadbook(route.id);
       gr.hidden = false; inner.querySelector('#detail-go').classList.remove('one');
-      renderDetailOffline(inner, route);
     }
   }).catch(() => {});
   // v4.15: ▶ Navigovat – Atlas NAVI rovnou po téhle trase
@@ -2616,23 +2614,6 @@ function rbAfterLogin(){
   let id = null; try{ id = Number(sessionStorage.getItem('cenduroff.rbAfterLogin')) || null; sessionStorage.removeItem('cenduroff.rbAfterLogin'); }catch(e){}
   if(id && currentUser && routesCache[id]) setTimeout(() => startRoadbook(id), 300);
 }
-// uložení roadbooku do telefonu (jízda i bez signálu) – v detailu trasy pod tlačítky
-async function renderDetailOffline(inner, route){
-  const box = inner.querySelector('#detail-off');
-  if(!box || !window.CendurRide || !currentUser) return;
-  const info = await window.CendurRide.offline.info(route.id);
-  box.hidden = false;
-  box.innerHTML = info
-    ? '<span class="ok">✓ Roadbook je v telefonu (' + new Date(info.savedAt).toLocaleDateString('cs-CZ') + ')</span><button type="button" data-a="upd">Aktualizovat</button><button type="button" data-a="del">Odebrat</button>'
-    : '<button type="button" data-a="save">📥 Uložit roadbook do telefonu</button><span class="note">pojede i bez signálu</span>';
-  box.onclick = async e => {
-    const a = e.target.closest('button'); if(!a) return;
-    if(a.dataset.a === 'del'){ await window.CendurRide.offline.remove(route.id); toast('Odebráno z telefonu.'); }
-    else { a.disabled = true; const ok = await window.CendurRide.offline.save(route); if(ok) toast(a.dataset.a === 'upd' ? 'Roadbook v telefonu aktualizován.' : 'Roadbook je v telefonu – pojede i bez signálu.'); }
-    renderDetailOffline(inner, route);
-  };
-}
-
 // v4.15: přijedu k trase s roadbookem → nabídka Atlas NAVI | Roadbook | Ne (jednou; znovu až po vzdálení na 200 m)
 // v4.54: nabídka se u trasy ukáže jednou; znovu až když od ní odjedu dál než 250 m a zůstanu
 // dál aspoň 30 s (souběžná cesta kolem trasy ji tak nespouští pořád dokola). Mezi dvěma nabídkami
