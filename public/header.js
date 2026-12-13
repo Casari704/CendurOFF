@@ -291,8 +291,7 @@
   function setUnread(n){
     n = Number(n) || 0;
     if(msgN){ msgN.textContent = n > 99 ? '99+' : String(n); msgN.hidden = !n; }
-    const kt = document.querySelector('.tm-s[href="komunita.html"]');
-    if(kt){ if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; }
+    document.querySelectorAll('.tm-s[href="komunita.html"], .k-tab[href="zpravy.html"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
   }
   async function refreshUnread(){
     if(!user){ if(msgBtn) msgBtn.hidden = true; setUnread(0); return; }
@@ -304,6 +303,18 @@
     if(unreadT) return;
     unreadT = setInterval(() => { if(!document.hidden && user) refreshUnread(); }, 60000);
     document.addEventListener('visibilitychange', () => { if(!document.hidden && user) refreshUnread(); });
+  }
+
+  // v5.50: text → bezpečné HTML s klikacími odkazy (http/https, www., holé domény); vždy do nového okna
+  const LINK_RE = /(https?:\/\/[^\s<]+|www\.[^\s<]+|(?<![@\w.\/-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:cz|com|eu|sk|de|org|net|pl|info|app|io)(?![\w-])(?:[\/?#][^\s<]*)?)/gi;
+  function linkify(t){
+    const s = String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    return s.replace(LINK_RE, m => {
+      let tail = ''; while(/[.,;:!?)\]]$/.test(m)){ tail = m.slice(-1) + tail; m = m.slice(0, -1); }
+      if(!m) return tail;
+      const href = /^https?:\/\//i.test(m) ? m : 'https://' + m;
+      return '<a href="' + href + '" target="_blank" rel="noopener noreferrer nofollow">' + m + '</a>' + tail;
+    });
   }
 
   // v5.12: počet bodů (kreditů) vedle tlačítka Zpět
@@ -532,7 +543,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

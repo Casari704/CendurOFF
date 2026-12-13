@@ -32,13 +32,7 @@
     if(d.toDateString() === y.toDateString()) return 'Včera';
     return d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear();
   }
-  // text → bezpečné HTML s klikacími odkazy (jen http/https)
-  function linkify(t){
-    return esc(t).replace(/(https?:\/\/[^\s<]+)/g, m => {
-      let tail = ''; while(/[.,;:!?)\]]$/.test(m)){ tail = m.slice(-1) + tail; m = m.slice(0, -1); }
-      return '<a href="' + m + '" target="_blank" rel="noopener noreferrer nofollow">' + m + '</a>' + tail;
-    });
-  }
+  const linkify = t => (window.CendurHeader && window.CendurHeader.linkify) ? window.CendurHeader.linkify(t) : esc(t);
   const initial = s => (String(s || '?').trim()[0] || '?').toUpperCase();
   const refreshHdr = () => { if(window.CendurHeader && window.CendurHeader.refreshUnread) window.CendurHeader.refreshUnread(); };
 

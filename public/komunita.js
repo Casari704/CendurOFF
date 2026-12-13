@@ -5,6 +5,7 @@
 (function(){
   const API = () => window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
   const R = window.CendurRider;
+  const lk = t => (window.CendurHeader && window.CendurHeader.linkify) ? window.CendurHeader.linkify(t) : esc(t);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const num = n => (Number(n) || 0).toLocaleString('cs-CZ');
   let me = null, meId = null;
@@ -122,7 +123,7 @@
     if(m.user_id === meId || isMod()){
       const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.del = m.id; head.appendChild(del);
     }
-    const body = document.createElement('div'); body.className = 'k-mt'; body.textContent = m.text;
+    const body = document.createElement('div'); body.className = 'k-mt'; body.innerHTML = lk(m.text);
     row.appendChild(head); row.appendChild(body);
     return row;
   }
@@ -248,7 +249,7 @@
       meta.appendChild(ed); meta.appendChild(del);
     }
     art.appendChild(meta);
-    const t = document.createElement('div'); t.className = 'k-ptext'; t.textContent = p.text; art.appendChild(t);
+    const t = document.createElement('div'); t.className = 'k-ptext'; t.innerHTML = lk(p.text); art.appendChild(t);
     if(p.photos && p.photos.length){
       const g = document.createElement('div'); g.className = 'k-pgal' + (p.photos.length === 1 ? ' one' : '');
       p.photos.forEach(id => {
@@ -286,7 +287,7 @@
     const time = document.createElement('span'); time.textContent = fmtTime(c.created_at);
     head.appendChild(nick); head.appendChild(time);
     if(c.user_id === meId || isMod()){ const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.delcm = c.id; head.appendChild(del); }
-    const t = document.createElement('div'); t.className = 'k-mt'; t.textContent = c.text;
+    const t = document.createElement('div'); t.className = 'k-mt'; t.innerHTML = lk(c.text);
     row.appendChild(head); row.appendChild(t);
     return row;
   }
@@ -491,7 +492,7 @@
       meta.appendChild(ed); meta.appendChild(del);
     }
     det.appendChild(meta);
-    if(e.description){ const t = document.createElement('div'); t.className = 'k-ptext'; t.textContent = e.description; det.appendChild(t); }
+    if(e.description){ const t = document.createElement('div'); t.className = 'k-ptext'; t.innerHTML = lk(e.description); det.appendChild(t); }
     if(e.url){ const p = document.createElement('p'); p.className = 'k-elink'; const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = e.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60); p.appendChild(a); det.appendChild(p); }
     if(e.photos && e.photos.length){
       const g = document.createElement('div'); g.className = 'k-pgal' + (e.photos.length === 1 ? ' one' : '');
@@ -689,7 +690,7 @@
       meta.appendChild(ed); meta.appendChild(del);
     }
     art.appendChild(meta);
-    if(p.description){ const t = document.createElement('div'); t.className = 'k-ptext'; t.textContent = p.description; art.appendChild(t); }
+    if(p.description){ const t = document.createElement('div'); t.className = 'k-ptext'; t.innerHTML = lk(p.description); art.appendChild(t); }
     if(p.url){ const q = document.createElement('p'); q.className = 'k-elink'; const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = p.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60); q.appendChild(a); art.appendChild(q); }
     if(p.photos && p.photos.length){
       const g = document.createElement('div'); g.className = 'k-pgal' + (p.photos.length === 1 ? ' one' : '');
@@ -860,7 +861,7 @@
            (it.text ? '<button type="button" class="k-linkbtn k-danger" data-rdel>Smazat komentář</button>' : '') + '</div>';
     }
     art.innerHTML = h;
-    if(it.text) art.querySelector('.k-rv-text').textContent = it.text;
+    if(it.text) art.querySelector('.k-rv-text').innerHTML = lk(it.text);
     art._it = it;
     return art;
   }
