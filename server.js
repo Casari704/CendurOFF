@@ -913,6 +913,12 @@ try {
 } catch (e) {
   console.error('Hlášení problémů: modul se nepodařilo připojit:', e);
 }
+// Lidé – oblasti působnosti členů na mapě (v5.109)
+try {
+  require('./people-api').mount(app, { pool, requireAuth });
+} catch (e) {
+  console.error('Lidé: modul se nepodařilo připojit:', e);
+}
 // Místa v Komunitě (v4.70)
 try {
   require('./places-api').mount(app, { pool, requireAuth, atLeast });

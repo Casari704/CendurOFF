@@ -281,3 +281,18 @@ select.k-in{background:#fff;}
 .k-tab[data-n]::after{content:attr(data-n);margin-left:8px;display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:var(--rust);color:#fff;font-size:0.7rem;line-height:18px;text-align:center;}
 .k-tab.active[data-n]::after{background:#fff;color:var(--rust);}
 .k-nav-l{flex:none;align-self:center;font-size:0.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:0 12px 3px 0;}
+
+/* v5.109: záložka Lidé */
+.pm-cta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;padding:8px 12px;border:1px solid rgba(199,154,62,.6);border-radius:6px;background:#FBF3D9;font-size:0.9rem;}
+.pm-cta a{font-weight:700;color:var(--rust-dark);}
+.pm-cta .pm-go{background:var(--rust);color:#fff;border-radius:4px;padding:6px 12px;text-decoration:none;}
+.pm-map{height:min(62vh,520px);min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#cdddea;}
+.pm-map .k-empty{padding:14px;}
+.pm-who{margin-top:10px;}
+.pm-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);margin-bottom:6px;}
+.pm-dot{flex:none;width:14px;height:14px;border-radius:50%;}
+.pm-txt{flex:1;min-width:0;font-size:0.9rem;}
+.pm-txt small{color:var(--ink-soft);display:block;}
+.pm-txt b + small{display:inline;margin-left:4px;}
+.pm-msg{flex:none;text-decoration:none;padding:8px 14px;font-size:0.85rem;}
+.pm-me{flex:none;font-size:0.78rem;color:var(--ink-soft);}

@@ -83,6 +83,7 @@
     if(id === 'merch') openMerch();
     if(id === 'napoveda') openHelp(sub);
     if(id === 'zpravy') openZpravy();
+    if(id === 'lide') openLide();
     // prohlížeč by na #merch apod. odskočil přímo k panelu (a schoval horní menu) – stránka se otevírá vždy od shora
     if(!sub){ window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0); }
   }
@@ -116,6 +117,15 @@
       host.innerHTML = t;
       return new Promise(res => { const sc = document.createElement('script'); sc.src = 'public/zpravy.js' + v; sc.onload = sc.onerror = res; document.body.appendChild(sc); });
     }).catch(() => { zpP = null; host.innerHTML = '<p class="k-empty">Zprávy se nepodařilo načíst. Zkus to prosím znovu.</p>'; });
+  }
+  // mapa Lidé se stáhne (Leaflet, kód) až při prvním otevření záložky
+  let lideP = null;
+  function openLide(){
+    if(lideP){ lideP.then(() => { if(window.CendurLide) window.CendurLide.show(); }); return; }
+    const cur = document.querySelector('script[src*="komunita.js"]');
+    const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+    const load = src => new Promise(res => { const sc = document.createElement('script'); sc.src = src + v; sc.onload = sc.onerror = res; document.body.appendChild(sc); });
+    lideP = load('public/people.js').then(() => load('public/people-map.js')).then(() => { if(window.CendurLide) window.CendurLide.open(me); });
   }
   // merch se načte (skripty i data ze serveru) až při prvním otevření záložky
   let merchOn = false;
