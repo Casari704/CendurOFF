@@ -256,3 +256,8 @@ body.pl-cross-mode #map{cursor:crosshair;}
   #pl-locate{width:44px;height:44px;border-radius:8px;font-size:1.3rem;bottom:calc(env(safe-area-inset-bottom, 0px) + 30px);}
   #c-search{top:6px;left:170px;right:calc(env(safe-area-inset-right,0px) + 62px);}
 }
+
+/* v5.98: planner – bez tlačítka letecké mapy, hledání hned za Změnit mapu */
+#c-search{left:160px;}
+@media (max-height:520px) and (orientation:landscape){ #c-search{left:116px;} }
+@media (max-width:760px){ #c-search{left:calc(env(safe-area-inset-left,0px) + 8px);} }

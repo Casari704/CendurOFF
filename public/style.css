@@ -1345,3 +1345,21 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + 2 * var(--step)); left:var(--rl);
 #layer-menu .layer-toggle .layer-check{width:34px;height:20px;border-radius:10px;}
 #layer-menu .layer-toggle .layer-check::after{width:16px;height:16px;}
 #layer-menu .layer-toggle.active .layer-check::after{left:16px;}
+
+/* v5.98: tlačítko přepínání letecké mapy zrušeno (Letecká je v nabídce Změnit mapu) – pořadí: 1. Změnit mapu, 2. Hledání */
+@media (min-width:761px){
+  body:not(.ride-ui) #maps-btn{ left:calc(var(--m) + var(--ps-l)); }
+  body:not(.ride-ui) #search-btn{ left:calc(var(--m) + 64px + var(--g) + var(--ps-l)); }
+  body:not(.ride-ui) #c-search.atlas{ left:calc(var(--m) + 2 * (64px + var(--g)) + var(--ps-l)); }
+}
+@media (max-width:760px){
+  body:not(.ride-ui) #maps-btn{ right:58px; }
+  body:not(.ride-ui) #search-btn{ right:8px; }
+}
+body.ride-ui #maps-btn{ top:var(--rt); left:var(--rl); }
+body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
+@media (orientation:landscape){
+  body.ride-ui #maps-btn{ top:var(--rt); left:var(--rl); }
+  body.ride-ui #search-btn{ top:var(--rt); left:calc(var(--rl) + var(--rz) + var(--rzg)); }
+  body.ride-ui #c-search.atlas{ left:calc(var(--rl) + (var(--rz) + var(--rzg)) * 2); }
+}
