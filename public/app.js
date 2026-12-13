@@ -545,7 +545,7 @@ loginForm.addEventListener('submit', async (e)=>{
       return;
     }
     if(user.token){ setToken(user.token); delete user.token; }
-    currentUser = user;
+    currentUser = user; loadMyRides();
     if(user.mustChangePassword){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo → nejdřív nové
     if(goNextIfAny()) return;
     // přihlášení z prohlížení bez účtu → stránku načíst znovu už přihlášený (trasy s oprávněními)
@@ -696,7 +696,7 @@ async function loadRoutes(){
         <span class="visibility-box"></span>
       </label>
       <div class="route-item-info">
-        <div class="r-name">${typeDot(typeOf(route))}${escapeHtml(route.name)}</div>
+        <div class="r-name">${typeDot(typeOf(route))}${escapeHtml(route.name)}${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
         <div class="r-meta">${escapeHtml(routeMetaText(route))}</div>
       </div>
       <label class="visibility-toggle dl" title="Vybrat ke stažení">
@@ -1335,6 +1335,39 @@ async function loadAdminStats(routeId){
   }
 }
 
+
+// v5.88: projeté trasy přihlášeného – štítek „Projeto“ v seznamu a řádek v detailu trasy
+const myRides = new Map();   // id trasy -> { n, last }
+function rideLabel(id){ const r = myRides.get(Number(id)); return r ? 'Projeto' + (r.n > 1 ? ' ' + r.n + '×' : '') : ''; }
+function refreshRidden(){
+  document.querySelectorAll('.route-item').forEach(it => {
+    const nm = it.querySelector('.r-name'); if(!nm) return;
+    let tag = nm.querySelector('.ridden-tag'); const t = rideLabel(it.dataset.routeId);
+    if(!t){ if(tag) tag.remove(); return; }
+    if(!tag){ tag = document.createElement('span'); tag.className = 'ridden-tag'; nm.appendChild(tag); }
+    tag.textContent = t;
+  });
+  const d = document.getElementById('detail-ridden');
+  if(d){
+    const r = myRides.get(Number(d.dataset.routeId));
+    d.hidden = !r;
+    if(r) d.textContent = 'Projeto' + (r.n > 1 ? ' ' + r.n + '×' : '') + (r.last ? ' · naposledy ' + fmtDateShort(r.last) : '');
+  }
+}
+async function loadMyRides(){
+  try{
+    const rows = await api('/api/me/rides');
+    myRides.clear();
+    (rows || []).forEach(x => myRides.set(Number(x.route_id), { n: x.n, last: x.last }));
+    refreshRidden();
+  }catch(e){ /* bez štítků se dá žít */ }
+}
+window.addEventListener('cendur:ride', ev => {
+  const id = Number(ev.detail && ev.detail.id); if(!id) return;
+  const r = myRides.get(id) || { n: 0 }; myRides.set(id, { n: r.n + 1, last: new Date().toISOString() });
+  refreshRidden();
+});
+
 async function openDetail(id){
   if(selectMode) setSelectMode(false);
   activeRouteId = id;
@@ -1387,6 +1420,7 @@ async function openDetail(id){
     </div>
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
     ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit problém</button>'}
+    <div class="detail-ridden" id="detail-ridden" data-route-id="${route.id}" hidden></div>
     <div class="detail-owner">Přidal(a) ${escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
     ${renderRatingBlock(route)}
@@ -1481,6 +1515,7 @@ async function openDetail(id){
   // v4.85: Dojet na trasu – k začátku, na konec nebo na nejbližší bod trasy (terénem / po cestách)
   inner.querySelector('#detail-go-reach').addEventListener('click', () => reachRoute(route));
   { const ib = inner.querySelector('#detail-issue'); if(ib){ ib.hidden = !currentUser; ib.addEventListener('click', () => window.CendurIssues && CendurIssues.report(route)); } }
+  refreshRidden();
   // v4.3: odznak a motorka autora trasy (veřejný profil jezdce)
   if(route.owner_id && window.CendurRider){
     fetch(API_URL + '/api/riders/' + encodeURIComponent(route.owner_id)).then(r => r.ok ? r.json() : null).then(p => {
@@ -3527,7 +3562,7 @@ async function enterApp(){
 (async function boot(){
   try{
     const user = await api('/api/auth/me');
-    currentUser = user;
+    currentUser = user; loadMyRides();
     if(user.mustChangePassword){ location.replace('nastaveni.html?zmena=1'); return; }
     if(goNextIfAny()) return;
     document.body.classList.remove('auth-pending');

@@ -107,6 +107,7 @@
         pending.add(r.id);
         report(r.id, coverage, source).then(() => {
           state.sent[r.id] = Date.now(); delete state.cov[r.id]; dirty = true; save();
+          try{ window.dispatchEvent(new CustomEvent('cendur:ride', { detail:{ id:r.id } })); }catch(e){}
         }).catch(() => { /* bez signálu – zkusí se při další poloze */ }).finally(() => pending.delete(r.id));
       }
     });

@@ -1270,3 +1270,8 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
   body:not(.ride-ui) .nav-grid #zoom-in-btn, body:not(.ride-ui) .nav-grid #zoom-out-btn{ grid-column:1; }
   body:not(.ride-ui) .nav-grid #zoom-in3-btn, body:not(.ride-ui) .nav-grid #zoom-out3-btn{ grid-column:2; }
 }
+
+/* v5.88: projeté trasy */
+.ridden-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:#E3F1E4;color:#2E7D32;font-size:0.72rem;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap;}
+.detail-ridden{display:inline-block;margin:0 0 8px;padding:2px 9px;border-radius:9px;background:#E3F1E4;color:#2E7D32;font-size:0.82rem;font-weight:700;}
+.detail-ridden[hidden]{display:none;}

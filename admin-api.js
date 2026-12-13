@@ -184,6 +184,16 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     }
   });
 
+  // moje projetí: které trasy mám projeté (počet a poslední datum) – jen vlastní data přihlášeného
+  app.get('/api/me/rides', whenReady, requireAuth, async (req, res) => {
+    try {
+      const r = await pool.query(
+        `SELECT route_id, COUNT(*)::int AS n, MAX(created_at) AS last FROM route_rides WHERE user_id = $1 GROUP BY route_id`, [req.user.id]);
+      res.set('Cache-Control', 'no-store');
+      res.json(r.rows);
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Projetí se nepodařilo načíst.' }); }
+  });
+
   // přehled projetí všech tras (admin)
   app.get('/api/admin/stats', whenReady, requireAuth, adminOnly, async (req, res) => {
     try {
