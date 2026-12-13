@@ -1994,8 +1994,8 @@ const layerMenu = document.getElementById('layer-menu');
 const mapsBtn = document.getElementById('maps-btn');
 function openLayerMenu(){ placeLayerMenu(); layerMenu.classList.add('open'); }
 function placeLayerMenu(){
-  // nabídka se otevře pod tlačítkem „Změnit mapu“ (když je schované, pod tlačítkem podkladu)
-  const anchor = (mapsBtn && mapsBtn.offsetParent !== null) ? mapsBtn : satelliteBtn;
+  // nabídka se otevře pod / vedle tlačítka „Změnit mapu“
+  const anchor = mapsBtn || satelliteBtn;   // (offsetParent u fixních tlačítek je null, proto se nepoužívá)
   const r = anchor.getBoundingClientRect();
   const w = layerMenu.offsetWidth || 290;
   // telefon na výšku (tlačítka jsou ve sloupci vlevo): nabídka vedle tlačítka, ať tlačítko zůstane vidět a jde jím nabídku zavřít
