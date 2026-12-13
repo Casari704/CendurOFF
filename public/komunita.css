@@ -274,8 +274,9 @@ select.k-in{background:#fff;}
 /* v5.50: odkazy do jiných částí (Atlas, Plánovač, Roadbook) nad záložkami Komunity – oddělené od záložek */
 .k-apps{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0 0 14px;}
 .k-apps span{flex:none;font-size:0.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-right:2px;}
-.k-apps a{flex:none;white-space:nowrap;padding:5px 10px;border-radius:2px;border:1px solid rgba(199,154,62,.7);background:var(--bg-app);color:#EFEAD8;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:700;font-size:0.8rem;}
-.k-apps a:hover{background:var(--bg-app-2);color:#fff;}
+.k-apps a{flex:none;white-space:nowrap;display:inline-flex;align-items:center;padding:6px 12px;border-radius:4px;border:1px solid var(--gold-line, rgba(199,154,62,.7));background:var(--bg-app);color:#EFEAD8;text-decoration:none;font-family:inherit;font-weight:500;font-size:0.87rem;line-height:1.25;box-sizing:border-box;transition:border-color .15s,background-color .15s;}
+.k-apps a:hover{background:var(--bg-app-2);color:#EFEAD8;border-color:var(--gold-line-hi, #C79A3E);}
+@media (max-width:420px){ .k-apps{gap:4px;} .k-apps a{padding:6px 8px;font-size:0.8rem;} .k-apps span{font-size:0.66rem;} }
 .k-tab{position:relative;}
 .k-tab[data-n]::after{content:attr(data-n);margin-left:8px;display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:var(--rust);color:#fff;font-size:0.7rem;line-height:18px;text-align:center;}
 .k-tab.active[data-n]::after{background:#fff;color:var(--rust);}
