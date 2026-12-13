@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
 // CendurOFF – Lidé (v5.109): společné pomůcky pro nastavení oblastí i společnou mapu
-//  - shape(): dokonalý kruh; addUser(): oblasti jednoho člověka jako jeden celek (sjednocení kruhů, v překryvu se výplň nesčítá)
+//  - shape(): dokonalý kruh; addUser(): oblasti jednoho člověka jako jeden plynulý celek (smoothUnion)
 //  - inside(): leží bod uvnitř křivky?
 //  - loadLeaflet(): Leaflet se stáhne až když je potřeba (stránky ho jinak nemají)
 //  - baseLayer(): OpenStreetMap jen pro ČR a přiblížení 6–10 (málo dlaždic, drží je prohlížeč)
@@ -18,46 +18,67 @@
     return out;
   }
   const distKm = (a, b) => { const kx = kxAt((a[0] + b[0]) / 2); return Math.hypot((a[0] - b[0]) * KY, (a[1] - b[1]) * kx); };
-  // vnější obrys sjednocení kružnic: jen ty části každé kružnice, které neleží uvnitř jiné (vrací pole lomených čar)
-  function unionOutline(circ){
-    const N = 180, lines = [];
-    circ.forEach((c, i) => {
-      const kx = kxAt(c.lat), on = [], pts = [];
-      for(let k = 0; k < N; k++){
-        const t = k / N * Math.PI * 2, p = [c.lat + Math.cos(t) * c.r / KY, c.lng + Math.sin(t) * c.r / kx];
-        pts.push(p);
-        on.push(!circ.some((d, j) => j !== i && distKm(p, [d.lat, d.lng]) < d.r - 1e-6 && !(Math.abs(d.r - c.r) < 1e-9 && d.lat === c.lat && d.lng === c.lng && j > i)));
+  // Vyhlazené sjednocení kruhů: pole vzdálenosti s plynulým minimem (smin) + marching squares.
+  // Vrací okruhy [lat,lng][] – kruhy se v místě styku plynule slijí, bez ostrých úhlů.
+  function smoothUnion(circ, k){
+    const lat0 = circ.reduce((s, c) => s + c.lat, 0) / circ.length, lng0 = circ.reduce((s, c) => s + c.lng, 0) / circ.length, kx = kxAt(lat0);
+    const cs = circ.map(c => ({ x:(c.lng - lng0) * kx, y:(c.lat - lat0) * KY, r:c.r }));
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    cs.forEach(c => { x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); });
+    const h = Math.max(0.35, Math.max(x1 - x0, y1 - y0) / 140), pad = 2 * h;
+    x0 -= pad; y0 -= pad;
+    const nx = Math.ceil((x1 - x0 + pad) / h) + 1, ny = Math.ceil((y1 - y0 + pad) / h) + 1;
+    const f = (x, y) => {
+      let v = null;
+      for(const c of cs){ const d = Math.hypot(x - c.x, y - c.y) - c.r; if(v === null) v = d; else { const q = Math.max(k - Math.abs(v - d), 0) / k; v = Math.min(v, d) - q * q * k / 4; } }
+      return v;
+    };
+    const val = []; for(let j = 0; j <= ny; j++){ const row = []; for(let i = 0; i <= nx; i++) row.push(f(x0 + i * h, y0 + j * h)); val.push(row); }
+    const pts = {}, adj = {};
+    const edge = (e, i, j) => {   // 0 spodní, 1 pravá, 2 horní, 3 levá
+      let id, ai, aj, bi, bj;
+      if(e === 0){ id = 'x' + i + ',' + j; ai = i; aj = j; bi = i + 1; bj = j; }
+      else if(e === 1){ id = 'y' + (i + 1) + ',' + j; ai = i + 1; aj = j; bi = i + 1; bj = j + 1; }
+      else if(e === 2){ id = 'x' + i + ',' + (j + 1); ai = i; aj = j + 1; bi = i + 1; bj = j + 1; }
+      else { id = 'y' + i + ',' + j; ai = i; aj = j; bi = i; bj = j + 1; }
+      if(!pts[id]){ const fa = val[aj][ai], fb = val[bj][bi], t = fa / (fa - fb); pts[id] = [(x0 + (ai + (bi - ai) * t) * h), (y0 + (aj + (bj - aj) * t) * h)]; }
+      return id;
+    };
+    const link = (u, v) => { (adj[u] = adj[u] || []).push(v); (adj[v] = adj[v] || []).push(u); };
+    const T = [[], [[3,0]], [[0,1]], [[3,1]], [[1,2]], [[3,0],[1,2]], [[0,2]], [[3,2]], [[2,3]], [[0,2]], [[0,1],[2,3]], [[1,2]], [[1,3]], [[0,1]], [[3,0]], []];
+    for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
+      const m = (val[j][i] < 0 ? 1 : 0) | (val[j][i + 1] < 0 ? 2 : 0) | (val[j + 1][i + 1] < 0 ? 4 : 0) | (val[j + 1][i] < 0 ? 8 : 0);
+      T[m].forEach(p => link(edge(p[0], i, j), edge(p[1], i, j)));
+    }
+    const seen = {}, rings = [];
+    Object.keys(adj).forEach(id0 => {
+      if(seen[id0]) return;
+      const ring = []; let prev = null, cur = id0;
+      while(cur && !seen[cur]){
+        seen[cur] = 1; const p = pts[cur]; ring.push([lat0 + p[1] / KY, lng0 + p[0] / kx]);
+        const nb = adj[cur]; let nxt = null;
+        for(const n of nb) if(n !== prev && !seen[n]) { nxt = n; break; }
+        prev = cur; cur = nxt;
       }
-      if(on.every(Boolean)){ lines.push(pts.concat([pts[0]])); return; }
-      if(!on.some(Boolean)) return;
-      let start = 0; while(on[start]) start++;            // začátek ve skryté části, ať se úseky neláčou přes konec pole
-      let cur = [];
-      for(let q = 1; q <= N; q++){
-        const k = (start + q) % N;
-        if(on[k]){ cur.push(pts[k]); if(q === 1 || !on[(k + N - 1) % N]) cur.unshift(pts[(k + N - 1) % N]); }
-        else if(cur.length){ cur.push(pts[k]); lines.push(cur); cur = []; }
-      }
-      if(cur.length) lines.push(cur);
+      if(ring.length > 2) rings.push(ring);
     });
-    return lines;
+    return rings;
   }
-  // vykreslí oblasti jednoho člověka jako jeden celek: společná průhledná výplň (bez sčítání v překryvu) + vnější obrys
+  // vykreslí oblasti jednoho člověka jako jeden celek; kruhy, které se dotýkají nebo překrývají, se plynule slijí
   function addUser(map, layer, areas, color, key){
     const circ = areas.map(a => ({ lat:a.lat, lng:a.lng, r:a.radius_km || a.r }));
-    let overlap = false;
-    for(let i = 0; i < circ.length; i++) for(let j = i + 1; j < circ.length; j++) if(distKm([circ[i].lat, circ[i].lng], [circ[j].lat, circ[j].lng]) < circ[i].r + circ[j].r) overlap = true;
-    let opt = { stroke:false, fillColor:color, fillOpacity:0.17, interactive:false };
-    if(overlap){
-      map._ppr = map._ppr || {};
-      const name = 'pp' + key;
-      if(!map._ppr[name]){
-        const pane = map.createPane(name); pane.style.zIndex = 390; pane.style.opacity = 0.2; pane.style.pointerEvents = 'none';
-        map._ppr[name] = L.svg({ pane:name });
+    const par = circ.map((_, i) => i), root = i => par[i] === i ? i : (par[i] = root(par[i]));
+    const kOf = cs => Math.min(15, Math.max(3, 0.6 * Math.min.apply(null, cs.map(c => c.r)))), K = kOf(circ);
+    for(let i = 0; i < circ.length; i++) for(let j = i + 1; j < circ.length; j++) if(distKm([circ[i].lat, circ[i].lng], [circ[j].lat, circ[j].lng]) < circ[i].r + circ[j].r + K * 0.5) par[root(i)] = root(j);
+    const groups = {}; circ.forEach((c, i) => (groups[root(i)] = groups[root(i)] || []).push(c));
+    const st = { color, weight:2, opacity:0.9, fillColor:color, fillOpacity:0.2, interactive:false, lineJoin:'round' };
+    Object.keys(groups).forEach(g => {
+      const grp = groups[g];
+      if(grp.length === 1) L.polygon(shape(grp[0].lat, grp[0].lng, grp[0].r), st).addTo(layer);
+      else {
+        L.polygon(smoothUnion(grp, kOf(grp)), st).addTo(layer);
       }
-      opt = { stroke:false, fillColor:color, fillOpacity:1, interactive:false, renderer:map._ppr[name], pane:name };
-    }
-    circ.forEach(c => L.polygon(shape(c.lat, c.lng, c.r), opt).addTo(layer));
-    unionOutline(circ).forEach(l => L.polyline(l, { color, weight:2, opacity:0.9, interactive:false, lineJoin:'round' }).addTo(layer));
+    });
   }
   function inside(poly, lat, lng){
     let c = false;
@@ -88,5 +109,5 @@
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  window.CendurPeople = { shape, inside, color, loadLeaflet, newMap, esc, addUser, unionOutline, BOUNDS };
+  window.CendurPeople = { shape, inside, color, loadLeaflet, newMap, esc, addUser, smoothUnion, BOUNDS };
 })();
