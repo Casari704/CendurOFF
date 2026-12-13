@@ -524,6 +524,15 @@ app.get('/api/routes/:id', optionalAuth, async (req, res) => {
   }
 });
 
+// v5.107: admini dostávají upozornění, když někdo přidá (nebo zveřejní) či smaže trasu ve veřejném atlasu
+async function notifyAdmins(exceptId, type, text, link) {
+  try {
+    if (!app.locals.notify) return;
+    const a = await pool.query(`SELECT id FROM users WHERE role = 'admin' AND is_approved = true`);
+    for (const r of a.rows) if (r.id !== exceptId) await app.locals.notify(r.id, type, text, link);
+  } catch (e) { console.error('Upozornění adminům:', e.message); }
+}
+
 app.post('/api/routes', requireAuth, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
@@ -558,6 +567,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     res.status(201).json(route);
     // v5.10: automatická novinka v Komunitě (záznamy jízd ze Stopaře a osobní trasy se nehlásí)
     if (scope === 'online' && req.body.fromRecording !== true && app.locals.announceRoute) app.locals.announceRoute(route.id);
+    if (scope === 'online') notifyAdmins(req.user.id, 'route', (req.user.displayName || 'Někdo') + ' přidal(a) novou trasu „' + route.name + '“ (' + (Number(route.distance_km) || 0).toFixed(1) + ' km).', 'index.html?trasa=' + route.id);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Trasu se nepodařilo uložit.' });
@@ -575,6 +585,8 @@ app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
     const pts = app.locals.pointsForRoute ? await app.locals.pointsForRoute(Number(req.params.id), req.body && req.body.derived === true) : 0;
     res.json({ scope: 'online', pointsAwarded: pts });
     if (app.locals.announceRoute) app.locals.announceRoute(Number(req.params.id));
+    const pr = (await pool.query('SELECT id, name, distance_km FROM routes WHERE id = $1', [req.params.id])).rows[0];
+    if (pr) notifyAdmins(req.user.id, 'route', (req.user.displayName || 'Někdo') + ' zveřejnil(a) trasu „' + pr.name + '“ (' + (Number(pr.distance_km) || 0).toFixed(1) + ' km).', 'index.html?trasa=' + pr.id);
   } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo zveřejnit.' }); }
 });
 // admin: vrátí trasu do osobního atlasu
@@ -835,7 +847,7 @@ app.delete('/api/routes/:id/photos/:photoId', requireAuth, async (req, res) => {
 // ---------------------------------------------------------------
 app.delete('/api/routes/:id', requireAuth, async (req, res) => {
   try {
-    const routeResult = await pool.query('SELECT owner_id FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
+    const routeResult = await pool.query('SELECT owner_id, name, scope FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
     const route = routeResult.rows[0];
     if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (!canEdit(req, route.owner_id)) return res.status(403).json({ error: 'Trasu může smazat jen vlastník (nebo admin).' });
@@ -844,6 +856,7 @@ app.delete('/api/routes/:id', requireAuth, async (req, res) => {
     await pool.query('UPDATE routes SET deleted_at = now(), deleted_by = $2 WHERE id = $1', [req.params.id, req.user.id]);
     if (app.locals.points) app.locals.points.clawback(Number(req.params.id));   // v5.12: odměna za smazanou trasu se vrací
     res.json({ ok: true });
+    if (route.scope === 'online') notifyAdmins(req.user.id, 'route', (req.user.displayName || 'Někdo') + ' smazal(a) trasu „' + route.name + '“ (je v archivu administrace).', 'admin.html');
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Trasu se nepodařilo smazat.' });
