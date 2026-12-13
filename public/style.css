@@ -1100,7 +1100,7 @@ body.ride-ui #menu-btn .menu-grid{width:calc(var(--rb) * 0.54);height:calc(var(-
 }
 
 /* v4.78.1: dokud je v jízdním režimu otevřený seznam tras nebo detail, tlačítka nad nimi se schovají (jako ostatní tlačítka pod panelem) */
-body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn{ display:none; }
+body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn, body.ride-ui.panel-open #search-btn, body.ride-ui.panel-open #c-search.atlas{ display:none; }
 
 /* v4.85: okno „Dojet na trasu“ – řádky s dvojicí tlačítek */
 .c-ask-rows .c-ask-box{max-width:460px;}
