@@ -234,3 +234,25 @@ body.pl-cross-mode #map{cursor:crosshair;}
 #c-search{position:absolute;top:8px;left:8px;right:76px;}
 @media (max-width:760px){ #c-search{left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 70px);} }
 @media (max-height:520px){ #c-search{right:calc(env(safe-area-inset-right,0px) + 62px);} }
+
+/* v5.93: rozložení tlačítek jako v Atlasu – vlevo nahoře Změnit mapu / Letecká / Hledání, vlevo dole poloha, vpravo přiblížení; stavový štítek nahoře na střed */
+#pl-mapctl-tl{position:absolute;top:12px;left:12px;z-index:900;display:flex;flex-direction:row;gap:8px;}
+#pl-mapctl-tl .map-btn-square{font-size:1.6rem;}
+#pl-mapctl{gap:8px;}
+#pl-locate{position:absolute;left:12px;bottom:44px;z-index:900;font-size:1.6rem;}
+#pl-head{left:50%;transform:translateX(-50%);align-items:center;text-align:center;max-width:calc(100% - 470px);}
+#c-search{top:12px;left:236px;right:90px;}
+@media (max-width:760px){
+  #pl-mapctl-tl{top:8px;left:calc(env(safe-area-inset-left, 0px) + 8px);}
+  #pl-mapctl-tl .map-btn-square{width:52px;height:52px;border-radius:8px;font-size:1.4rem;flex:none;}
+  #pl-head{top:68px;max-width:calc(100% - 90px);}
+  #pl-locate{width:52px;height:52px;border-radius:8px;font-size:1.4rem;left:calc(env(safe-area-inset-left, 0px) + 8px);bottom:calc(env(safe-area-inset-bottom, 0px) + 90px);}
+  #c-search{top:68px;left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 70px);}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #pl-mapctl-tl{top:6px;gap:6px;}
+  #pl-mapctl-tl .map-btn-square{width:44px;height:44px;border-radius:8px;font-size:1.3rem;}
+  #pl-head{top:6px;max-width:calc(100% - 340px);}
+  #pl-locate{width:44px;height:44px;border-radius:8px;font-size:1.3rem;bottom:calc(env(safe-area-inset-bottom, 0px) + 30px);}
+  #c-search{top:6px;left:170px;right:calc(env(safe-area-inset-right,0px) + 62px);}
+}

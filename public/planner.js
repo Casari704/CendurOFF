@@ -443,22 +443,25 @@ const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
 window.CendurZoom.bind(map, { in1:'pl-zoom-in', out1:'pl-zoom-out', in3:'pl-zoom-in3', out3:'pl-zoom-out3' }, { min:3, max:19 });
 const layersBtn = document.getElementById('pl-layers-btn');
 document.body.insertAdjacentHTML('beforeend', `<div id="layer-menu" role="menu">
-  <div class="layer-menu-title">Podkladová mapa</div>
+  <div class="layer-menu-title">Změnit mapu</div>
 </div>`);
 const layerMenu = document.getElementById('layer-menu');
 // klepnutí = přepnout Mapy.com / satelit, podržení = benzínky, CHKO
 baseCtl.bindButton(layersBtn, ()=>{ placeLayerMenu(); layerMenu.classList.add('open'); });
 baseCtl.renderMenu(layerMenu);
+const mapsBtn = document.getElementById('pl-maps-btn');
 function placeLayerMenu(){
-  const r = layersBtn.getBoundingClientRect();
-  layerMenu.style.left = 'auto';
-  layerMenu.style.top = Math.round(r.top) + 'px';
-  layerMenu.style.right = Math.max(8, Math.round(window.innerWidth - r.left + 8)) + 'px';
-  layerMenu.style.maxHeight = Math.max(160, window.innerHeight - r.top - 8) + 'px';
+  // nabídka se otevře pod tlačítkem „Změnit mapu“ (vlevo nahoře)
+  const r = mapsBtn.getBoundingClientRect(), w = layerMenu.offsetWidth || 290;
+  layerMenu.style.left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8)) + 'px';
+  layerMenu.style.right = 'auto';
+  layerMenu.style.top = Math.round(r.bottom + 8) + 'px';
+  layerMenu.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 16) + 'px';
   layerMenu.style.overflowY = 'auto';
 }
+mapsBtn.addEventListener('click', e => { e.stopPropagation(); if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open'); else { placeLayerMenu(); layerMenu.classList.add('open'); } });
 document.addEventListener('click', (e)=>{
-  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== layersBtn) layerMenu.classList.remove('open');
+  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== layersBtn && !mapsBtn.contains(e.target)) layerMenu.classList.remove('open');
 });
 window.addEventListener('resize', ()=>{ if(layerMenu.classList.contains('open')) placeLayerMenu(); });
 if(window.CendurFuel) CendurFuel.attach(map, layerMenu);
