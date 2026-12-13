@@ -17,7 +17,7 @@
       <div id="selection-bar">
         <span id="selection-count"></span>
         <div class="selection-actions">
-          <button class="primary-btn" id="selection-download" type="button">⬇ Stáhnout GPX</button>
+          <button class="primary-btn" id="selection-download" type="button">Stáhnout GPX</button>
           <button class="ghost-btn" id="selection-cancel" type="button">Zrušit</button>
         </div>
       </div>`);
@@ -107,13 +107,13 @@
             <option value="personal">Soukromý atlas (jen já)</option>
           </select>
           <div class="form-msg" id="ride-msg"></div>
-          <button class="primary-btn" id="ride-save" type="button">Uložit do CendurOFF</button>
+          <button class="primary-btn" id="ride-save" type="button">Uložit</button>
           <div class="ride-row">
-            <button class="ghost-btn" id="ride-download" type="button">⬇ Stáhnout GPX</button>
-            <button class="ghost-btn" id="ride-planner" type="button">✏️ Upravit v GPX planneru</button>
+            <button class="ghost-btn" id="ride-download" type="button">Stáhnout GPX</button>
+            <button class="ghost-btn" id="ride-planner" type="button">Upravit GPX</button>
           </div>
           <div class="ride-row">
-            <button class="ghost-btn" id="ride-resume" type="button">Pokračovat v záznamu</button>
+            <button class="ghost-btn ride-resume" id="ride-resume" type="button">Pokračovat v záznamu</button>
             <button class="ghost-btn ride-discard" id="ride-discard" type="button">Zahodit záznam</button>
           </div>
         </div>
@@ -1412,7 +1412,7 @@ async function openDetail(id){
       ${renderClimbStats(climbs)}
     </div>
     <div class="gpx-actions">
-      <button class="ghost-btn" id="download-gpx-btn" type="button">⬇ Stáhnout GPX</button>
+      <button class="ghost-btn" id="download-gpx-btn" type="button">Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
       ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit ve veřejném atlasu</button>` : ''}
