@@ -22,7 +22,7 @@ function sanitize(list) {
     if (!CATS.includes(p.cat)) throw new Error('Neplatná kategorie.');
     const name = str(p.name, 120);
     if (!name) throw new Error('Produkt #' + (i + 1) + ' nemá název.');
-    const folder = str(p.folder, 60);
+    const folder = str(p.folder, 60).replace(/^\/+/, '').replace(/^(public\/)?(img\/)?merch\//i, '').replace(/\/+$/, '');
     // v5.120: i vnořená složka (např. cenduroff/gold); každý díl jen písmena, čísla, - a _
     if (folder && !/^[\w-]+(\/[\w-]+){0,3}$/.test(folder)) throw new Error('Složka s fotkami smí mít jen písmena, čísla, - a _ (vnořená např. cenduroff/gold).');
     const images = (Array.isArray(p.images) ? p.images : []).slice(0, 30).map(x => str(x, 200)).filter(x => IMG_PATH.test(x) && !x.includes('..'));

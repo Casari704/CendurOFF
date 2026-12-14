@@ -18,12 +18,12 @@
       bullets:['Na hrudi logo CendurOFF ve zlaté a stříbrné','Na zádech svislý reflexní nápis CendurOFF','Na rukávu motto „Kde asfalt končí, my začínáme“'],
       sizes:'S, M, L, XL, XXL', colors:[], price:'Připravujeme', folder:'mikina', images:[M+'mikina/01-mikina-predek.PNG', M+'mikina/02-mikina-zada.png', M+'mikina/hoodie_main_left.PNG'] },
     { id:'cenduroff-asfalt-zlate', points:500, cat:'cenduroff', name:'Asfalt – reflexní + zlatý potisk', tag:'', desc:'', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/gold/asfalt_reflective_back.PNG', M+'cenduroff/gold/asfalt_reflective_front.PNG', M+'cenduroff/gold/real_gold-reflex.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/gold/01-asfalt_reflective_front.PNG', M+'cenduroff/gold/02-asfalt_reflective_back.PNG', M+'cenduroff/gold/03-real_gold-reflex.PNG'] },
     { id:'cenduroff-asfalt-zluty', points:500, cat:'cenduroff', name:'Asfalt – reflexní + žlutý fluo potisk', tag:'', desc:'', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + žlutý fluo potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_yelow_back.PNG', M+'cenduroff/asfalt_yelow_front.PNG', M+'cenduroff/real_yellow-reflex.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + žlutý fluo potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/yellow/01-asfalt_yelow_front.PNG', M+'cenduroff/yellow/02-asfalt_yelow_back.PNG', M+'cenduroff/yellow/03-real_yellow-reflex.PNG'] },
     { id:'ochranari-rescue', points:500, cat:'ochranari', name:'Rescue Team – Listonoh', tag:'SPOLEK PRO OCHRANU LISTONOHŮ',
       desc:'Na hrudi logo CendurOFF s listonohem, na zádech velký listonoh letní ve zlaté a stříbrné a nápis RESCUE TEAM.', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }, { name:'Zelená (momentálně není)', hex:'#4B5A2C' }], price:'700 kč', folder:'ochranari', images:[M+'ochranari/Rescue_back.PNG', M+'ochranari/Rescue_front.PNG', M+'ochranari/real_listonoh_gold-reflex.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }, { name:'Zelená (momentálně není)', hex:'#4B5A2C' }], price:'700 kč', folder:'ochranari', images:[M+'ochranari/01-Rescue_front.PNG', M+'ochranari/02-Rescue_back.PNG', M+'ochranari/03-rescue_listonoh_gold-reflex.PNG'] },
     { id:'nightride-edition', points:500, cat:'nightride', name:'Night Ride Edition', tag:'REFLEXNÍ',
       desc:'Černé triko s nápisem ve stříbrné reflexní barvě. Ve dne nenápadné, v noci velmi silně odráží světlo.', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá', hex:BLACK }], price:'Připravujeme', folder:'nightride', images:[M+'nightride/triko-night-ride.png'] },
@@ -39,9 +39,12 @@
   const CAT_DEF = {}; CATS.forEach(c => { CAT_DEF[c.id] = { title:c.title, intro:c.intro }; });
   let catOv = {}, catForm = null;
   const catOf = c => Object.assign({}, CAT_DEF[c.id], catOv[c.id] || {});
-  // fotky přesunuté do podsložek (uložené produkty na serveru mají ještě staré cesty)
-  const MOVED = [['cenduroff/asfalt_reflective_', 'cenduroff/gold/asfalt_reflective_'], ['cenduroff/real_gold-reflex', 'cenduroff/gold/real_gold-reflex']];
-  const fixMoved = p => { if(p && Array.isArray(p.images)) p.images = p.images.map(u => MOVED.reduce((x, m) => x.indexOf(m[0]) >= 0 && x.indexOf(m[1]) < 0 ? x.replace(m[0], m[1]) : x, u)); return p; };
+  // fotky přesunuté / přejmenované na GitHubu (uložené produkty na serveru mají ještě staré cesty) – hledá se podle názvu souboru
+  const MOVED = {
+    'asfalt_reflective_back.PNG':'cenduroff/gold/02-asfalt_reflective_back.PNG', 'asfalt_reflective_front.PNG':'cenduroff/gold/01-asfalt_reflective_front.PNG', 'real_gold-reflex.PNG':'cenduroff/gold/03-real_gold-reflex.PNG',
+    'asfalt_yelow_back.PNG':'cenduroff/yellow/02-asfalt_yelow_back.PNG', 'asfalt_yelow_front.PNG':'cenduroff/yellow/01-asfalt_yelow_front.PNG', 'real_yellow-reflex.PNG':'cenduroff/yellow/03-real_yellow-reflex.PNG',
+    'Rescue_back.PNG':'ochranari/02-Rescue_back.PNG', 'Rescue_front.PNG':'ochranari/01-Rescue_front.PNG', 'real_listonoh_gold-reflex.PNG':'ochranari/03-rescue_listonoh_gold-reflex.PNG' };
+  const fixMoved = p => { if(p && Array.isArray(p.images)) p.images = p.images.map(u => { const m = MOVED[String(u).split('/').pop()]; return m ? M + m : u; }); return p; };
   let products = clone(SEED), isAdmin = false, editMode = false, formId = null, dirty = false;
 
   const token = () => { try{ return localStorage.getItem('cenduroff.token'); }catch(e){ return null; } };
@@ -145,7 +148,7 @@
       return { name: parts.join('|').trim(), hex: /^#[0-9a-f]{6}$/i.test(hex) ? hex : BLACK };
     });
     p.points = Math.max(0, parseInt(v('points'), 10) || 0);
-    p.folder = v('folder').trim().replace(/^\/+|\/+$/g, '').replace(/[^\w\/-]/g, '').replace(/\/{2,}/g, '/');
+    p.folder = v('folder').trim().replace(/^\/+/, '').replace(/^(public\/)?(img\/)?merch\//i, '').replace(/\/+$/g, '').replace(/[^\w\/-]/g, '').replace(/\/{2,}/g, '/');
   }
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const find = id => products.find(p => p.id === id);

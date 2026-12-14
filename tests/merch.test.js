@@ -20,8 +20,10 @@ test('merch: body a kategorie', () => {
   assert.deepStrictEqual(c, { cenduroff:{ title:'Nový', intro:'x' } });
 });
 
-test('složka smí být vnořená, ale ne ../ ani lomítko na začátku', () => {
+test('složka smí být vnořená, předpona merch/ se odstraní, ../ ne', () => {
   assert.strictEqual(sanitize([Object.assign({}, base, { folder:'cenduroff/gold' })])[0].folder, 'cenduroff/gold');
-  assert.throws(() => sanitize([Object.assign({}, base, { folder:'/cenduroff' })]));
+  assert.strictEqual(sanitize([Object.assign({}, base, { folder:'/cenduroff/' })])[0].folder, 'cenduroff');
+  assert.strictEqual(sanitize([Object.assign({}, base, { folder:'merch/ochranari' })])[0].folder, 'ochranari');
+  assert.strictEqual(sanitize([Object.assign({}, base, { folder:'public/img/merch/cenduroff/gold' })])[0].folder, 'cenduroff/gold');
   assert.throws(() => sanitize([Object.assign({}, base, { folder:'a/../b' })]));
 });
