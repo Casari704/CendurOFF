@@ -145,7 +145,7 @@
 <div id="tile-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
   <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
     <div class="tm-scope" id="tm-scope-wrap" hidden><select id="tm-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select></div></div></div>
-  <div class="tm-col"><div class="tm-lbl">JÍZDA</div><div class="tm-grp tm-one">
+  <div class="tm-col"><div class="tm-lbl">NAVIGACE</div><div class="tm-grp tm-one">
     ${T('tm-an','atlas','index.html','ATLAS<span class="tm-sc" id="tm-atlas-sc"></span>','mapa, navigace, roadbook, stopař')}
   </div></div>
   <div class="tm-col"><div class="tm-lbl">PŘÍPRAVA TRASY</div><div class="tm-grp tm-steps">
