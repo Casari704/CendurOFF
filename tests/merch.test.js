@@ -19,3 +19,9 @@ test('merch: body a kategorie', () => {
   const c = sanitizeCats({ cenduroff:{ title:' Nový ', intro:'x' }, hack:{ title:'a' }, ochranari:{ title:'' } });
   assert.deepStrictEqual(c, { cenduroff:{ title:'Nový', intro:'x' } });
 });
+
+test('složka smí být vnořená, ale ne ../ ani lomítko na začátku', () => {
+  assert.strictEqual(sanitize([Object.assign({}, base, { folder:'cenduroff/gold' })])[0].folder, 'cenduroff/gold');
+  assert.throws(() => sanitize([Object.assign({}, base, { folder:'/cenduroff' })]));
+  assert.throws(() => sanitize([Object.assign({}, base, { folder:'a/../b' })]));
+});

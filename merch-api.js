@@ -23,7 +23,8 @@ function sanitize(list) {
     const name = str(p.name, 120);
     if (!name) throw new Error('Produkt #' + (i + 1) + ' nemá název.');
     const folder = str(p.folder, 60);
-    if (folder && !/^[\w-]+$/.test(folder)) throw new Error('Složka s fotkami smí mít jen písmena, čísla, - a _.');
+    // v5.120: i vnořená složka (např. cenduroff/gold); každý díl jen písmena, čísla, - a _
+    if (folder && !/^[\w-]+(\/[\w-]+){0,3}$/.test(folder)) throw new Error('Složka s fotkami smí mít jen písmena, čísla, - a _ (vnořená např. cenduroff/gold).');
     const images = (Array.isArray(p.images) ? p.images : []).slice(0, 30).map(x => str(x, 200)).filter(x => IMG_PATH.test(x) && !x.includes('..'));
     const colors = (Array.isArray(p.colors) ? p.colors : []).slice(0, 12).map(c => ({ name: str(c && c.name, 80), hex: /^#[0-9a-f]{6}$/i.test(c && c.hex) ? c.hex : '#1C1C1C' })).filter(c => c.name);
     return {

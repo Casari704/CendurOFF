@@ -91,12 +91,26 @@
       '<div class="m-f-row">' + f('Velikosti', '<input data-k="sizes" maxlength="60" placeholder="S–XXL" value="' + esc(p.sizes) + '">') +
       f('Cena', '<input data-k="price" maxlength="40" placeholder="700 kč" value="' + esc(p.price) + '">') +
       f('Body za nákup', '<input data-k="points" type="number" min="0" placeholder="0 = nezobrazit" value="' + (p.points || '') + '">') + '</div>' +
-      f('Složka s fotkami na GitHubu (public/img/merch/…; volitelné)', '<input data-k="folder" maxlength="60" placeholder="např. cenduroff" value="' + esc(p.folder) + '">') +
+      f('Složka s fotkami (volitelné) – začíná vždy v public/img/merch/, píšeš jen to, co je za tím; vnořená např. cenduroff/gold', '<input data-k="folder" list="m-folders" maxlength="60" autocomplete="off" placeholder="začni psát, např. cenduroff/gold" value="' + esc(p.folder) + '"><datalist id="m-folders"></datalist>') +
       '<div class="m-note">' + (p.images && p.images.length && !p.folder ? 'Fotky jsou teď vepsané pevně (' + p.images.length + ' ks). Když vyplníš složku, zobrazí se všechny fotky z ní.' : 'Zobrazí se všechny fotky ze složky, řazené podle názvu.') + '</div>' +
       '<div class="m-edit-bar"><button type="button" class="m-ok" data-a="done" data-id="' + esc(p.id) + '">Hotovo</button> <button type="button" data-a="cancel">Zrušit</button></div>' +
       '</div></article>';
   }
 
+  // našeptávač složek: jeden dotaz na GitHub (strom repozitáře), jen při úpravě, na 10 min v paměti prohlížeče
+  async function loadFolders(){
+    const dl = document.getElementById('m-folders'); if(!dl) return;
+    let list = null; try{ const c = JSON.parse(sessionStorage.getItem('cenduroff.merchTree') || 'null'); if(c && Date.now() - c.t < 600000) list = c.list; }catch(e){}
+    if(!list){
+      try{
+        const r = await fetch('https://api.github.com/repos/Casari704/CendurOFF/git/trees/main?recursive=1', { headers:{ Accept:'application/vnd.github+json' } });
+        const d = await r.json();
+        list = (d.tree || []).filter(x => x.type === 'tree' && x.path.indexOf(M) === 0 && x.path.length > M.length).map(x => x.path.slice(M.length)).sort();
+        try{ sessionStorage.setItem('cenduroff.merchTree', JSON.stringify({ t:Date.now(), list })); }catch(e){}
+      }catch(e){ list = []; }
+    }
+    dl.innerHTML = list.map(x => '<option value="' + esc(x) + '"></option>').join('');
+  }
   function render(){
     let h = '';
     if(isAdmin) h += '<div class="m-admin-top">' + (editMode
@@ -116,6 +130,7 @@
       h += '</section>';
     });
     root.innerHTML = h;
+    if(editMode && formId) loadFolders();
     if(window.MerchGallery) window.MerchGallery.init(root);
   }
 
@@ -130,7 +145,7 @@
       return { name: parts.join('|').trim(), hex: /^#[0-9a-f]{6}$/i.test(hex) ? hex : BLACK };
     });
     p.points = Math.max(0, parseInt(v('points'), 10) || 0);
-    p.folder = v('folder').trim().replace(/[^\w-]/g, '');
+    p.folder = v('folder').trim().replace(/^\/+|\/+$/g, '').replace(/[^\w\/-]/g, '').replace(/\/{2,}/g, '/');
   }
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const find = id => products.find(p => p.id === id);
