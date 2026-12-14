@@ -18,12 +18,12 @@
       bullets:['Na hrudi logo CendurOFF ve zlaté a stříbrné','Na zádech svislý reflexní nápis CendurOFF','Na rukávu motto „Kde asfalt končí, my začínáme“'],
       sizes:'S, M, L, XL, XXL', colors:[], price:'Připravujeme', folder:'mikina', images:[M+'mikina/01-mikina-predek.PNG', M+'mikina/02-mikina-zada.png', M+'mikina/hoodie_main_left.PNG'] },
     { id:'cenduroff-asfalt-zlate', points:500, cat:'cenduroff', name:'Asfalt – reflexní + zlatý potisk', tag:'', desc:'', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_reflective_back.PNG', M+'cenduroff/asfalt_reflective_front.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/gold/asfalt_reflective_back.PNG', M+'cenduroff/gold/asfalt_reflective_front.PNG', M+'cenduroff/gold/real_gold-reflex.PNG'] },
     { id:'cenduroff-asfalt-zluty', points:500, cat:'cenduroff', name:'Asfalt – reflexní + žlutý fluo potisk', tag:'', desc:'', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + žlutý fluo potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_yelow_back.PNG', M+'cenduroff/asfalt_yelow_front.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + žlutý fluo potisk)', hex:BLACK }], price:'700 kč', folder:'', images:[M+'cenduroff/asfalt_yelow_back.PNG', M+'cenduroff/asfalt_yelow_front.PNG', M+'cenduroff/real_yellow-reflex.PNG'] },
     { id:'ochranari-rescue', points:500, cat:'ochranari', name:'Rescue Team – Listonoh', tag:'SPOLEK PRO OCHRANU LISTONOHŮ',
       desc:'Na hrudi logo CendurOFF s listonohem, na zádech velký listonoh letní ve zlaté a stříbrné a nápis RESCUE TEAM.', bullets:[],
-      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }, { name:'Zelená (momentálně není)', hex:'#4B5A2C' }], price:'700 kč', folder:'ochranari', images:[M+'ochranari/Rescue_back.PNG', M+'ochranari/Rescue_front.PNG'] },
+      sizes:'S–XXL', colors:[{ name:'Černá (Reflexní + zlatý potisk)', hex:BLACK }, { name:'Zelená (momentálně není)', hex:'#4B5A2C' }], price:'700 kč', folder:'ochranari', images:[M+'ochranari/Rescue_back.PNG', M+'ochranari/Rescue_front.PNG', M+'ochranari/real_listonoh_gold-reflex.PNG'] },
     { id:'nightride-edition', points:500, cat:'nightride', name:'Night Ride Edition', tag:'REFLEXNÍ',
       desc:'Černé triko s nápisem ve stříbrné reflexní barvě. Ve dne nenápadné, v noci velmi silně odráží světlo.', bullets:[],
       sizes:'S–XXL', colors:[{ name:'Černá', hex:BLACK }], price:'Připravujeme', folder:'nightride', images:[M+'nightride/triko-night-ride.png'] },
@@ -39,6 +39,9 @@
   const CAT_DEF = {}; CATS.forEach(c => { CAT_DEF[c.id] = { title:c.title, intro:c.intro }; });
   let catOv = {}, catForm = null;
   const catOf = c => Object.assign({}, CAT_DEF[c.id], catOv[c.id] || {});
+  // fotky přesunuté do podsložek (uložené produkty na serveru mají ještě staré cesty)
+  const MOVED = [['cenduroff/asfalt_reflective_', 'cenduroff/gold/asfalt_reflective_'], ['cenduroff/real_gold-reflex', 'cenduroff/gold/real_gold-reflex']];
+  const fixMoved = p => { if(p && Array.isArray(p.images)) p.images = p.images.map(u => MOVED.reduce((x, m) => x.indexOf(m[0]) >= 0 && x.indexOf(m[1]) < 0 ? x.replace(m[0], m[1]) : x, u)); return p; };
   let products = clone(SEED), isAdmin = false, editMode = false, formId = null, dirty = false;
 
   const token = () => { try{ return localStorage.getItem('cenduroff.token'); }catch(e){ return null; } };
@@ -176,7 +179,7 @@
   render();
   // uložené produkty ze serveru (když žádné nejsou nebo server neodpoví, zůstanou výchozí)
   fetch(API + '/api/merch', { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
-    if(d && !editMode){ if(d.cats) catOv = d.cats; if(Array.isArray(d.products)) products = d.products; render(); }
+    if(d && !editMode){ if(d.cats) catOv = d.cats; if(Array.isArray(d.products)) products = d.products.map(fixMoved); render(); }
   }).catch(() => {});
   // role admina
   if(token()) api('/api/auth/me').then(u => { if(u && u.role === 'admin'){ isAdmin = true; if(!editMode) render(); } }).catch(() => {});
