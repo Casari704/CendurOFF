@@ -1614,6 +1614,13 @@ async function openDetail(id){
           const up = await api(`/api/routes/${id}/photos`, { method:'POST', body: fd });
           // v5.142: malý náhled (~20 kB) pro seznam tras v Komunitě – selhání nevadí, fotka je nahraná
           try{ if(window.CendurThumb && up && up.id) await api(`/api/photos/${up.id}/thumb`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ data: await CendurThumb.make(toUpload) }) }); }catch(e){}
+          // v5.151: poloha z metadat fotky (z originálu, zmenšená kopie EXIF nemá) – jen když leží u trasy; jinak fotka zůstane bez místa
+          try{
+            if(window.CendurExif && up && up.id){
+              const g = await CendurExif.gps(file);
+              if(g && CendurExif.nearRoute(g, route.points, 200)) await api(`/api/photos/${up.id}/pos`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(g) });
+            }
+          }catch(e){}
           toast('Fotka přidána.');
           openDetail(id);
         }catch(e){ toast(e.message || 'Nahrání fotky se nepovedlo.'); }

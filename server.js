@@ -516,7 +516,7 @@ app.get('/api/routes/:id', optionalAuth, async (req, res) => {
        FROM photos p LEFT JOIN users pu ON pu.id = p.user_id
        WHERE p.route_id = $1 ORDER BY p.created_at ASC`;
     let photosResult;
-    try { photosResult = await pool.query(photoSql('(p.thumb IS NOT NULL) AS has_thumb,'), [req.params.id]); }
+    try { photosResult = await pool.query(photoSql('(p.thumb IS NOT NULL) AS has_thumb, p.lat, p.lon,'), [req.params.id]); }
     catch (e) { photosResult = await pool.query(photoSql(''), [req.params.id]); }
     Object.assign(route, await ratingSummary(route.id, req.user ? req.user.id : null));
     const reviews = await reviewsForRoute(route.id);

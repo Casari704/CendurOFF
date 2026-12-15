@@ -53,6 +53,8 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     if (!ready) {
       ready = (async () => {
         await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS thumb TEXT');
+        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION');   // v5.151: kde byla fotka pořízena (nepovinné)
+        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION');
         await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions TEXT[]');
         await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions_at TIMESTAMPTZ');
         await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS shape TEXT');
@@ -144,6 +146,24 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.set('Cache-Control', 'public, max-age=604800, immutable');
       res.send(t.buf);
     } catch (e) { console.error(e); res.status(500).end(); }
+  });
+
+  // v5.151: poloha fotky na trase (nepovinná); {lat, lon} nastaví, {lat:null} smaže. Smí autor fotky, majitel trasy a admin.
+  app.put('/api/photos/:id/pos', whenReady, requireAuth, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) return res.status(404).json({ error: 'Fotka nenalezena.' });
+      const b = req.body || {};
+      const clear = b.lat == null && b.lon == null;
+      const lat = Number(b.lat), lon = Number(b.lon);
+      if (!clear && !(isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return res.status(400).json({ error: 'Neplatná poloha.' });
+      const p = (await pool.query(
+        'SELECT p.user_id, r.owner_id FROM photos p JOIN routes r ON r.id = p.route_id WHERE p.id = $1', [id])).rows[0];
+      if (!p) return res.status(404).json({ error: 'Fotka nenalezena.' });
+      if (!(isAdmin(req) || p.user_id === req.user.id || p.owner_id === req.user.id)) return res.status(403).json({ error: 'Nemáš oprávnění.' });
+      await pool.query('UPDATE photos SET lat = $1, lon = $2 WHERE id = $3', clear ? [null, null, id] : [+lat.toFixed(6), +lon.toFixed(6), id]);
+      res.json({ ok: true });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Polohu se nepodařilo uložit.' }); }
   });
 
   app.put('/api/photos/:id/thumb', whenReady, requireAuth, async (req, res) => {
