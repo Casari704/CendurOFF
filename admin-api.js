@@ -73,6 +73,15 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     try {
       const r = await pool.query('UPDATE users SET is_approved = true WHERE id = $1 RETURNING id, display_name', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
+      // v5.124: nový člen dostane startovní kredit hned a uvítací upozornění (aby se rovnou naučil, kde jsou zprávy)
+      try {
+        const pts = app.locals.points;
+        if (pts) {
+          await pts.ensureStart(r.rows[0].id);
+          const credit = (await pts.config()).start_credit;
+          if (app.locals.notify) await app.locals.notify(r.rows[0].id, 'welcome', 'Vítej v CendurOFF! Registrace je schválená a na účet jsi dostal(a) startovní kredit ' + credit + ' b. Upozornění, zprávy a chat najdeš pod ikonou obálky vpravo nahoře.', 'komunita.html#zpravy');
+        }
+      } catch (e) { console.error('Uvítání:', e.message); }
       res.json({ ok: true, user: r.rows[0] });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Schválení se nepovedlo.' }); }
   });
