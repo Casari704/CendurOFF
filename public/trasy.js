@@ -87,15 +87,22 @@
       }
     }catch(e){}
   }
+  // tvar trasy místo fotky: shape = "x,y x,y …" ve čtverci 0–200
+  function shapeBox(shape, color){
+    const a = shape.split(' '), f = a[0].split(','), l = a[a.length - 1].split(',');
+    return '<div class="tr-c-img tr-c-shape"><svg viewBox="-10 -10 220 220" aria-hidden="true"><polyline points="' + shape + '" fill="none" stroke="' + color + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + f[0] + '" cy="' + f[1] + '" r="7" fill="#4b6b4b"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="7" fill="#b33"/></svg></div>';
+  }
   function card(r){
     const ty = TYPES[typeOf(r)];
     const rating = r.rating_count > 0 ? '<div><span>Hodnocení</span><b>★ ' + num(r.rating_avg) + ' <small>(' + r.rating_count + ')</small></b></div>' : '';
-    return '<a class="tr-card' + (r.thumb_id ? ' has-img' : '') + '" href="#trasy/' + r.id + '"><div class="tr-c-body">' +
+    return '<a class="tr-card' + (r.thumb_id || r.shape ? ' has-img' : '') + '" href="#trasy/' + r.id + '"><div class="tr-c-body">' +
       '<div class="tr-c-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</div>' +
       '<div class="tr-c-name">' + esc(r.name) + '</div>' +
       '<div class="tr-c-stats"><div><span>Vzdálenost</span><b>' + num(r.distance_km) + ' km</b></div>' +
         (r.elev_gain_m != null ? '<div><span>Převýšení +</span><b>' + Math.round(r.elev_gain_m) + ' m</b></div>' : '') + rating +
         '<div class="tr-c-by"><span>Autor</span><b>' + esc(r.owner_display) + '</b></div></div></div>' +
+      (!r.thumb_id && r.shape ? shapeBox(r.shape, ty.color) : '') +
       (r.thumb_id ? '<img class="tr-c-img" loading="lazy" alt="" src="' + API + '/api/photos/' + r.thumb_id + '/thumb">' : '') +
     '</a>';
   }

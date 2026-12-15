@@ -23,3 +23,14 @@ test('náhled: příliš velký se odmítne', () => {
 test('řazení: všechny volby mají SQL, neznámá hodnota se do dotazu nedostane', () => {
   assert.deepEqual(Object.keys(_test.SORTS).sort(), ['climb', 'long', 'new', 'rating']);
 });
+
+test('shapeOf: tvar trasy do čtverce 0–200', () => {
+  const { shapeOf } = require('../trasy-api')._test;
+  assert.strictEqual(shapeOf(null), '');
+  assert.strictEqual(shapeOf([[49, 17]]), '');
+  const pts = []; for (let i = 0; i <= 300; i++) pts.push([49 + i * 0.001, 17 + Math.sin(i / 20) * 0.01, 300]);
+  const s = shapeOf(pts), a = s.split(' ').map(x => x.split(',').map(Number));
+  assert.ok(a.length >= 50 && a.length <= 52 && s.length < 700);
+  assert.ok(a.every(p => p[0] >= 0 && p[0] <= 200 && p[1] >= 0 && p[1] <= 200));
+  assert.ok(a[0][1] > a[a.length - 1][1]);   // sever je nahoře: první bod (jih) má větší y
+});

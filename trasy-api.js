@@ -30,6 +30,23 @@ function parseThumb(data) {
   return { buf, mime: type, dataUrl: 'data:' + type + ';base64,' + m[2] };
 }
 
+// v5.150: tvar trasy pro kartu bez fotky – asi 50 bodů přepočtených do čtverce 0–200 (zachovaný poměr stran), uložené jako text "x,y x,y …" (~0,4 kB)
+function shapeOf(points, n) {
+  n = n || 50;
+  if (!Array.isArray(points) || points.length < 2) return '';
+  const pts = points.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]));
+  if (pts.length < 2) return '';
+  const step = (pts.length - 1) / (n - 1), sm = [];
+  for (let i = 0; i < n && i * step <= pts.length - 1; i++) sm.push(pts[Math.round(i * step)]);
+  if (sm[sm.length - 1] !== pts[pts.length - 1]) sm.push(pts[pts.length - 1]);
+  const k = Math.cos(sm[Math.floor(sm.length / 2)][0] * Math.PI / 180);
+  const xy = sm.map(p => [Number(p[1]) * k, -Number(p[0])]);
+  const xs = xy.map(a => a[0]), ys = xy.map(a => a[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), sc = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) || 1;
+  const w = (Math.max(...xs) - x0) / sc * 200, h = (Math.max(...ys) - y0) / sc * 200;
+  return xy.map(a => Math.round((a[0] - x0) / sc * 200 + (200 - w) / 2) + ',' + Math.round((a[1] - y0) / sc * 200 + (200 - h) / 2)).join(' ');
+}
+
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   let ready = null;
   function ensure() {
@@ -38,6 +55,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
         await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS thumb TEXT');
         await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions TEXT[]');
         await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions_at TIMESTAMPTZ');
+        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS shape TEXT');
         setImmediate(() => fillRegions(1000).catch(e => console.error('Kraje tras:', e.message)));   // jednorázové dopočítání starých tras na pozadí
       })().catch(e => { ready = null; throw e; });
     }
@@ -51,11 +69,12 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       let done = 0;
       while (done < max) {
         const rows = (await pool.query(
-          `SELECT id FROM routes WHERE deleted_at IS NULL AND (regions IS NULL OR (gpx_updated_at IS NOT NULL AND regions_at < gpx_updated_at)) ORDER BY id LIMIT 10`)).rows;
+          `SELECT id FROM routes WHERE deleted_at IS NULL AND (regions IS NULL OR shape IS NULL OR (gpx_updated_at IS NOT NULL AND regions_at < gpx_updated_at)) ORDER BY id LIMIT 10`)).rows;
         if (!rows.length) break;
         for (const r of rows) {
           const pts = (await pool.query('SELECT points FROM routes WHERE id = $1', [r.id])).rows[0];
-          await pool.query('UPDATE routes SET regions = $1, regions_at = now() WHERE id = $2', [regionsFor(pts && pts.points), r.id]);
+          const pp = pts && pts.points;
+          await pool.query('UPDATE routes SET regions = $1, regions_at = now(), shape = $2 WHERE id = $3', [regionsFor(pp), shapeOf(pp), r.id]);
           done++;
         }
       }
@@ -91,12 +110,14 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
                 u.id AS owner_id, u.display_name AS owner_display,
                 rt.rating_avg, COALESCE(rt.rating_count, 0) AS rating_count,
                 CASE WHEN r.scope = 'online' THEN (SELECT p.id FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL ORDER BY p.is_main DESC, p.created_at ASC LIMIT 1) END AS thumb_id,
+                CASE WHEN r.scope = 'online' AND EXISTS (SELECT 1 FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL) THEN NULL ELSE r.shape END AS shape,
                 (SELECT COUNT(*)::int FROM photos p WHERE p.route_id = r.id) AS photo_count
          FROM routes r JOIN users u ON u.id = r.owner_id
          LEFT JOIN (SELECT route_id, AVG(stars)::float AS rating_avg, COUNT(*)::int AS rating_count FROM ratings GROUP BY route_id) rt ON rt.route_id = r.id
          WHERE ${where}
          ORDER BY ${sort}
          LIMIT $${args.length - 1} OFFSET $${args.length}`, args)).rows;
+      if (rows.some(r => r.shape == null && r.thumb_id == null)) fillRegions(20).catch(() => {});   // nové trasy dostanou tvar při dalším zobrazení
       res.json({ total, items: rows });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Trasy se nepodařilo načíst.' }); }
   });
@@ -150,4 +171,4 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 }
 
-module.exports = { mount, _test: { parseThumb, SORTS } };
+module.exports = { mount, _test: { parseThumb, SORTS, shapeOf } };
