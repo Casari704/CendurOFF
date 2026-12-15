@@ -37,15 +37,13 @@
   // ---------- seznam ----------
   function buildList(){
     root.innerHTML =
-      (me ? '<div class="tr-scopewrap"><select class="k-in tr-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select></div>' : '') +
-      '<p class="k-note tr-note"></p>' +
-      '<div class="tr-bar">' +
-        '<input class="k-in tr-q" type="search" placeholder="Hledat podle názvu" maxlength="60">' +
+      '<div class="tr-filters">' +
+        (me ? '<select class="k-in tr-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select>' : '') +
         '<select class="k-in tr-kraj" aria-label="Kraj"><option value="">Všechny kraje</option>' + Object.keys(KRAJE).map(k => '<option value="' + k + '">' + (k === 'CZ10' || k === 'CZ63' ? KRAJE[k] : KRAJE[k] + ' kraj') + '</option>').join('') + '<option value="none">Mimo ČR</option></select>' +
+        '<select class="k-in tr-type" aria-label="Typ trasy"><option value="">Všechny typy</option>' + Object.keys(TYPES).map(k => '<option value="' + k + '">' + TYPES[k].label + '</option>').join('') + '</select>' +
         '<select class="k-in tr-sort" aria-label="Řazení">' + SORTS.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select>' +
       '</div>' +
-      '<div class="k-chips tr-types"><button type="button" class="k-chip on" data-t="">Všechny typy</button>' +
-        Object.keys(TYPES).map(k => '<button type="button" class="k-chip" data-t="' + k + '">' + TYPES[k].label + '</button>').join('') + '</div>' +
+      '<input class="k-in tr-q" type="search" placeholder="Hledat podle názvu" maxlength="60">' +
       '<div class="tr-count" aria-live="polite"></div>' +
       '<div class="tr-list"></div>' +
       '<div class="k-morewrap"><button class="k-btn tr-more" type="button" hidden>Načíst další</button></div>';
@@ -53,9 +51,7 @@
     root.querySelector('.tr-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); loadList(true); }, 400); });
     root.querySelector('.tr-sort').addEventListener('change', e => { st.sort = e.target.value; loadList(true); });
     root.querySelector('.tr-kraj').addEventListener('change', e => { st.kraj = e.target.value; loadList(true); });
-    root.querySelectorAll('.tr-types .k-chip').forEach(b => b.addEventListener('click', () => {
-      st.type = b.dataset.t; root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c === b)); loadList(true);
-    }));
+    root.querySelector('.tr-type').addEventListener('change', e => { st.type = e.target.value; loadList(true); });
     root.querySelector('.tr-more').addEventListener('click', () => loadList(false));
     const sc = root.querySelector('.tr-scope');
     if(sc) sc.addEventListener('change', () => {
@@ -64,7 +60,7 @@
       const hs = document.getElementById('tm-scope'); if(hs){ hs.value = st.scope; hs.dispatchEvent(new Event('change')); }
     });
     root.querySelector('.tr-q').value = st.q; root.querySelector('.tr-sort').value = st.sort; root.querySelector('.tr-kraj').value = st.kraj;   // po návratu z detailu zůstane filtr
-    root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c.dataset.t === st.type));
+    root.querySelector('.tr-type').value = st.type;
     syncScope();
     loadList(true);
   }
@@ -72,7 +68,6 @@
   const SCOPE_NOTE = { atlas:'Trasy sdílené s ostatními. Klepnutím na trasu otevřeš její detail.', mine:'Tvoje soukromé trasy, nikdo jiný je nevidí.', all:'Veřejný i soukromý atlas dohromady.' };
   function syncScope(){
     const sc = root.querySelector('.tr-scope'); if(sc) sc.value = st.scope;
-    root.querySelector('.tr-note').textContent = SCOPE_NOTE[st.scope] || SCOPE_NOTE.atlas;
   }
   function card(r){
     const ty = TYPES[typeOf(r)];
@@ -96,7 +91,7 @@
       if(reset) box.innerHTML = '';
       box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
       st.offset += d.items.length; st.total = d.total;
-      cnt.textContent = d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') : '';
+      cnt.textContent = (d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') + ' · ' : '') + (SCOPE_NOTE[st.scope] || SCOPE_NOTE.atlas);
       if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type && !st.kraj ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
     }catch(e){ if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
