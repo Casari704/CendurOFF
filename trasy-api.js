@@ -48,9 +48,9 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const sort = SORTS[req.query.sort] || SORTS.new;
       const type = TYPES.includes(req.query.type) ? req.query.type : null;
       const q = String(req.query.q || '').trim().slice(0, 60);
-      const args = [uid];
       // scope=online (výchozí) = veřejný atlas, personal = soukromé trasy přihlášeného, all = obojí (stejně jako výběr na úvodní obrazovce)
       const mode = uid && (req.query.scope === 'personal' || req.query.scope === 'all') ? req.query.scope : 'online';
+      const args = mode === 'online' ? [] : [uid];   // $1 (uživatel) se do dotazu přidá jen tam, kde se používá – nepoužitý parametr PostgreSQL odmítne
       let where = mode === 'personal' ? `r.deleted_at IS NULL AND r.scope = 'personal' AND r.owner_id = $1`
         : mode === 'all' ? `r.deleted_at IS NULL AND (r.scope = 'online' OR (r.scope = 'personal' AND r.owner_id = $1))`
         : `r.deleted_at IS NULL AND r.scope = 'online'`;

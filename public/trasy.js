@@ -95,7 +95,7 @@
       cnt.textContent = d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') : '';
       if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
-    }catch(e){ if(reset) box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; }
+    }catch(e){ if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
     st.busy = false;
   }
 
