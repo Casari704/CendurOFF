@@ -14,6 +14,7 @@
     CZ53:'Pardubický', CZ63:'Vysočina', CZ64:'Jihomoravský', CZ71:'Olomoucký', CZ72:'Zlínský', CZ80:'Moravskoslezský' };
   const PAGE = 20, MAX_WORDS = 200;
 
+  const VQ = (document.currentScript && document.currentScript.src.indexOf('?') > -1) ? document.currentScript.src.slice(document.currentScript.src.indexOf('?')) : '';
   let me = null, root = null, st = { scope:'atlas', kraj:'', q:'', type:'', sort:'new', offset:0, total:0, busy:false };
   let map = null, mapMarker = null, paid = null;   // paid = { ids:Set, price, free }
   let seq = 0;                                      // zahodí odpověď, když se mezitím otevřela jiná trasa
@@ -68,6 +69,23 @@
   const SCOPE_NOTE = { atlas:'Trasy sdílené s ostatními. Klepnutím na trasu otevřeš její detail.', mine:'Tvoje soukromé trasy, nikdo jiný je nevidí.', all:'Veřejný i soukromý atlas dohromady.' };
   function syncScope(){
     const sc = root.querySelector('.tr-scope'); if(sc) sc.value = st.scope;
+  }
+  // v5.149 samoléčení: fotce bez náhledu (výpadek při nahrání) ho dodělá ten, kdo na to má právo (autor, majitel trasy, admin)
+  async function healThumbs(r, photos){
+    try{
+      if(!me) return;
+      const ok = p => me.role === 'admin' || Number(p.user_id) === Number(me.id) || Number(r.owner_id) === Number(me.id);
+      const miss = photos.filter(p => p.has_thumb === false && ok(p)).slice(0, 3);
+      if(!miss.length) return;
+      if(!window.CendurThumb) await new Promise(res => { const s = document.createElement('script'); s.src = 'public/thumb.js' + VQ; s.onload = s.onerror = res; document.body.appendChild(s); });
+      if(!window.CendurThumb) return;
+      for(const p of miss){
+        try{
+          const blob = await (await fetch(p.data_url)).blob();
+          await api('/api/photos/' + p.id + '/thumb', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ data: await CendurThumb.make(blob) }) });
+        }catch(e){}
+      }
+    }catch(e){}
   }
   function card(r){
     const ty = TYPES[typeOf(r)];
@@ -223,6 +241,7 @@
       try{ await navigator.clipboard.writeText(url); say('Odkaz zkopírován.'); }catch(e){ say(url); }
     });
     root.querySelectorAll('.tr-photos img').forEach(im => im.addEventListener('click', () => lightbox(im.src)));
+    healThumbs(r, photos);
 
     // hodnocení a recenze i výškový profil se vykreslí hned, mapa (Leaflet z CDN) až se stáhne
     renderReviews(r, d.reviews || [], showAvg, my);

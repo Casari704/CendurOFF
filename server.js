@@ -511,12 +511,13 @@ app.get('/api/routes/:id', optionalAuth, async (req, res) => {
     if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
     // v5.143: soukromou trasu (a její fotky) vidí jen majitel a admin
     if (route.scope === 'personal' && !(req.user && (Number(req.user.id) === Number(route.owner_id) || isAdmin(req)))) return res.status(404).json({ error: 'Trasa nenalezena.' });
-    const photosResult = await pool.query(
-      `SELECT p.id, p.data_url, p.is_main, p.user_id, pu.display_name AS user_display
+    // v5.149: has_thumb – klient si podle něj sám dodělá chybějící náhled (sloupec thumb zakládá trasy-api)
+    const photoSql = col => `SELECT p.id, p.data_url, p.is_main, p.user_id, ${col} pu.display_name AS user_display
        FROM photos p LEFT JOIN users pu ON pu.id = p.user_id
-       WHERE p.route_id = $1 ORDER BY p.created_at ASC`,
-      [req.params.id]
-    );
+       WHERE p.route_id = $1 ORDER BY p.created_at ASC`;
+    let photosResult;
+    try { photosResult = await pool.query(photoSql('(p.thumb IS NOT NULL) AS has_thumb,'), [req.params.id]); }
+    catch (e) { photosResult = await pool.query(photoSql(''), [req.params.id]); }
     Object.assign(route, await ratingSummary(route.id, req.user ? req.user.id : null));
     const reviews = await reviewsForRoute(route.id);
     // v4.58: do webu se pustí jen bezpečné obrázky (starší záznamy s podezřelým obsahem se vynechají)
