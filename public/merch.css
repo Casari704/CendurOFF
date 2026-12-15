@@ -19,7 +19,7 @@
 .m-btn-gold:hover{background:#D9AE55;color:var(--bg-app);}
 
 /* obsah */
-.m-section{display:flex;flex-direction:column;gap:24px;}
+.m-section{display:flex;flex-direction:column;gap:12px;}
 .m-head{display:flex;flex-direction:column;gap:8px;max-width:720px;}
 .m-head h2,.m-feature h2,.m-order h2{font-weight:800;font-size:clamp(26px,3.4vw,34px);line-height:1.15;}
 .m-head p{margin:0;font-size:1rem;line-height:1.6;color:var(--text-mid);}

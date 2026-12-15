@@ -3,7 +3,7 @@
 html,body{height:auto;}
 body.settings-page{overflow:auto;background:var(--page);line-height:1.5;}
 body.settings-page header.topbar{position:sticky;top:0;}
-.s-wrap{max-width:720px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:16px;}
+.s-wrap{max-width:720px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:var(--card-gap-lg,8px);}
 .s-wrap h1{font-size:clamp(26px,4vw,36px);margin:0 0 4px;}
 .s-card{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;padding:6px 18px 8px;}
 .s-card h2{font-size:0.8rem;letter-spacing:0.18em;text-transform:uppercase;color:#8A6A25;margin:12px 0 2px;font-family:'Roboto',sans-serif;font-weight:700;}

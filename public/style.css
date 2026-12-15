@@ -1373,5 +1373,14 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 .leaflet-container path.leaflet-interactive:focus, .leaflet-container svg:focus, .leaflet-container .leaflet-interactive:focus{ outline:none; }
 
 /* v5.102: v nabídce vrstev je před názvem stejná ikona, jaká je na mapě (funguje jako legenda) */
-#layer-menu .layer-toggle > .fuel-ico, #layer-menu .layer-toggle > .osm-ico, #layer-menu .layer-toggle > .iss-ico{width:22px;height:22px;flex:none;transform:none;font-size:13px;}
+#layer-menu .layer-toggle > .fuel-ico, #layer-menu .layer-toggle > .osm-ico, #layer-menu .layer-toggle > .iss-ico, #layer-menu .layer-toggle > .plc-ico{width:22px;height:22px;flex:none;transform:none;font-size:13px;}
 #layer-menu .layer-toggle > .chko-swatch{width:22px;height:16px;}
+
+/* vrstva Zajímavá místa (v5.135) */
+.plc-marker{background:none;border:0;}
+.plc-star{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));}
+.plc-star svg,.plc-ico svg{width:100%;height:100%;display:block;}
+.plc-ico{display:inline-flex;align-items:center;justify-content:center;}
+.plc-pop{display:flex;flex-direction:column;gap:5px;font-size:0.88rem;}
+.plc-pop p{margin:0;}
+.plc-pop small{color:var(--ink-soft);font-size:0.76rem;}

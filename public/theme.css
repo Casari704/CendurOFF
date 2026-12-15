@@ -1,5 +1,5 @@
 /* v5.20 – jednotný vzhled napříč stránkami: stejná zaoblení a zlatavé obtažení tlačítek (načítá se jako poslední) */
-:root{--r:8px;--r-sm:7px;--gold-line:rgba(199,154,62,.55);--gold-line-hi:#E0C27A;}
+:root{--card-gap:4px;--card-gap-lg:8px;--r:8px;--r-sm:7px;--gold-line:rgba(199,154,62,.55);--gold-line-hi:#E0C27A;}
 .primary-btn,.ghost-btn,.danger-btn,.k-btn,.k-ghost,.k-file,.a-btn,.s-btn,.m-btn,.admin-btn,.logout-btn,.pl-file-btn,.pl-grid button,.btn,.map-btn,.set-main-btn,.rec-btn{border-radius:var(--r-sm);}
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{border-radius:var(--r-sm);}
 .ghost-btn,.s-btn,.k-ghost,.k-file,.a-btn,.admin-btn,.logout-btn,.pl-file-btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s,color .15s;}

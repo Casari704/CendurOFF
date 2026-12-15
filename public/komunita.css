@@ -66,7 +66,7 @@ textarea.k-in{resize:vertical;}
 .k-th button{position:absolute;top:3px;right:3px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer;}
 .k-fbtns{display:flex;gap:8px;}
 .k-form .k-err{padding:0;}
-.k-post{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;padding:16px 18px;margin:0 0 14px;}
+.k-post{background:var(--surface);border:1px solid rgba(199,154,62,.4);border-radius:8px;padding:16px 18px;margin:0 0 var(--card-gap,4px);}
 .k-post h3{margin:0 0 4px;font-size:1.2rem;}
 .k-pmeta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:0.82rem;color:var(--ink-soft);margin-bottom:8px;}
 .k-pmeta .k-del{margin-left:0;}
@@ -213,7 +213,7 @@ select.k-in{background:#fff;}
 .k-todo-i small{color:var(--ink-soft);}
 
 /* recenze – kompaktní (v4.99) */
-.k-review{padding:7px 11px;margin:0 0 6px;}
+.k-review{padding:7px 11px;margin:0 0 var(--card-gap,4px);}
 .k-rv-route{margin:0;font-size:0.92rem;gap:2px 8px;align-items:baseline;}
 .k-rv-head{gap:2px 8px;font-size:0.8rem;color:var(--ink-soft);margin-top:1px;}
 .k-rv-head b{color:var(--ink);font-weight:600;}
@@ -253,7 +253,7 @@ select.k-in{background:#fff;}
 .k-th{width:72px;height:72px;}
 .k-chips{gap:5px;margin:0 0 8px;}
 .k-chip{padding:4px 11px;font-size:0.8rem;}
-.k-post{padding:9px 12px;margin:0 0 8px;}
+.k-post{padding:9px 12px;margin:0 0 var(--card-gap,4px);}
 .k-post h3{font-size:1.02rem;margin:0 0 2px;}
 .k-pmeta{margin-bottom:4px;}
 .k-pgal{margin-top:8px;}

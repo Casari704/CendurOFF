@@ -4,6 +4,7 @@
 //   GET    /api/places?cat=&before=<id>   – 10 míst, nejnovější první (cat = kategorie, volitelně)
 //   GET    /api/places/photo/:id          – fotka
 //   GET    /api/places/:id/comments       – komentáře
+//   GET    /api/places/map?bbox=jih,západ,sever,východ – značky pro mapu v Atlasu (id, název, kategorie, poloha)
 //   POST   /api/places                    – { name, category, locality, lat, lon, description, url, photos:[data URL] }
 //   PUT    /api/places/:id                – stejná pole kromě fotek
 //   DELETE /api/places/:id
@@ -35,6 +36,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_cat ON places(category, id DESC)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_pos ON places(lat, lon)`);
         await pool.query(`CREATE TABLE IF NOT EXISTS place_photos (
           id SERIAL PRIMARY KEY,
           place_id INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
@@ -76,6 +78,21 @@ function mount(app, { pool, requireAuth, atLeast }) {
     }
     return { v: { name, category, locality, lat, lon, description, url: url || null } };
   }
+
+  // značky pro mapu v Atlasu: jen místa se souřadnicemi v záběru mapy, bez fotek a komentářů (malá odpověď)
+  app.get('/api/places/map', whenReady, async (req, res) => {
+    try {
+      const b = String(req.query.bbox || '').split(',').map(Number);
+      if (b.length !== 4 || b.some(n => !Number.isFinite(n))) return res.status(400).json({ error: 'Chybí oblast mapy.' });
+      const [s, w, n, e] = b;
+      if ((n - s) > 3 || (e - w) > 5) return res.json([]);   // příliš velký záběr
+      const r = await pool.query(
+        `SELECT id, name, category, locality, lat, lon, LEFT(description, 160) AS description
+         FROM places WHERE lat BETWEEN $1 AND $2 AND lon BETWEEN $3 AND $4 ORDER BY id DESC LIMIT 300`, [s, n, w, e]);
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json(r.rows);
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Místa se nepodařilo načíst.' }); }
+  });
 
   app.get('/api/places', whenReady, async (req, res) => {
     try {
