@@ -341,6 +341,8 @@ app.post('/api/auth/register', async (req, res) => {
     );
     const user = result.rows[0];
     if (!user.is_approved) {
+      // v5.123: admini dostanou upozornění na novou registraci čekající na schválení
+      notifyAdmins(user.id, 'user', 'Nová registrace čeká na schválení: ' + (user.display_name || user.username) + ' (' + user.username + ').', 'admin.html');
       return res.status(201).json({
         approved: false,
         message: 'Registrace přijata. Účet teď čeká na schválení administrátorem, pak se budeš moct přihlásit.'
