@@ -10,9 +10,11 @@
   const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
   const TYPES = { transport:{ label:'Transportní', color:'#00C853' }, cenduro:{ label:'Cenduro', color:'#FF8800' }, offroad:{ label:'Offroad', color:'#FF1744' } };
   const SORTS = [['new', 'Nejnovější'], ['rating', 'Nejlépe hodnocené'], ['long', 'Nejdelší'], ['climb', 'Nejvíc stoupání']];
+  const KRAJE = { CZ10:'Praha', CZ20:'Středočeský', CZ31:'Jihočeský', CZ32:'Plzeňský', CZ41:'Karlovarský', CZ42:'Ústecký', CZ51:'Liberecký', CZ52:'Královéhradecký',
+    CZ53:'Pardubický', CZ63:'Vysočina', CZ64:'Jihomoravský', CZ71:'Olomoucký', CZ72:'Zlínský', CZ80:'Moravskoslezský' };
   const PAGE = 20, MAX_WORDS = 200;
 
-  let me = null, root = null, st = { scope:'atlas', q:'', type:'', sort:'new', offset:0, total:0, busy:false };
+  let me = null, root = null, st = { scope:'atlas', kraj:'', q:'', type:'', sort:'new', offset:0, total:0, busy:false };
   let map = null, mapMarker = null, paid = null;   // paid = { ids:Set, price, free }
   let seq = 0;                                      // zahodí odpověď, když se mezitím otevřela jiná trasa
 
@@ -39,6 +41,7 @@
       '<p class="k-note tr-note"></p>' +
       '<div class="tr-bar">' +
         '<input class="k-in tr-q" type="search" placeholder="Hledat podle názvu" maxlength="60">' +
+        '<select class="k-in tr-kraj" aria-label="Kraj"><option value="">Všechny kraje</option>' + Object.keys(KRAJE).map(k => '<option value="' + k + '">' + (k === 'CZ10' || k === 'CZ63' ? KRAJE[k] : KRAJE[k] + ' kraj') + '</option>').join('') + '<option value="none">Mimo ČR</option></select>' +
         '<select class="k-in tr-sort" aria-label="Řazení">' + SORTS.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select>' +
       '</div>' +
       '<div class="k-chips tr-types"><button type="button" class="k-chip on" data-t="">Všechny typy</button>' +
@@ -49,6 +52,7 @@
     let t = 0;
     root.querySelector('.tr-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); loadList(true); }, 400); });
     root.querySelector('.tr-sort').addEventListener('change', e => { st.sort = e.target.value; loadList(true); });
+    root.querySelector('.tr-kraj').addEventListener('change', e => { st.kraj = e.target.value; loadList(true); });
     root.querySelectorAll('.tr-types .k-chip').forEach(b => b.addEventListener('click', () => {
       st.type = b.dataset.t; root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c === b)); loadList(true);
     }));
@@ -59,7 +63,7 @@
       // stejná volba jako na úvodní obrazovce: uloží se do téhož místa a přepíše se i výběr v nabídce
       const hs = document.getElementById('tm-scope'); if(hs){ hs.value = st.scope; hs.dispatchEvent(new Event('change')); }
     });
-    root.querySelector('.tr-q').value = st.q; root.querySelector('.tr-sort').value = st.sort;   // po návratu z detailu zůstane filtr
+    root.querySelector('.tr-q').value = st.q; root.querySelector('.tr-sort').value = st.sort; root.querySelector('.tr-kraj').value = st.kraj;   // po návratu z detailu zůstane filtr
     root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c.dataset.t === st.type));
     syncScope();
     loadList(true);
@@ -74,7 +78,7 @@
     const ty = TYPES[typeOf(r)];
     const rating = r.rating_count > 0 ? '<div><span>Hodnocení</span><b>★ ' + num(r.rating_avg) + ' <small>(' + r.rating_count + ')</small></b></div>' : '';
     return '<a class="tr-card" href="#trasy/' + r.id + '">' +
-      '<div class="tr-c-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '</div>' +
+      '<div class="tr-c-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</div>' +
       '<div class="tr-c-name">' + esc(r.name) + '</div>' +
       '<div class="tr-c-stats"><div><span>Vzdálenost</span><b>' + num(r.distance_km) + ' km</b></div>' +
         (r.elev_gain_m != null ? '<div><span>Převýšení +</span><b>' + Math.round(r.elev_gain_m) + ' m</b></div>' : '') + rating +
@@ -87,13 +91,13 @@
     const box = root.querySelector('.tr-list'), more = root.querySelector('.tr-more'), cnt = root.querySelector('.tr-count');
     if(reset){ st.offset = 0; box.innerHTML = '<p class="k-empty">Načítám…</p>'; }
     try{
-      const q = '?scope=' + (SCOPE_API[st.scope] || 'online') + '&limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
+      const q = '?scope=' + (SCOPE_API[st.scope] || 'online') + '&limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.kraj ? '&kraj=' + st.kraj : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
       const d = await api('/api/trasy' + q);
       if(reset) box.innerHTML = '';
       box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
       st.offset += d.items.length; st.total = d.total;
       cnt.textContent = d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') : '';
-      if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
+      if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type && !st.kraj ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
     }catch(e){ if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
     st.busy = false;

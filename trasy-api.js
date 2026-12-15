@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------
 // CendurOFF – záložka Trasy v Komunitě (v5.142): lehký seznam tras + náhledy fotek
 //   GET  /api/trasy?scope=online|personal|all&q=&type=&sort=&limit=&offset=  – seznam bez bodů trasy (id, název, statistiky, autor, hodnocení, id náhledu)
+//   (filtr kraje: ?kraj=CZ80 nebo none = mimo ČR; trasa přes hranici je v obou krajích, kraje se počítají ze souřadnic a ukládají do routes.regions)
 //   GET  /api/trasy/:id/me                          – smí přihlášený hodnotit (projel trasu)?
 //   GET  /api/photos/:id/thumb                      – malý náhled fotky (~20 kB), prohlížeč ho drží v mezipaměti
 //   PUT  /api/photos/:id/thumb                      – { data: 'data:image/jpeg;base64,…' } uloží náhled (autor fotky, majitel trasy, admin)
@@ -8,6 +9,7 @@
 // Seznam nikdy neposílá celé fotky ani body trasy, takže zátěž dat zůstává nízká.
 // ---------------------------------------------------------------
 const { detectImageType } = require('./security');
+const { KRAJE, regionsFor } = require('./kraje');
 
 const SORTS = {
   new: 'r.created_at DESC',
@@ -34,9 +36,31 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     if (!ready) {
       ready = (async () => {
         await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS thumb TEXT');
+        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions TEXT[]');
+        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions_at TIMESTAMPTZ');
+        setImmediate(() => fillRegions(1000).catch(e => console.error('Kraje tras:', e.message)));   // jednorázové dopočítání starých tras na pozadí
       })().catch(e => { ready = null; throw e; });
     }
     return ready;
+  }
+  // kraje tras se dopočítají ze souřadnic (nové a změněné trasy se poznají podle regions IS NULL / gpx_updated_at); po deseti, ať se nenačítá všechno najednou
+  let filling = null;
+  function fillRegions(max) {
+    if (filling) return filling;
+    filling = (async () => {
+      let done = 0;
+      while (done < max) {
+        const rows = (await pool.query(
+          `SELECT id FROM routes WHERE deleted_at IS NULL AND (regions IS NULL OR (gpx_updated_at IS NOT NULL AND regions_at < gpx_updated_at)) ORDER BY id LIMIT 10`)).rows;
+        if (!rows.length) break;
+        for (const r of rows) {
+          const pts = (await pool.query('SELECT points FROM routes WHERE id = $1', [r.id])).rows[0];
+          await pool.query('UPDATE routes SET regions = $1, regions_at = now() WHERE id = $2', [regionsFor(pts && pts.points), r.id]);
+          done++;
+        }
+      }
+    })().finally(() => { filling = null; });
+    return filling;
   }
   const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Trasy nejsou připravené.' }));
 
@@ -54,12 +78,16 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       let where = mode === 'personal' ? `r.deleted_at IS NULL AND r.scope = 'personal' AND r.owner_id = $1`
         : mode === 'all' ? `r.deleted_at IS NULL AND (r.scope = 'online' OR (r.scope = 'personal' AND r.owner_id = $1))`
         : `r.deleted_at IS NULL AND r.scope = 'online'`;
+      const kraj = req.query.kraj === 'none' ? 'none' : (KRAJE[req.query.kraj] ? req.query.kraj : null);
+      if (kraj) await Promise.race([fillRegions(20), new Promise(r => setTimeout(r, 3000))]);   // nové trasy bez krajů se dopočítají hned, ať jsou ve filtru (nejvýš 3 s čekání)
+      if (kraj === 'none') where += ' AND r.regions IS NOT NULL AND cardinality(r.regions) = 0';
+      else if (kraj) { args.push(kraj); where += ` AND $${args.length} = ANY(r.regions)`; }
       if (type) { args.push(type); where += ` AND r.route_type = $${args.length}`; }
       if (q) { args.push('%' + q.replace(/[%_\\]/g, m => '\\' + m) + '%'); where += ` AND r.name ILIKE $${args.length}`; }
       const total = (await pool.query(`SELECT COUNT(*)::int n FROM routes r WHERE ${where}`, args)).rows[0].n;
       args.push(limit, offset);
       const rows = (await pool.query(
-        `SELECT r.id, r.name, r.distance_km, r.elev_gain_m, r.route_type, r.scope, r.created_at,
+        `SELECT r.id, r.name, r.distance_km, r.elev_gain_m, r.route_type, r.scope, r.created_at, r.regions,
                 u.id AS owner_id, u.display_name AS owner_display,
                 rt.rating_avg, COALESCE(rt.rating_count, 0) AS rating_count,
                 CASE WHEN r.scope = 'online' THEN (SELECT p.id FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL ORDER BY p.is_main DESC, p.created_at ASC LIMIT 1) END AS thumb_id,
