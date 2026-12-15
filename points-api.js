@@ -234,6 +234,16 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     try { res.json(await config()); } catch (e) { res.status(500).json({ error: 'Pravidla se nepodařilo načíst.' }); }
   });
 
+  // v5.140: které trasy už má uživatel zaplacené + aktuální cena (tlačítka „Stáhnout GPX“ v Atlasu ukazují cenu předem)
+  app.get('/api/points/paid', whenReady, requireAuth, async (req, res) => {
+    try {
+      const cfg = await config();
+      const ids = (await pool.query('SELECT route_id FROM route_downloads WHERE user_id=$1', [req.user.id])).rows.map(x => x.route_id);
+      res.set('Cache-Control', 'no-store');
+      res.json({ ids, price: cfg.download_price, unlimited: staff(req.user.role) });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Zaplacené trasy se nepodařilo načíst.' }); }
+  });
+
   // Stažení tras: vlastní, už stažené a staff zdarma; ostatní za download_price.
   app.post('/api/points/download', whenReady, requireAuth, async (req, res) => {
     try {

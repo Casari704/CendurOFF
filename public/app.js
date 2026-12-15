@@ -455,10 +455,36 @@ function gpxGuard(){
   else toast(msg, 5000);
   return false;
 }
+// v5.140: cena stažení na tlačítkách „Stáhnout GPX“ – zaplacené trasy a cena se načtou jednou po přihlášení
+let paidIds = new Set(), dlPrice = null, dlFree = true;
+async function loadPaid(){
+  paidIds = new Set(); dlPrice = null; dlFree = true;
+  if(!currentUser) return;
+  try{
+    const d = await api('/api/points/paid');
+    paidIds = new Set((d.ids || []).map(Number)); dlPrice = Number(d.price) || 0; dlFree = !!d.unlimited || dlPrice <= 0;
+  }catch(e){ /* bez ceny na tlačítku – stažení funguje dál */ }
+  refreshDlLabels();
+}
+// null = bez údaje (vlastní trasa, admin, nepřihlášený), 0 = už zaplaceno, jinak cena v bodech
+function dlRouteCost(r){
+  if(!r || !currentUser || dlFree) return null;
+  if(Number(r.owner_id) === Number(currentUser.id)) return null;
+  return paidIds.has(Number(r.id)) ? 0 : dlPrice;
+}
+function refreshDlLabels(){
+  const b = document.getElementById('download-gpx-btn');
+  if(b && b.dataset.rid){
+    const c = dlRouteCost({ id: b.dataset.rid, owner_id: b.dataset.owner });
+    b.textContent = 'Stáhnout GPX' + (c == null ? '' : c === 0 ? ' · zaplaceno' : ' · ' + c + ' b.');
+  }
+  if(typeof updateSelectionBar === 'function' && typeof selectionDownloadBtn !== 'undefined') updateSelectionBar();
+}
 // v5.12: stažení cizích tras stojí body; server vyúčtuje a vrátí zůstatek (vlastní, už stažené a admin zdarma)
 async function payDownload(ids){
   try{
     const r = await api('/api/points/download', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ routeIds: ids }) });
+    ids.forEach(i => paidIds.add(Number(i))); refreshDlLabels();
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(r.charged > 0) toast('Staženo za ' + r.charged + ' b. Zůstatek ' + r.balance + ' b.', 3500);
     return true;
@@ -862,6 +888,9 @@ function updateSelectionBar(){
   syncMasters();
   selectionDownloadBtn.disabled = n===0;
   selectionDownloadBtn.classList.toggle('locked', !gpxAllowed());
+  let sum = 0;   // v5.140: celková cena výběru (zaplacené a vlastní trasy se nepočítají)
+  selectedIds.forEach(id => { const c = dlRouteCost(routesCache[id]); if(c) sum += c; });
+  selectionDownloadBtn.textContent = 'Stáhnout GPX' + (n && !dlFree && dlPrice != null ? (sum > 0 ? ' · ' + sum + ' b.' : ' · zdarma') : '');
 }
 // v4.86: hromadné stahování od hodnosti Cestovatel (500 km) a dvou nahraných tras; správci a moderátoři vždy
 async function multiDlGuard(){
@@ -1535,6 +1564,8 @@ async function openDetail(id){
 
   const dlBtn = document.getElementById('download-gpx-btn');
   dlBtn.classList.toggle('locked', !gpxAllowed());
+  dlBtn.dataset.rid = route.id; dlBtn.dataset.owner = route.owner_id;   // v5.140: cena / „zaplaceno“ na tlačítku
+  refreshDlLabels();
   if(!gpxAllowed()) dlBtn.title = GPX_LOCK_MSG;
   dlBtn.addEventListener('click', async ()=> { if(gpxGuard() && await payDownload([route.id])) downloadGPX(route.points, route.name); });
   if(currentUser && currentUser.role === 'admin') loadAdminStats(route.id);
@@ -3519,6 +3550,7 @@ async function enterApp(){
   if(window.CendurHeader) window.CendurHeader.setUser(currentUser);
   initMap();
   applyRideUi();
+  loadPaid();
   setTimeout(()=>map.invalidateSize(), 50);
   if(!enterApp._fuelBound){
     enterApp._fuelBound = true;
