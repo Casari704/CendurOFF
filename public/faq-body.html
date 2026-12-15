@@ -36,26 +36,30 @@
     <details>
       <summary>Jak získám body?</summary>
       <p>Body dostáváš za obsah, který přidáš do komunity.</p>
-      <ul>
-        <li data-pts="start_credit" data-pts-tpl="Po schválení účtu: {p}">Po schválení účtu: 30 bodů</li>
-        <li data-pts="reward_route" data-pts-tpl="Nová trasa (od {km} km): {p}">Nová trasa (od 3 km): 30 bodů</li>
-        <li data-pts="reward_photo" data-pts-tpl="Fotka k trase: {p}">Fotka k trase: 2 body</li>
-        <li data-pts="reward_review" data-pts-tpl="Recenze trasy (aspoň 10 slov): {p}">Recenze trasy (aspoň 10 slov): 1 bod</li>
-        <li data-pts="reward_place" data-pts-tpl="Nové místo: {p}">Nové místo: 3 body</li>
-        <li data-pts="reward_event" data-pts-tpl="Nová akce: {p}">Nová akce: 5 bodů</li>
-        <li data-pts="reward_rank" data-pts-tpl="Nová hodnost: {p}">Nová hodnost: 100 bodů</li>
-        <li data-pts="reward_badge" data-pts-tpl="Nový odznak: {p}">Nový odznak: 150 bodů</li>
-      </ul>
-      <p data-pts="daily_cap" data-pts-tpl="Za jeden den se ti automaticky připíše nejvýš {p}.">Za jeden den se ti automaticky připíše nejvýš 100 bodů.</p>
+      <table class="f-pts">
+        <tbody>
+          <tr><td>Po schválení účtu</td><td><span data-pts="start_credit" data-pts-tpl="{p}">30 bodů</span></td></tr>
+          <tr><td>Nová trasa <small data-pts="reward_route" data-pts-tpl="(od {km} km)">(od 3 km)</small></td><td><span data-pts="reward_route" data-pts-tpl="{p}">30 bodů</span></td></tr>
+          <tr><td>Fotka k trase</td><td><span data-pts="reward_photo" data-pts-tpl="{p}">2 body</span></td></tr>
+          <tr><td>Recenze trasy <small>(aspoň 10 slov)</small></td><td><span data-pts="reward_review" data-pts-tpl="{p}">1 bod</span></td></tr>
+          <tr><td>Nové místo</td><td><span data-pts="reward_place" data-pts-tpl="{p}">3 body</span></td></tr>
+          <tr><td>Nová akce</td><td><span data-pts="reward_event" data-pts-tpl="{p}">5 bodů</span></td></tr>
+          <tr><td>Nová hodnost</td><td><span data-pts="reward_rank" data-pts-tpl="{p}">100 bodů</span></td></tr>
+          <tr><td>Nový odznak</td><td><span data-pts="reward_badge" data-pts-tpl="{p}">150 bodů</span></td></tr>
+          <tr><td>Nejvíc za jeden den <small>(automaticky)</small></td><td><span data-pts="daily_cap" data-pts-tpl="{p}">100 bodů</span></td></tr>
+        </tbody>
+      </table>
     </details>
     <details>
       <summary>Na co body potřebuju?</summary>
-      <ul>
-        <li data-pts="download_price" data-pts-tpl="Stažení cizí trasy: {p}. Jednou zaplacenou trasu máš napořád zdarma.">Stažení cizí trasy: 10 bodů. Jednou zaplacenou trasu máš napořád zdarma.</li>
-        <li>Vlastní trasy stahuješ zdarma.</li>
-        <li data-pts="slot_price" data-pts-tpl="Další slot soukromého atlasu: {p}">Další slot soukromého atlasu: 30 bodů</li>
-      </ul>
-      <p>Zůstatek vidíš v hlavičce vedle tlačítka Zpět. Klepnutím otevřeš <b>Můj účet → Body</b>, kde je i historie pohybů.</p>
+      <table class="f-pts">
+        <tbody>
+          <tr><td>Stažení cizí trasy</td><td><span data-pts="download_price" data-pts-tpl="{p}">10 bodů</span></td></tr>
+          <tr><td>Stažení vlastní trasy</td><td>zdarma</td></tr>
+          <tr><td>Další slot soukromého atlasu</td><td><span data-pts="slot_price" data-pts-tpl="{p}">30 bodů</span></td></tr>
+        </tbody>
+      </table>
+      <p>Jednou zaplacenou trasu už máš napořád zdarma. Zůstatek vidíš v hlavičce vedle tlačítka Zpět. Klepnutím otevřeš <b>Můj účet → Body</b>, kde je i historie pohybů.</p>
     </details>
   </section>
 
