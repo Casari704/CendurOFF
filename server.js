@@ -509,6 +509,8 @@ app.get('/api/routes/:id', optionalAuth, async (req, res) => {
     );
     const route = routeResult.rows[0];
     if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    // v5.143: soukromou trasu (a její fotky) vidí jen majitel a admin
+    if (route.scope === 'personal' && !(req.user && (Number(req.user.id) === Number(route.owner_id) || isAdmin(req)))) return res.status(404).json({ error: 'Trasa nenalezena.' });
     const photosResult = await pool.query(
       `SELECT p.id, p.data_url, p.is_main, p.user_id, pu.display_name AS user_display
        FROM photos p LEFT JOIN users pu ON pu.id = p.user_id

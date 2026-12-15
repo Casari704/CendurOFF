@@ -12,7 +12,7 @@
   const SORTS = [['new', 'Nejnovější'], ['rating', 'Nejlépe hodnocené'], ['long', 'Nejdelší'], ['climb', 'Nejvíc stoupání']];
   const PAGE = 20, MAX_WORDS = 200;
 
-  let me = null, root = null, st = { q:'', type:'', sort:'new', offset:0, total:0, busy:false };
+  let me = null, root = null, st = { scope:'atlas', q:'', type:'', sort:'new', offset:0, total:0, busy:false };
   let map = null, mapMarker = null, paid = null;   // paid = { ids:Set, price, free }
   let seq = 0;                                      // zahodí odpověď, když se mezitím otevřela jiná trasa
 
@@ -35,7 +35,8 @@
   // ---------- seznam ----------
   function buildList(){
     root.innerHTML =
-      '<p class="k-note">Všechny trasy z Atlasu. Klepnutím na trasu otevřeš její detail.</p>' +
+      (me ? '<div class="tr-scopewrap"><select class="k-in tr-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select></div>' : '') +
+      '<p class="k-note tr-note"></p>' +
       '<div class="tr-bar">' +
         '<input class="k-in tr-q" type="search" placeholder="Hledat podle názvu" maxlength="60">' +
         '<select class="k-in tr-sort" aria-label="Řazení">' + SORTS.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select>' +
@@ -52,9 +53,22 @@
       st.type = b.dataset.t; root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c === b)); loadList(true);
     }));
     root.querySelector('.tr-more').addEventListener('click', () => loadList(false));
+    const sc = root.querySelector('.tr-scope');
+    if(sc) sc.addEventListener('change', () => {
+      st.scope = sc.value; syncScope(); loadList(true);
+      // stejná volba jako na úvodní obrazovce: uloží se do téhož místa a přepíše se i výběr v nabídce
+      const hs = document.getElementById('tm-scope'); if(hs){ hs.value = st.scope; hs.dispatchEvent(new Event('change')); }
+    });
     root.querySelector('.tr-q').value = st.q; root.querySelector('.tr-sort').value = st.sort;   // po návratu z detailu zůstane filtr
     root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c.dataset.t === st.type));
+    syncScope();
     loadList(true);
+  }
+  const SCOPE_API = { atlas:'online', mine:'personal', all:'all' };
+  const SCOPE_NOTE = { atlas:'Trasy sdílené s ostatními. Klepnutím na trasu otevřeš její detail.', mine:'Tvoje soukromé trasy, nikdo jiný je nevidí.', all:'Veřejný i soukromý atlas dohromady.' };
+  function syncScope(){
+    const sc = root.querySelector('.tr-scope'); if(sc) sc.value = st.scope;
+    root.querySelector('.tr-note').textContent = SCOPE_NOTE[st.scope] || SCOPE_NOTE.atlas;
   }
   function card(r){
     const ty = TYPES[typeOf(r)];
@@ -73,13 +87,13 @@
     const box = root.querySelector('.tr-list'), more = root.querySelector('.tr-more'), cnt = root.querySelector('.tr-count');
     if(reset){ st.offset = 0; box.innerHTML = '<p class="k-empty">Načítám…</p>'; }
     try{
-      const q = '?limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
+      const q = '?scope=' + (SCOPE_API[st.scope] || 'online') + '&limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
       const d = await api('/api/trasy' + q);
       if(reset) box.innerHTML = '';
       box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
       st.offset += d.items.length; st.total = d.total;
       cnt.textContent = d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') : '';
-      if(!d.total) box.innerHTML = '<p class="k-empty">Žádná trasa neodpovídá hledání.</p>';
+      if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
     }catch(e){ if(reset) box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; }
     st.busy = false;
@@ -288,11 +302,12 @@
   window.CendurTrasy = {
     show(user, sub){
       me = user || null;
+      st.scope = me && window.CendurHeader && window.CendurHeader.scopeMode ? window.CendurHeader.scopeMode() : 'atlas';
       root = document.getElementById('tr-root'); if(!root) return;
       const id = parseInt(sub, 10);
       if(id > 0){ detail(id); return; }
       seq++; if(map){ map.remove(); map = null; mapMarker = null; }
-      if(!root.querySelector('.tr-list')) buildList();
+      if(!root.querySelector('.tr-list') || (root.querySelector('.tr-scope') ? !me : !!me)) buildList();   // po přihlášení se výběr atlasu objeví
     }
   };
 })();

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
 // CendurOFF – záložka Trasy v Komunitě (v5.142): lehký seznam tras + náhledy fotek
-//   GET  /api/trasy?q=&type=&sort=&limit=&offset=  – seznam bez bodů trasy (id, název, statistiky, autor, hodnocení, id náhledu)
+//   GET  /api/trasy?scope=online|personal|all&q=&type=&sort=&limit=&offset=  – seznam bez bodů trasy (id, název, statistiky, autor, hodnocení, id náhledu)
 //   GET  /api/trasy/:id/me                          – smí přihlášený hodnotit (projel trasu)?
 //   GET  /api/photos/:id/thumb                      – malý náhled fotky (~20 kB), prohlížeč ho drží v mezipaměti
 //   PUT  /api/photos/:id/thumb                      – { data: 'data:image/jpeg;base64,…' } uloží náhled (autor fotky, majitel trasy, admin)
@@ -49,7 +49,11 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       const type = TYPES.includes(req.query.type) ? req.query.type : null;
       const q = String(req.query.q || '').trim().slice(0, 60);
       const args = [uid];
-      let where = `r.deleted_at IS NULL AND (r.scope = 'online' OR r.owner_id = $1)`;
+      // scope=online (výchozí) = veřejný atlas, personal = soukromé trasy přihlášeného, all = obojí (stejně jako výběr na úvodní obrazovce)
+      const mode = uid && (req.query.scope === 'personal' || req.query.scope === 'all') ? req.query.scope : 'online';
+      let where = mode === 'personal' ? `r.deleted_at IS NULL AND r.scope = 'personal' AND r.owner_id = $1`
+        : mode === 'all' ? `r.deleted_at IS NULL AND (r.scope = 'online' OR (r.scope = 'personal' AND r.owner_id = $1))`
+        : `r.deleted_at IS NULL AND r.scope = 'online'`;
       if (type) { args.push(type); where += ` AND r.route_type = $${args.length}`; }
       if (q) { args.push('%' + q.replace(/[%_\\]/g, m => '\\' + m) + '%'); where += ` AND r.name ILIKE $${args.length}`; }
       const total = (await pool.query(`SELECT COUNT(*)::int n FROM routes r WHERE ${where}`, args)).rows[0].n;
@@ -58,7 +62,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
         `SELECT r.id, r.name, r.distance_km, r.elev_gain_m, r.route_type, r.scope, r.created_at,
                 u.id AS owner_id, u.display_name AS owner_display,
                 rt.rating_avg, COALESCE(rt.rating_count, 0) AS rating_count,
-                (SELECT p.id FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL ORDER BY p.is_main DESC, p.created_at ASC LIMIT 1) AS thumb_id,
+                CASE WHEN r.scope = 'online' THEN (SELECT p.id FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL ORDER BY p.is_main DESC, p.created_at ASC LIMIT 1) END AS thumb_id,
                 (SELECT COUNT(*)::int FROM photos p WHERE p.route_id = r.id) AS photo_count
          FROM routes r JOIN users u ON u.id = r.owner_id
          LEFT JOIN (SELECT route_id, AVG(stars)::float AS rating_avg, COUNT(*)::int AS rating_count FROM ratings GROUP BY route_id) rt ON rt.route_id = r.id
@@ -83,7 +87,8 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).end();
-      const r = (await pool.query('SELECT thumb FROM photos WHERE id = $1', [id])).rows[0];
+      // náhledy se veřejně servírují jen u tras z veřejného atlasu (fotky soukromých tras zůstávají soukromé)
+      const r = (await pool.query("SELECT p.thumb FROM photos p JOIN routes r ON r.id = p.route_id WHERE p.id = $1 AND r.scope = 'online' AND r.deleted_at IS NULL", [id])).rows[0];
       const t = r && parseThumb(r.thumb);
       if (!t) return res.status(404).end();
       res.set('Content-Type', t.mime);
