@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.141">
-<link rel="stylesheet" href="public/faq.css?v=5.141">
+<link rel="stylesheet" href="public/style.css?v=5.142">
+<link rel="stylesheet" href="public/faq.css?v=5.142">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -92,7 +92,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:4px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.141">
+<link rel="stylesheet" href="public/theme.css?v=5.142">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -107,6 +107,9 @@
     <div class="a-box"><table class="a-t" id="a-users"><thead><tr>
       <th data-k="display_name">Přezdívka</th><th data-k="username">E-mail / login</th><th data-k="km">Hodnost</th><th class="num" data-k="km">Km</th><th class="num" data-k="routes">Tras</th><th class="num" data-k="rides">Projetí</th><th data-k="badges">Odznaky</th><th class="num" data-k="pts">Body</th><th class="num" data-k="slots">Sloty</th><th data-k="last_seen_at">Naposledy aktivní</th><th class="num" data-k="logins_30d">Přihlášení za 30 dní</th><th class="num" data-k="logins_total">Přihlášení celkem</th><th data-k="created_at">Registrace</th><th></th>
     </tr></thead><tbody></tbody></table></div>
+    <div class="a-box" style="margin-top:8px;padding:10px 12px"><b>Náhledy fotek pro záložku Trasy</b>
+      <span id="a-th-info" style="margin:0 8px;color:var(--ink-soft,#5a6a5a)">starším fotkám chybí malý náhled; doplnění proběhne v prohlížeči a stačí ho spustit jednou</span>
+      <button class="a-btn" type="button" id="a-th-run">Doplnit náhledy</button></div>
   </section>
 
   <section id="a-stats-sec" hidden>
@@ -151,11 +154,12 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.141"></script>
-<script src="public/errors.js?v=5.141"></script>
-<script src="public/rider.js?v=5.141"></script>
-<script src="public/header.js?v=5.141"></script>
-<script src="public/pwa.js?v=5.141"></script>
+<script src="public/config.js?v=5.142"></script>
+<script src="public/errors.js?v=5.142"></script>
+<script src="public/rider.js?v=5.142"></script>
+<script src="public/header.js?v=5.142"></script>
+<script src="public/thumb.js?v=5.142"></script>
+<script src="public/pwa.js?v=5.142"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -173,6 +177,41 @@
   }
   const fmtDate = d => d ? new Date(d).toLocaleString('cs-CZ', { day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
   const fmtKm = v => (+v || 0).toFixed(1).replace('.', ',');
+
+  // ---------- v5.142: jednorázové doplnění náhledů starých fotek (malé JPEG ~20 kB do seznamu tras) ----------
+  let thRunning = false;
+  document.addEventListener('click', async ev => {
+    if(!ev.target || ev.target.id !== 'a-th-run' || thRunning) return;
+    const info = $('a-th-info'), btn = ev.target; thRunning = true; btn.disabled = true;
+    let done = 0, failed = 0;
+    try{
+      for(let round = 0; round < 40; round++){
+        const m = await api('/api/admin/photos/missing-thumbs');
+        if(!m.items.length) break;
+        info.textContent = 'Doplňuji… hotovo ' + done + ', zbývá ' + m.left;
+        const byRoute = {};
+        m.items.forEach(p => { (byRoute[p.route_id] = byRoute[p.route_id] || []).push(p.id); });
+        let progress = 0;
+        for(const rid of Object.keys(byRoute)){
+          let detail = null; try{ detail = await api('/api/routes/' + rid); }catch(e){}
+          const photos = (detail && detail.photos) || [];
+          for(const pid of byRoute[rid]){
+            const ph = photos.find(x => x.id === pid);
+            try{
+              if(!ph) throw new Error('chybí');
+              const blob = await (await fetch(ph.data_url)).blob();
+              await api('/api/photos/' + pid + '/thumb', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ data: await CendurThumb.make(blob) }) });
+              done++; progress++;
+            }catch(e){ failed++; }
+          }
+          info.textContent = 'Doplňuji… hotovo ' + done + (failed ? ', nepodařilo se ' + failed : '');
+        }
+        if(!progress) break;   // zbylé fotky nejdou zpracovat (smazané, poškozené) – nezačínat dokola
+      }
+      info.textContent = 'Hotovo: ' + done + ' náhledů' + (failed ? ', nepodařilo se ' + failed + ' (poškozené nebo smazané fotky)' : '') + '.';
+    }catch(e){ info.textContent = 'Chyba: ' + e.message; }
+    thRunning = false; btn.disabled = false;
+  });
 
   // ---------- statistiky ----------
   let stats = [], sortK = 'rides_30d', sortDesc = true, openId = null;

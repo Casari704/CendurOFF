@@ -1611,7 +1611,9 @@ async function openDetail(id){
         try{
           const fd = new FormData();
           fd.append('photo', toUpload);
-          await api(`/api/routes/${id}/photos`, { method:'POST', body: fd });
+          const up = await api(`/api/routes/${id}/photos`, { method:'POST', body: fd });
+          // v5.142: malý náhled (~20 kB) pro seznam tras v Komunitě – selhání nevadí, fotka je nahraná
+          try{ if(window.CendurThumb && up && up.id) await api(`/api/photos/${up.id}/thumb`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ data: await CendurThumb.make(toUpload) }) }); }catch(e){}
           toast('Fotka přidána.');
           openDetail(id);
         }catch(e){ toast(e.message || 'Nahrání fotky se nepovedlo.'); }

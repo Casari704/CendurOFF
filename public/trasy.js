@@ -1,0 +1,298 @@
+// ---------------------------------------------------------------
+// CendurOFF – záložka Trasy v Komunitě (v5.142), etapa 1: seznam tras + detail trasy
+// - seznam: lehký dotaz /api/trasy (bez bodů trasy a bez celých fotek), karty po 20, filtry a řazení
+// - detail: /api/routes/:id (mapa, výškový profil, statistiky, fotky, popis, hodnocení a recenze), stažení GPX, sdílení
+// - mapa je OpenStreetMap (zdarma); Leaflet se stáhne až při otevření detailu
+// - adresa: komunita.html#trasy (seznam) a #trasy/<id> (detail)
+// ---------------------------------------------------------------
+(function(){
+  const API = window.CENDUROFF_API_URL || '';
+  const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+  const TYPES = { transport:{ label:'Transportní', color:'#00C853' }, cenduro:{ label:'Cenduro', color:'#FF8800' }, offroad:{ label:'Offroad', color:'#FF1744' } };
+  const SORTS = [['new', 'Nejnovější'], ['rating', 'Nejlépe hodnocené'], ['long', 'Nejdelší'], ['climb', 'Nejvíc stoupání']];
+  const PAGE = 20, MAX_WORDS = 200;
+
+  let me = null, root = null, st = { q:'', type:'', sort:'new', offset:0, total:0, busy:false };
+  let map = null, mapMarker = null, paid = null;   // paid = { ids:Set, price, free }
+  let seq = 0;                                      // zahodí odpověď, když se mezitím otevřela jiná trasa
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const num = (v, d) => Number(v).toFixed(d == null ? 1 : d).replace('.', ',');
+  const day = v => v ? new Date(v).toLocaleDateString('cs-CZ', { day:'numeric', month:'numeric', year:'numeric' }) : '';
+  const typeOf = r => TYPES[r && r.route_type] ? r.route_type : 'offroad';
+  const token = () => { try{ return localStorage.getItem('cenduroff.token'); }catch(e){ return null; } };
+  async function api(url, opt){
+    const o = Object.assign({ credentials:'include' }, opt), t = token();
+    if(t) o.headers = Object.assign({}, o.headers, { Authorization:'Bearer ' + t });
+    const res = await fetch(API + url, o);
+    let d = null; try{ d = await res.json(); }catch(e){}
+    if(!res.ok) throw new Error((d && d.error) || 'Něco se nepovedlo.');
+    return d;
+  }
+  const json = (method, body) => ({ method, headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body || {}) });
+  const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+
+  // ---------- seznam ----------
+  function buildList(){
+    root.innerHTML =
+      '<p class="k-note">Všechny trasy z Atlasu. Klepnutím na trasu otevřeš její detail.</p>' +
+      '<div class="tr-bar">' +
+        '<input class="k-in tr-q" type="search" placeholder="Hledat podle názvu" maxlength="60">' +
+        '<select class="k-in tr-sort" aria-label="Řazení">' + SORTS.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select>' +
+      '</div>' +
+      '<div class="k-chips tr-types"><button type="button" class="k-chip on" data-t="">Všechny typy</button>' +
+        Object.keys(TYPES).map(k => '<button type="button" class="k-chip" data-t="' + k + '">' + TYPES[k].label + '</button>').join('') + '</div>' +
+      '<div class="tr-count" aria-live="polite"></div>' +
+      '<div class="tr-list"></div>' +
+      '<div class="k-morewrap"><button class="k-btn tr-more" type="button" hidden>Načíst další</button></div>';
+    let t = 0;
+    root.querySelector('.tr-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); loadList(true); }, 400); });
+    root.querySelector('.tr-sort').addEventListener('change', e => { st.sort = e.target.value; loadList(true); });
+    root.querySelectorAll('.tr-types .k-chip').forEach(b => b.addEventListener('click', () => {
+      st.type = b.dataset.t; root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c === b)); loadList(true);
+    }));
+    root.querySelector('.tr-more').addEventListener('click', () => loadList(false));
+    root.querySelector('.tr-q').value = st.q; root.querySelector('.tr-sort').value = st.sort;   // po návratu z detailu zůstane filtr
+    root.querySelectorAll('.tr-types .k-chip').forEach(c => c.classList.toggle('on', c.dataset.t === st.type));
+    loadList(true);
+  }
+  function card(r){
+    const ty = TYPES[typeOf(r)];
+    const rating = r.rating_count > 0 ? '<div><span>Hodnocení</span><b>★ ' + num(r.rating_avg) + ' <small>(' + r.rating_count + ')</small></b></div>' : '';
+    return '<a class="tr-card" href="#trasy/' + r.id + '">' +
+      '<div class="tr-c-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '</div>' +
+      '<div class="tr-c-name">' + esc(r.name) + '</div>' +
+      '<div class="tr-c-stats"><div><span>Vzdálenost</span><b>' + num(r.distance_km) + ' km</b></div>' +
+        (r.elev_gain_m != null ? '<div><span>Převýšení +</span><b>' + Math.round(r.elev_gain_m) + ' m</b></div>' : '') + rating +
+        '<div class="tr-c-by"><span>Autor</span><b>' + esc(r.owner_display) + '</b></div></div>' +
+      (r.thumb_id ? '<img class="tr-c-img" loading="lazy" alt="" src="' + API + '/api/photos/' + r.thumb_id + '/thumb">' : '') +
+    '</a>';
+  }
+  async function loadList(reset){
+    if(st.busy) return; st.busy = true;
+    const box = root.querySelector('.tr-list'), more = root.querySelector('.tr-more'), cnt = root.querySelector('.tr-count');
+    if(reset){ st.offset = 0; box.innerHTML = '<p class="k-empty">Načítám…</p>'; }
+    try{
+      const q = '?limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
+      const d = await api('/api/trasy' + q);
+      if(reset) box.innerHTML = '';
+      box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
+      st.offset += d.items.length; st.total = d.total;
+      cnt.textContent = d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') : '';
+      if(!d.total) box.innerHTML = '<p class="k-empty">Žádná trasa neodpovídá hledání.</p>';
+      more.hidden = st.offset >= d.total;
+    }catch(e){ if(reset) box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; }
+    st.busy = false;
+  }
+
+  // ---------- detail ----------
+  function loadLeaflet(){
+    if(window.L) return Promise.resolve();
+    return new Promise(res => {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(l);
+      const s = document.createElement('script'); s.src = LEAFLET + 'leaflet.min.js'; s.onload = s.onerror = res; document.body.appendChild(s);
+    });
+  }
+  const hav = (a, b) => { const R = 6371, rad = Math.PI / 180, dl = (b[0] - a[0]) * rad, dn = (b[1] - a[1]) * rad;
+    const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+
+  function profile(points){
+    // kumulativní vzdálenost (km) a výška (m); body bez výšky se přeskočí
+    const out = []; let d = 0;
+    for(let i = 0; i < points.length; i++){
+      if(i) d += hav(points[i - 1], points[i]);
+      const e = points[i][2];
+      if(e != null && isFinite(e)) out.push([d, +e, points[i][0], points[i][1]]);
+    }
+    return { pts: out, total: d };
+  }
+  function drawProfile(cv, pr, color){
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const es = pr.pts.map(p => p[1]), lo = Math.min(...es), hi = Math.max(...es), span = Math.max(hi - lo, 10);
+    const X = d => 34 + d / (pr.total || 1) * (W - 40), Y = e => 8 + (1 - (e - lo) / span) * (H - 22);
+    g.fillStyle = 'rgba(199,154,62,.25)'; g.strokeStyle = color; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(X(pr.pts[0][0]), H - 14);
+    pr.pts.forEach(p => g.lineTo(X(p[0]), Y(p[1])));
+    g.lineTo(X(pr.pts[pr.pts.length - 1][0]), H - 14); g.closePath(); g.fill();
+    g.beginPath(); pr.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+    g.fillStyle = '#5a6a5a'; g.font = '11px sans-serif'; g.textAlign = 'right';
+    g.fillText(Math.round(hi) + ' m', 30, 16); g.fillText(Math.round(lo) + ' m', 30, H - 16);
+    g.textAlign = 'right'; g.fillText(num(pr.total) + ' km', W - 2, H - 2);
+    return { X, Y };
+  }
+
+  function tracksToGPX(name, pts){
+    const esc2 = s => String(s).replace(/[<>&]/g, c => ({ '<':'&lt;', '>':'&gt;', '&':'&amp;' }[c]));
+    const seg = pts.map(p => '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] != null && isFinite(p[2]) ? '<ele>' + p[2] + '</ele>' : '') + (p[3] ? '<time>' + new Date(p[3]).toISOString() + '</time>' : '') + '</trkpt>').join('');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="CendurOFF" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + esc2(name || 'trasa') + '</name><trkseg>' + seg + '</trkseg></trk>\n</gpx>';
+  }
+  function saveGPX(name, pts){
+    const blob = new Blob([tracksToGPX(name, pts)], { type:'application/gpx+xml' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = (String(name || 'trasa').trim().replace(/[^a-z0-9_\-]+/gi, '_') || 'trasa') + '.gpx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  // cena stažení: null = bez údaje (vlastní trasa, správce, nepřihlášený), 0 = už zaplaceno, jinak body
+  function costOf(r){
+    if(!me || !paid || paid.free) return null;
+    if(Number(r.owner_id) === Number(me.id)) return null;
+    return paid.ids.has(Number(r.id)) ? 0 : paid.price;
+  }
+  const dlText = r => { const c = costOf(r); return 'Stáhnout GPX' + (c == null ? '' : c === 0 ? ' · zaplaceno' : ' · ' + c + ' b.'); };
+
+  function lightbox(src){
+    const o = document.createElement('div'); o.className = 'tr-lb'; o.innerHTML = '<img alt="" src="' + src + '">';
+    o.addEventListener('click', () => o.remove()); document.body.appendChild(o);
+  }
+
+  async function detail(id){
+    const my = ++seq;
+    if(map){ map.remove(); map = null; mapMarker = null; }
+    root.innerHTML = '<a class="tr-back" href="#trasy">← Všechny trasy</a><p class="k-empty">Načítám trasu…</p>';
+    let d;
+    try{ d = await api('/api/routes/' + id); }
+    catch(e){ root.innerHTML = '<a class="tr-back" href="#trasy">← Všechny trasy</a><p class="k-empty">' + esc(e.message) + '</p>'; return; }
+    if(my !== seq) return;
+    const r = d.route, photos = d.photos || [], ty = TYPES[typeOf(r)];
+    const pts = Array.isArray(r.points) ? r.points : [];
+    const pr = profile(pts);
+    const es = pr.pts.map(p => p[1]);
+    let loss = 0; for(let i = 1; i < es.length; i++) if(es[i] < es[i - 1]) loss += es[i - 1] - es[i];
+    const mine = me && Number(r.owner_id) === Number(me.id);
+    const stat = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
+    root.innerHTML =
+      '<a class="tr-back" href="#trasy">← Všechny trasy</a>' +
+      '<div class="tr-d-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '</div>' +
+      '<h3 class="tr-d-name">' + esc(r.name) + '</h3>' +
+      '<div class="tr-d-by">Autor ' + esc(r.owner_display) + ' · přidáno ' + day(r.created_at) + '</div>' +
+      '<div class="tr-d-stats">' + stat('Vzdálenost', num(r.distance_km) + ' km') +
+        (r.elev_gain_m != null ? stat('Převýšení +', Math.round(r.elev_gain_m) + ' m') : '') +
+        (es.length > 1 ? stat('Klesání', Math.round(loss) + ' m') + stat('Nejvyšší bod', Math.round(Math.max(...es)) + ' m') + stat('Nejnižší bod', Math.round(Math.min(...es)) + ' m') : '') +
+        '<div class="tr-d-rate"><span>Hodnocení</span><b></b></div></div>' +
+      '<div class="tr-d-act"><button class="k-btn tr-dl" type="button">' + dlText(r) + '</button>' +
+        '<button class="k-btn k-ghost tr-share" type="button">Sdílet odkaz</button>' +
+        '<a class="k-btn k-ghost tr-atlas" href="index.html?trasa=' + r.id + '">Otevřít v Atlasu</a>' +
+        '<span class="tr-msg" role="status" aria-live="polite"></span></div>' +
+      '<div class="tr-map" id="tr-map"></div>' +
+      (es.length > 1 ? '<canvas class="tr-prof" aria-label="Výškový profil"></canvas><div class="tr-prof-read"> </div>' : '') +
+      (photos.length ? '<h4 class="tr-h">Fotky</h4><div class="tr-photos">' + photos.map(p => '<img loading="lazy" alt="" data-i="' + p.id + '" src="' + p.data_url + '">').join('') + '</div>' : '') +
+      (r.description ? '<h4 class="tr-h">Popis</h4><div class="tr-desc">' + esc(r.description).replace(/\n/g, '<br>') + '</div>' : '') +
+      '<h4 class="tr-h">Hodnocení a recenze</h4><div class="tr-rv"></div>';
+    window.scrollTo(0, 0);
+
+    const msg = root.querySelector('.tr-msg'), say = t => { msg.textContent = t || ''; };
+    // hodnocení (průměr)
+    const rateBox = root.querySelector('.tr-d-rate b');
+    const showAvg = (avg, cnt) => { rateBox.innerHTML = cnt > 0 ? '★ ' + num(avg) + ' <small>(' + cnt + ')</small>' : 'zatím bez hodnocení'; };
+    showAvg(r.rating_avg, r.rating_count);
+
+    // stažení
+    const dlBtn = root.querySelector('.tr-dl');
+    if(me){ api('/api/points/paid').then(p => { if(my !== seq) return; paid = { ids:new Set((p.ids || []).map(Number)), price:Number(p.price) || 0, free:!!p.unlimited || !(Number(p.price) > 0) }; dlBtn.textContent = dlText(r); }).catch(() => {}); }
+    dlBtn.addEventListener('click', async () => {
+      if(!me){ say('Stahování GPX je pro přihlášené.'); return; }
+      dlBtn.disabled = true; say('');
+      try{
+        const pay = await api('/api/points/download', json('POST', { routeIds:[r.id] }));
+        if(paid && !mine) paid.ids.add(Number(r.id));
+        if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
+        dlBtn.textContent = dlText(r);
+        saveGPX(r.name, pts);
+        if(pay && pay.charged > 0) say('Staženo za ' + pay.charged + ' b. Zůstatek ' + pay.balance + ' b.');
+      }catch(e){ say(e.message + ' Body získáš přidáním tras, míst a akcí do online atlasu.'); }
+      dlBtn.disabled = false;
+    });
+    root.querySelector('.tr-share').addEventListener('click', async () => {
+      const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'komunita.html#trasy/' + r.id;
+      try{ if(navigator.share){ await navigator.share({ title:r.name, url }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+      try{ await navigator.clipboard.writeText(url); say('Odkaz zkopírován.'); }catch(e){ say(url); }
+    });
+    root.querySelectorAll('.tr-photos img').forEach(im => im.addEventListener('click', () => lightbox(im.src)));
+
+    // hodnocení a recenze i výškový profil se vykreslí hned, mapa (Leaflet z CDN) až se stáhne
+    renderReviews(r, d.reviews || [], showAvg, my);
+    const cv = root.querySelector('.tr-prof');
+    if(cv){
+      const read = root.querySelector('.tr-prof-read');
+      drawProfile(cv, pr, ty.color);
+      const hover = ev => {
+        const rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left - 34) / (rc.width - 40) * pr.total;
+        let best = pr.pts[0]; for(const p of pr.pts){ if(Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p; }
+        read.textContent = num(best[0]) + ' km · ' + Math.round(best[1]) + ' m n. m.';
+        if(!map || !window.L) return;
+        if(!mapMarker) mapMarker = L.circleMarker([best[2], best[3]], { radius:6, color:'#fff', weight:2, fillColor:'#1E88E5', fillOpacity:1 }).addTo(map); else mapMarker.setLatLng([best[2], best[3]]);
+      };
+      cv.addEventListener('pointermove', hover); cv.addEventListener('pointerdown', hover);
+      window.addEventListener('resize', () => { if(my === seq && cv.isConnected) drawProfile(cv, pr, ty.color); });
+    }
+    if(pts.length > 1){
+      await loadLeaflet(); if(my !== seq || !window.L) return;
+      map = L.map('tr-map', { scrollWheelZoom:false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+      const ll = pts.map(p => [p[0], p[1]]);
+      const line = L.polyline(ll, { color:ty.color, weight:5, opacity:.95 }).addTo(map);
+      L.circleMarker(ll[0], { radius:7, color:'#fff', weight:2, fillColor:'#2E7D32', fillOpacity:1 }).addTo(map);
+      L.circleMarker(ll[ll.length - 1], { radius:7, color:'#fff', weight:2, fillColor:'#C62828', fillOpacity:1 }).addTo(map);
+      map.fitBounds(line.getBounds(), { padding:[20, 20] });
+    }else{ const m = root.querySelector('.tr-map'); if(m) m.remove(); }
+  }
+
+  // ---------- hodnocení a recenze ----------
+  async function renderReviews(r, reviews, showAvg, my){
+    const box = root.querySelector('.tr-rv'); if(!box) return;
+    let can = false, myStars = null;
+    if(me){
+      try{ can = (await api('/api/trasy/' + r.id + '/me')).can_rate; }catch(e){}
+      myStars = r.my_rating == null ? null : Number(r.my_rating);
+      if(my !== seq) return;
+    }
+    const list = rs => rs.length ? rs.map(v =>
+      '<div class="tr-review"><div class="tr-rv-h"><b>' + esc(v.author_display) + '</b> <small>' + day(v.updated_at || v.created_at) + '</small></div><p>' + esc(v.text).replace(/\n/g, '<br>') + '</p></div>').join('')
+      : '<p class="k-empty">Zatím žádná recenze.</p>';
+    let html = '';
+    if(!me) html += '<p class="k-note">Hodnotit a psát recenze mohou přihlášení členové, kteří trasu projeli.</p>';
+    else if(!can) html += '<p class="k-note">Hodnotit a psát recenze můžeš jen u tras, které jsi projel(a).</p>';
+    else{
+      const mineRv = reviews.find(v => Number(v.user_id) === Number(me.id));
+      html += '<div class="tr-form"><div class="tr-stars" role="radiogroup" aria-label="Tvoje hodnocení">' +
+        [1, 2, 3, 4, 5].map(n => '<button type="button" class="tr-star' + (myStars >= n ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' z 5">★</button>').join('') + '</div>' +
+        '<textarea class="k-in tr-text" rows="3" maxlength="2000" placeholder="Recenze: jaká byla cesta, na co si dát pozor (max. ' + MAX_WORDS + ' slov)">' + esc(mineRv ? mineRv.text : '') + '</textarea>' +
+        '<div class="k-fbtns"><button class="k-btn tr-save" type="button">Uložit recenzi</button>' + (mineRv ? '<button class="k-btn k-ghost tr-del" type="button">Smazat recenzi</button>' : '') +
+        '<span class="tr-msg tr-fmsg" role="status"></span></div></div>';
+    }
+    box.innerHTML = html + '<div class="tr-rv-list">' + list(reviews) + '</div>';
+    const fm = box.querySelector('.tr-fmsg'), say = t => { if(fm) fm.textContent = t || ''; };
+    box.querySelectorAll('.tr-star').forEach(b => b.addEventListener('click', async () => {
+      const n = Number(b.dataset.n);
+      try{
+        const s = await api('/api/routes/' + r.id + '/rating', json('PUT', { stars:n }));
+        myStars = s.my_rating; r.my_rating = myStars; showAvg(s.rating_avg, s.rating_count);
+        box.querySelectorAll('.tr-star').forEach(x => x.classList.toggle('on', Number(x.dataset.n) <= myStars)); say('Hodnocení uloženo.');
+      }catch(e){ say(e.message); }
+    }));
+    const save = box.querySelector('.tr-save'), del = box.querySelector('.tr-del');
+    if(save) save.addEventListener('click', async () => {
+      const t = box.querySelector('.tr-text').value.trim();
+      if(!t){ say('Napiš text recenze.'); return; }
+      const w = t.split(/\s+/).filter(Boolean).length; if(w > MAX_WORDS){ say('Recenze může mít nejvýš ' + MAX_WORDS + ' slov (teď ' + w + ').'); return; }
+      try{ const x = await api('/api/routes/' + r.id + '/review', json('PUT', { text:t })); renderReviews(r, x.reviews, showAvg, my); }catch(e){ say(e.message); }
+    });
+    if(del) del.addEventListener('click', async () => {
+      try{ const x = await api('/api/routes/' + r.id + '/review', { method:'DELETE' }); renderReviews(r, x.reviews || reviews.filter(v => Number(v.user_id) !== Number(me.id)), showAvg, my); }catch(e){ say(e.message); }
+    });
+  }
+
+  // ---------- vstup z komunita.js ----------
+  window.CendurTrasy = {
+    show(user, sub){
+      me = user || null;
+      root = document.getElementById('tr-root'); if(!root) return;
+      const id = parseInt(sub, 10);
+      if(id > 0){ detail(id); return; }
+      seq++; if(map){ map.remove(); map = null; mapMarker = null; }
+      if(!root.querySelector('.tr-list')) buildList();
+    }
+  };
+})();

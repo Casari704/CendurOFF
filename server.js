@@ -890,6 +890,11 @@ try {
   console.error('Body: modul se nepodařilo připojit:', e);
 }
 try {
+  require('./trasy-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
+} catch (e) {
+  console.error('Trasy: modul se nepodařilo připojit:', e);
+}
+try {
   require('./merch-api').mount(app, { pool, requireAuth, isAdmin });
 } catch (e) {
   console.error('Merch: modul se nepodařilo připojit:', e);

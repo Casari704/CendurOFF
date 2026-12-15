@@ -71,6 +71,8 @@
   function showTab(){
     let id = (location.hash || '').slice(1), sub = '';
     if(id.indexOf('napoveda-') === 0){ sub = id.slice(9); id = 'napoveda'; }   // #napoveda-<oddíl> otevře konkrétní část nápovědy
+    let trSub = '';
+    if(id.indexOf('trasy/') === 0){ trSub = id.slice(6); id = 'trasy'; }              // #trasy/<id> otevře detail trasy
     if(id.indexOf('zpravy-') === 0) id = 'zpravy';                                 // #zpravy-u=5 / #zpravy-notif / #zpravy-chat otevře konkrétní konverzaci
     if(!tabs.some(t => t.dataset.tab === id)) id = tabs[0].dataset.tab;
     curTab = id;
@@ -84,8 +86,19 @@
     if(id === 'napoveda') openHelp(sub);
     if(id === 'zpravy') openZpravy();
     if(id === 'lide') openLide();
+    if(id === 'trasy') openTrasy(trSub);
     // prohlížeč by na #merch apod. odskočil přímo k panelu (a schoval horní menu) – stránka se otevírá vždy od shora
     if(!sub){ window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0); }
+  }
+  // trasy (seznam a detail) se stáhnou až při prvním otevření záložky
+  let trP = null;
+  function openTrasy(sub){
+    if(!trP){
+      const cur = document.querySelector('script[src*="komunita.js"]');
+      const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+      trP = new Promise(res => { const s = document.createElement('script'); s.src = 'public/trasy.js' + v; s.onload = s.onerror = res; document.body.appendChild(s); });
+    }
+    trP.then(() => { if(window.CendurTrasy) window.CendurTrasy.show(me, sub); });
   }
   // nápověda se stáhne až při prvním otevření záložky
   let helpP = null;

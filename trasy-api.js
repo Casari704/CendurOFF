@@ -1,0 +1,120 @@
+// ---------------------------------------------------------------
+// CendurOFF – záložka Trasy v Komunitě (v5.142): lehký seznam tras + náhledy fotek
+//   GET  /api/trasy?q=&type=&sort=&limit=&offset=  – seznam bez bodů trasy (id, název, statistiky, autor, hodnocení, id náhledu)
+//   GET  /api/trasy/:id/me                          – smí přihlášený hodnotit (projel trasu)?
+//   GET  /api/photos/:id/thumb                      – malý náhled fotky (~20 kB), prohlížeč ho drží v mezipaměti
+//   PUT  /api/photos/:id/thumb                      – { data: 'data:image/jpeg;base64,…' } uloží náhled (autor fotky, majitel trasy, admin)
+//   GET  /api/admin/photos/missing-thumbs           – admin: fotky bez náhledu (jednorázové doplnění starých fotek)
+// Seznam nikdy neposílá celé fotky ani body trasy, takže zátěž dat zůstává nízká.
+// ---------------------------------------------------------------
+const { detectImageType } = require('./security');
+
+const SORTS = {
+  new: 'r.created_at DESC',
+  rating: 'rt.rating_avg DESC NULLS LAST, rt.rating_count DESC, r.created_at DESC',
+  long: 'r.distance_km DESC, r.created_at DESC',
+  climb: 'r.elev_gain_m DESC NULLS LAST, r.created_at DESC',
+};
+const TYPES = ['transport', 'cenduro', 'offroad'];
+const MAX_THUMB_CHARS = 150000;   // data URL náhledu (≈110 kB) – běžný náhled má 15–40 kB
+
+// tělo PUT: data URL jpeg/png/webp -> { buf, mime } nebo null
+function parseThumb(data) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(data || ''));
+  if (!m || String(data).length > MAX_THUMB_CHARS) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  const type = detectImageType(buf);
+  if (!type || type !== m[1]) return null;
+  return { buf, mime: type, dataUrl: 'data:' + type + ';base64,' + m[2] };
+}
+
+function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
+  let ready = null;
+  function ensure() {
+    if (!ready) {
+      ready = (async () => {
+        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS thumb TEXT');
+      })().catch(e => { ready = null; throw e; });
+    }
+    return ready;
+  }
+  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Trasy nejsou připravené.' }));
+
+  app.get('/api/trasy', whenReady, optionalAuth, async (req, res) => {
+    try {
+      const uid = req.user ? req.user.id : 0;
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 30);
+      const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+      const sort = SORTS[req.query.sort] || SORTS.new;
+      const type = TYPES.includes(req.query.type) ? req.query.type : null;
+      const q = String(req.query.q || '').trim().slice(0, 60);
+      const args = [uid];
+      let where = `r.deleted_at IS NULL AND (r.scope = 'online' OR r.owner_id = $1)`;
+      if (type) { args.push(type); where += ` AND r.route_type = $${args.length}`; }
+      if (q) { args.push('%' + q.replace(/[%_\\]/g, m => '\\' + m) + '%'); where += ` AND r.name ILIKE $${args.length}`; }
+      const total = (await pool.query(`SELECT COUNT(*)::int n FROM routes r WHERE ${where}`, args)).rows[0].n;
+      args.push(limit, offset);
+      const rows = (await pool.query(
+        `SELECT r.id, r.name, r.distance_km, r.elev_gain_m, r.route_type, r.scope, r.created_at,
+                u.id AS owner_id, u.display_name AS owner_display,
+                rt.rating_avg, COALESCE(rt.rating_count, 0) AS rating_count,
+                (SELECT p.id FROM photos p WHERE p.route_id = r.id AND p.thumb IS NOT NULL ORDER BY p.is_main DESC, p.created_at ASC LIMIT 1) AS thumb_id,
+                (SELECT COUNT(*)::int FROM photos p WHERE p.route_id = r.id) AS photo_count
+         FROM routes r JOIN users u ON u.id = r.owner_id
+         LEFT JOIN (SELECT route_id, AVG(stars)::float AS rating_avg, COUNT(*)::int AS rating_count FROM ratings GROUP BY route_id) rt ON rt.route_id = r.id
+         WHERE ${where}
+         ORDER BY ${sort}
+         LIMIT $${args.length - 1} OFFSET $${args.length}`, args)).rows;
+      res.json({ total, items: rows });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Trasy se nepodařilo načíst.' }); }
+  });
+
+  app.get('/api/trasy/:id/me', whenReady, requireAuth, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) return res.status(404).json({ error: 'Trasa nenalezena.' });
+      let can = atLeast(req, 'moderator');
+      if (!can) can = (await pool.query('SELECT 1 FROM route_rides WHERE route_id = $1 AND user_id = $2 LIMIT 1', [id, req.user.id])).rows.length > 0;
+      res.json({ can_rate: can });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se ověřit projetí.' }); }
+  });
+
+  app.get('/api/photos/:id/thumb', whenReady, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) return res.status(404).end();
+      const r = (await pool.query('SELECT thumb FROM photos WHERE id = $1', [id])).rows[0];
+      const t = r && parseThumb(r.thumb);
+      if (!t) return res.status(404).end();
+      res.set('Content-Type', t.mime);
+      res.set('Cache-Control', 'public, max-age=604800, immutable');
+      res.send(t.buf);
+    } catch (e) { console.error(e); res.status(500).end(); }
+  });
+
+  app.put('/api/photos/:id/thumb', whenReady, requireAuth, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) return res.status(404).json({ error: 'Fotka nenalezena.' });
+      const t = parseThumb(req.body && req.body.data);
+      if (!t) return res.status(400).json({ error: 'Náhled není platný obrázek (max. ~100 kB).' });
+      const p = (await pool.query(
+        'SELECT p.user_id, r.owner_id FROM photos p JOIN routes r ON r.id = p.route_id WHERE p.id = $1', [id])).rows[0];
+      if (!p) return res.status(404).json({ error: 'Fotka nenalezena.' });
+      if (!(isAdmin(req) || p.user_id === req.user.id || p.owner_id === req.user.id)) return res.status(403).json({ error: 'Nemáš oprávnění.' });
+      await pool.query('UPDATE photos SET thumb = $1 WHERE id = $2', [t.dataUrl, id]);
+      res.json({ ok: true });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Náhled se nepodařilo uložit.' }); }
+  });
+
+  app.get('/api/admin/photos/missing-thumbs', whenReady, requireAuth, async (req, res) => {
+    try {
+      if (!isAdmin(req)) return res.status(403).json({ error: 'Jen pro správce.' });
+      const rows = (await pool.query('SELECT id, route_id FROM photos WHERE thumb IS NULL ORDER BY id LIMIT 500')).rows;
+      const left = (await pool.query('SELECT COUNT(*)::int n FROM photos WHERE thumb IS NULL')).rows[0].n;
+      res.json({ left, items: rows });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se načíst fotky.' }); }
+  });
+}
+
+module.exports = { mount, _test: { parseThumb, SORTS } };
