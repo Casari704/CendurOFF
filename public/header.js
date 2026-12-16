@@ -53,7 +53,7 @@
       ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">+ Nahrát<span class="hdr-up-l"> ' + (page==='planovac' ? 'GPX' : 'trasu') + '</span></button>' : ''}
       <a class="btn hdr-msg" id="hdr-msg" href="komunita.html#zpravy" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
-      <button class="btn hdr-back" id="hdr-back" type="button" aria-label="Zpět na úvodní dlaždice">← Zpět</button>
+      <button class="btn hdr-back" id="hdr-back" type="button" title="Úvodní dlaždice" aria-label="Zpět na úvodní dlaždice"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="hb-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C8A62"/><stop offset="1" stop-color="#26442F"/></linearGradient><linearGradient id="hb-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A7A3E"/><stop offset="1" stop-color="#3B3820"/></linearGradient><linearGradient id="hb-g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A7A66"/><stop offset="1" stop-color="#25352B"/></linearGradient><linearGradient id="hb-g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D07A43"/><stop offset="1" stop-color="#8F4A26"/></linearGradient></defs><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g1)"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g2)"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g3)"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g4)"/></svg></button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
       <button class="btn user-btn hdr-wide" id="user-chip" type="button" hidden></button>
       <a class="btn hdr-wide" id="login-link" href="index.html${page==='atlas' ? '?atlas=1' : '?next=' + encodeURIComponent(current.href)}" hidden>Přihlásit se</a>
@@ -63,7 +63,7 @@
   if(!document.getElementById('nav-menu-style')){
     document.head.insertAdjacentHTML('beforeend', `<style id="nav-menu-style">
       header.topbar{flex-wrap:nowrap;}
-      .hdr-back{flex:none;font-weight:700;}
+      .hdr-back{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);border:1px solid rgba(199,154,62,.55);border-radius:8px;} .hdr-back svg{display:block;} .hdr-back:hover{border-color:#D9BC74;}
       .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
       .hdr-msg{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
       .hdr-msg[hidden]{display:none;}
