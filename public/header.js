@@ -392,7 +392,7 @@
     if(!menu || menu.querySelector('.scope-opts')) return;
     const box = document.createElement('div');
     box.className = 'scope-opts'; box.hidden = !user;
-    box.innerHTML = '<div class="layer-menu-title">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
+    box.innerHTML = '<div class="layer-menu-title layer-menu-sep">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
       SCOPE_BTNS.map(x => '<button type="button" class="scope-btn" data-scope="' + x[0] + '" role="menuitemradio">' + x[1] + '</button>').join('') + '</div>';
     const base = menu.querySelector('.base-opts');
     if(base) base.after(box); else menu.appendChild(box);
@@ -407,7 +407,7 @@
   }
   (function(){
     const st = document.createElement('style');
-    st.textContent = '.scope-opts[hidden]{display:none;}.scope-row{display:flex;gap:4px;padding:0 8px 8px;}.scope-btn{flex:1 1 0;padding:8px 4px;border:2px solid transparent;border-radius:9px;background:#F3EEDC;font:inherit;font-size:0.9rem;font-weight:700;color:inherit;cursor:pointer;}.scope-btn.active{border-color:var(--moss,#4b6b4b);background:#EAF0E6;color:#2E5E2A;}';
+    st.textContent = '.scope-opts[hidden]{display:none;}.scope-row{display:flex;gap:4px;padding:2px 8px 6px;}.scope-btn{flex:1;padding:3px 0;border:1px solid var(--line,#e5dcc0);border-radius:5px;background:var(--surface,#fff);font:600 0.72rem Roboto,sans-serif;color:var(--ink,#1d2b1f);cursor:pointer;}.scope-btn.active{background:var(--moss,#4b6b4b);border-color:var(--moss,#4b6b4b);color:#fff;}';
     document.head.appendChild(st);
   })();
 
