@@ -1885,7 +1885,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
       body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená mezi soukromými trasami. Zobrazíš ji přepnutím v nabídce vrstev na mapě (Zobrazené trasy).' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
+    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená jako soukromá.' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();
@@ -3528,7 +3528,7 @@ if(recBtn){
       closeRideDialog();
       resetRideForm();
       recClear();
-      toast(route.scope === 'personal' ? 'Jízda byla uložena do soukromých tras.' : 'Jízda byla uložena do veřejných tras.');
+      toast(route.scope === 'personal' ? 'Jízda byla uložena jako soukromá.' : 'Jízda byla uložena jako veřejná.');
       if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
       await loadRoutes();
       openDetail(route.id);
