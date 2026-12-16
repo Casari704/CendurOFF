@@ -138,7 +138,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).end();
-      // náhledy se veřejně servírují jen u tras z veřejného atlasu (fotky soukromých tras zůstávají soukromé)
+      // náhledy se veřejně servírují jen u tras z veřejných tras (fotky soukromých tras zůstávají soukromé)
       const r = (await pool.query("SELECT p.thumb FROM photos p JOIN routes r ON r.id = p.route_id WHERE p.id = $1 AND r.scope = 'online' AND r.deleted_at IS NULL", [id])).rows[0];
       const t = r && parseThumb(r.thumb);
       if (!t) return res.status(404).end();

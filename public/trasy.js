@@ -39,7 +39,7 @@
   function buildList(){
     root.innerHTML =
       '<div class="tr-filters">' +
-        (me ? '<select class="k-in tr-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select>' : '') +
+        (me ? '<select class="k-in tr-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejné trasy</option><option value="mine">Soukromé trasy</option><option value="all">Vše</option></select>' : '') +
         '<select class="k-in tr-kraj" aria-label="Kraj"><option value="">Všechny kraje</option>' + Object.keys(KRAJE).map(k => '<option value="' + k + '">' + (k === 'CZ10' || k === 'CZ63' ? KRAJE[k] : KRAJE[k] + ' kraj') + '</option>').join('') + '<option value="none">Mimo ČR</option></select>' +
         '<select class="k-in tr-type" aria-label="Typ trasy"><option value="">Všechny typy</option>' + Object.keys(TYPES).map(k => '<option value="' + k + '">' + TYPES[k].label + '</option>').join('') + '</select>' +
         '<select class="k-in tr-sort" aria-label="Řazení">' + SORTS.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select>' +
@@ -66,7 +66,7 @@
     loadList(true);
   }
   const SCOPE_API = { atlas:'online', mine:'personal', all:'all' };
-  const SCOPE_NOTE = { atlas:'Trasy sdílené s ostatními. Klepnutím na trasu otevřeš její detail.', mine:'Tvoje soukromé trasy, nikdo jiný je nevidí.', all:'Veřejný i soukromý atlas dohromady.' };
+  const SCOPE_NOTE = { atlas:'Trasy sdílené s ostatními. Klepnutím na trasu otevřeš její detail.', mine:'Tvoje soukromé trasy, nikdo jiný je nevidí.', all:'Veřejné i soukromé trasy dohromady.' };
   function syncScope(){
     const sc = root.querySelector('.tr-scope'); if(sc) sc.value = st.scope;
   }
@@ -119,7 +119,7 @@
       box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
       st.offset += d.items.length; st.total = d.total;
       cnt.textContent = (d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') + ' · ' : '') + (SCOPE_NOTE[st.scope] || SCOPE_NOTE.atlas);
-      if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type && !st.kraj ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
+      if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type && !st.kraj ? 'Zatím nemáš žádné soukromé trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
     }catch(e){ if(my !== st.seq) return; if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
     st.busy = false;

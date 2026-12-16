@@ -355,7 +355,7 @@
 
   // v5.14: které trasy se zobrazují – Atlas (sdílené) / Moje trasy (osobní) / Vše; volí se v hlavním menu, platí pro Atlas, plánovač i roadbook
   const SCOPE_KEY = 'cenduroff.scope';
-  const SCOPE_NOTE = { atlas:'sdílené s ostatními', mine:'jen moje, nikdo jiný je nevidí', all:'veřejný i soukromý atlas dohromady' };
+  const SCOPE_NOTE = { atlas:'sdílené s ostatními', mine:'jen moje, nikdo jiný je nevidí', all:'veřejné i soukromé trasy dohromady' };
   function scopeMode(){
     if(!user) return 'atlas';
     let v = null; try{ v = localStorage.getItem(SCOPE_KEY); }catch(e){}

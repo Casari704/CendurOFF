@@ -44,7 +44,7 @@ const ERR_KEEP_DAYS = 60;
 // „Projel“ = záznam v route_rides (aspoň 20 % trasy, nejvýš 1× za 24 h – stejně jako počet projetí);
 // v4.5: u „projel X tras“ a Dakaristy se počítá i opakované projetí stejné trasy (po 24 h).
 // „Někdo jiný“ = jiný schválený člen než majitel odznaku.
-// v5.45: odznaky a hodnosti za obsah (vlastní trasy, záznamy, fotky, recenze) se počítají jen z veřejného atlasu (scope='online');
+// v5.45: odznaky a hodnosti za obsah (vlastní trasy, záznamy, fotky, recenze) se počítají jen z veřejných tras (scope='online');
 //        najeté km a projeté trasy se počítají ze všeho (jízda je skutečná i po soukromé trase).
 // ---------------------------------------------------------------
 async function riderStats(pool, uid){

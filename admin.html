@@ -9,8 +9,8 @@
 <title>CendurOFF Admin sekce</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.168">
-<link rel="stylesheet" href="public/faq.css?v=5.168">
+<link rel="stylesheet" href="public/style.css?v=5.169">
+<link rel="stylesheet" href="public/faq.css?v=5.169">
 <style>
   .a-wrap{max-width:1800px;margin:0 auto;padding:24px 20px 60px;}   /* v4.61: na velkém monitoru širší tabulky */
   .a-wrap h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);}
@@ -92,7 +92,7 @@
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:0.76rem;background:#F6F3EA;border-radius:4px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:0.8rem;color:var(--ink-soft);}
 </style>
-<link rel="stylesheet" href="public/theme.css?v=5.168">
+<link rel="stylesheet" href="public/theme.css?v=5.169">
 </head>
 <body class="faq-page">
 <header class="topbar" data-page="admin"></header>
@@ -157,12 +157,12 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.168"></script>
-<script src="public/errors.js?v=5.168"></script>
-<script src="public/rider.js?v=5.168"></script>
-<script src="public/header.js?v=5.168"></script>
-<script src="public/thumb.js?v=5.168"></script>
-<script src="public/pwa.js?v=5.168"></script>
+<script src="public/config.js?v=5.169"></script>
+<script src="public/errors.js?v=5.169"></script>
+<script src="public/rider.js?v=5.169"></script>
+<script src="public/header.js?v=5.169"></script>
+<script src="public/thumb.js?v=5.169"></script>
+<script src="public/pwa.js?v=5.169"></script>
 <script>
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
@@ -407,7 +407,7 @@
     return '<tr class="det a-remove"><td colspan="14"><div class="a-remove-in"><b>Body: ' + esc(u.display_name) + '</b> · zůstatek ' + (p.balance + ' b.') + ' · extra sloty ' + p.extra_slots +
       '<p class="pt-line"><input type="number" id="pt-amt" placeholder="+ / − body" > <input type="text" id="pt-note" placeholder="Poznámka" maxlength="200" > ' +
       '<button class="a-btn green" type="button" data-pt-adjust="' + u.id + '">Upravit body</button> <button class="a-btn" type="button" data-pt-zero="' + u.id + '">Vynulovat</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|500|Nákup trika">+ Triko 500</button> <button class="a-btn" type="button" data-pt-quick="' + u.id + '|100|Nákup samolepky">+ Samolepka 100</button></p>' +
-      '<p class="pt-line">Extra sloty soukromého atlasu: <input type="number" id="pt-slots" min="0" value="' + p.extra_slots + '" > <button class="a-btn" type="button" data-pt-slots="' + u.id + '">Uložit sloty</button></p>' +
+      '<p class="pt-line">Extra sloty soukromých tras: <input type="number" id="pt-slots" min="0" value="' + p.extra_slots + '" > <button class="a-btn" type="button" data-pt-slots="' + u.id + '">Uložit sloty</button></p>' +
       '<div id="pt-hist" class="a-note">Načítám historii…</div><button class="a-btn" type="button" data-pt-close="1">Zavřít</button></div></td></tr>';
   }
   async function loadPtsMap(){
@@ -621,7 +621,7 @@
   // ---------- v5.12: body ----------
   const PTS_IN = [
     ['start_credit','Startovní kredit','jednou pro každého nového člena'],
-    ['reward_route','Nová trasa ve veřejném atlasu','ne za odvozené / duplicitní trasy'],
+    ['reward_route','Nová veřejná trasa','ne za odvozené / duplicitní trasy'],
     ['reward_route_min_km','Nejkratší trasa s odměnou','v km, ne v bodech'],
     ['reward_photo','Fotka k trase','max. 3 odměněné na trasu'],
     ['reward_review','Recenze s textem','aspoň 10 slov, jednou na trasu'],

@@ -145,7 +145,7 @@
     const u = user();
     if(!u){ say('Pro hlášení problému se přihlas.'); return; }
     if(!route || !Array.isArray(route.points)) return;
-    if(route.scope && route.scope !== 'online'){ say('Problémy se hlásí jen u tras ve veřejném atlasu.'); return; }
+    if(route.scope && route.scope !== 'online'){ say('Problémy se hlásí jen u veřejných tras.'); return; }
     const gps = ctx.pos && ctx.pos();
     let loc = startPos || null;
     if(!loc && gps){ const s = snap(route.points, gps[0], gps[1]); if(s && s.dist <= NEAR_M) loc = { lat: s.lat, lng: s.lng }; }

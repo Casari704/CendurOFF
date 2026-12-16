@@ -107,8 +107,8 @@
           </select>
           <label for="ride-scope">Kam trasu uložit</label>
           <select id="ride-scope">
-            <option value="online">Veřejný atlas (vidí všichni)</option>
-            <option value="personal">Soukromý atlas (jen já)</option>
+            <option value="online">Veřejné trasy (vidí všichni)</option>
+            <option value="personal">Soukromé trasy (jen já)</option>
           </select>
           <div class="form-msg" id="ride-msg"></div>
           <button class="primary-btn" id="ride-save" type="button">Uložit</button>
@@ -1506,8 +1506,8 @@ async function openDetail(id){
       <button class="ghost-btn" id="download-gpx-btn" type="button">Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
-      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit ve veřejném atlasu</button>` : ''}
-      ${isOwner && route.scope !== 'personal' ? `<button class="ghost-btn" id="unpublish-route-btn" type="button">Vrátit do soukromého atlasu</button>` : ''}
+      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit trasu</button>` : ''}
+      ${isOwner && route.scope !== 'personal' ? `<button class="ghost-btn" id="unpublish-route-btn" type="button">Vrátit do soukromých tras</button>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1601,7 +1601,7 @@ async function openDetail(id){
   const pubBtn = document.getElementById('publish-route-btn');
   if(pubBtn) pubBtn.addEventListener('click', ()=> {
     if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni ve veřejném atlasu a dostaneš za ni body. Později ji můžeš vrátit do soukromého atlasu, body za zveřejnění se ti ale strhnou.',
+    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni mezi veřejnými trasami a dostaneš za ni body. Později ji můžeš vrátit do soukromých tras, body za zveřejnění se ti ale strhnou.',
       yes:{ label:'Zveřejnit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/publish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
         toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4000); } } },
       no:{ label:'Zrušit' } });
@@ -1609,7 +1609,7 @@ async function openDetail(id){
   const unpubBtn = document.getElementById('unpublish-route-btn');
   if(unpubBtn) unpubBtn.addEventListener('click', ()=> {
     if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Vrátit do soukromého atlasu', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.',
+    window.CendurHeader.ask({ title:'Vrátit do soukromých tras', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.',
       yes:{ label:'Vrátit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/unpublish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
         toast(r.pointsRevoked ? 'Trasa je soukromá, strženo ' + r.pointsRevoked + ' b.' : 'Trasa je soukromá.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4500); } } },
       no:{ label:'Zrušit' } });
@@ -1876,7 +1876,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
   const routeType = document.getElementById('route-type').value;
   if(!routeType){ msg.textContent='Vyberte typ trasy.'; return; }
   if(!pendingPoints){ msg.textContent='GPX soubor se ještě nepodařilo přečíst, zkuste ho vybrat znovu.'; return; }
-  if(!document.getElementById('route-scope').value){ msg.textContent='Vyberte, kam trasu uložit (veřejný nebo soukromý atlas).'; return; }
+  if(!document.getElementById('route-scope').value){ msg.textContent='Vyberte, kam trasu uložit (veřejné nebo soukromé trasy).'; return; }
   msg.textContent='Nahrávám…';
   try{
     const route = await api('/api/routes', {
@@ -1885,7 +1885,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
       body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v soukromém atlasu. Zobrazíš ji přepnutím v nabídce vrstev na mapě (Zobrazené trasy).' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
+    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená mezi soukromými trasami. Zobrazíš ji přepnutím v nabídce vrstev na mapě (Zobrazené trasy).' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();
@@ -1894,13 +1894,13 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
     openDetail(route.id);
   }catch(e){
     msg.textContent = e.message || 'Soubor se nepodařilo zpracovat.';
-    // v5.158: trasa 300–600 km do veřejného atlasu: nabídka rozdělení na 2 trasy (delší jen do soukromého, bez nabídky)
+    // v5.158: trasa 300–600 km do veřejných tras: nabídka rozdělení na 2 trasy (delší jen do soukromého, bez nabídky)
     if(e && e.data && e.data.tooLong && e.data.km <= 600 && pendingPoints && window.CendurHeader && window.CendurHeader.ask){
       let cum = [0]; for(let i = 1; i < pendingPoints.length; i++) cum.push(cum[i-1] + haversine(pendingPoints[i-1], pendingPoints[i]));
       const total = cum[cum.length - 1]; let cut = 1; while(cut < cum.length - 1 && cum[cut] < total / 2) cut++;
       const a = pendingPoints.slice(0, cut + 1), b = pendingPoints.slice(cut);
       if(cum[cut] / 1000 <= 300 && (total - cum[cut]) / 1000 <= 300){
-        window.CendurHeader.ask({ title:'Trasa je příliš dlouhá', msg: e.message + ' Můžeme ji rozdělit na 2 trasy, nebo ji uložit do soukromého atlasu.', choices:[
+        window.CendurHeader.ask({ title:'Trasa je příliš dlouhá', msg: e.message + ' Můžeme ji rozdělit na 2 trasy, nebo ji uložit do soukromých tras.', choices:[
           { label:'Rozdělit na 2 trasy', fn: async ()=> {
               try{
                 msg.textContent = 'Nahrávám…';
@@ -1912,14 +1912,14 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
                 await loadRoutes(); openDetail(r1.id);
               }catch(x){ msg.textContent = x.message || 'Nahrání se nepodařilo.'; }
           } },
-          { label:'Uložit do soukromého atlasu', fn: ()=> { document.getElementById('route-scope').value = 'personal'; document.getElementById('confirm-upload').click(); } },
+          { label:'Uložit do soukromých tras', fn: ()=> { document.getElementById('route-scope').value = 'personal'; document.getElementById('confirm-upload').click(); } },
           { label:'Zavřít' } ] });
       }
     }
     if(e && e.data && e.data.slotsFull && window.CendurHeader && window.CendurHeader.ask){
-      window.CendurHeader.ask({ title:'Soukromý atlas je plný', msg: e.message, choices:[
+      window.CendurHeader.ask({ title:'Soukromé trasy jsou plné', msg: e.message, choices:[
         { label:'Koupit slot a nahrát', fn: async ()=> { try{ await api('/api/points/slot', { method:'POST' }); document.getElementById('confirm-upload').click(); }catch(x){ msg.textContent = x.message; } } },
-        { label:'Nahrát do veřejného atlasu', fn: ()=> { document.getElementById('route-scope').value = 'online'; document.getElementById('confirm-upload').click(); } },
+        { label:'Nahrát do veřejných tras', fn: ()=> { document.getElementById('route-scope').value = 'online'; document.getElementById('confirm-upload').click(); } },
         { label:'Zavřít' } ] });
     }
   }
@@ -3515,7 +3515,7 @@ if(recBtn){
     if(rec.points.length < 2){ msg.textContent = 'Záznam zatím nemá dost bodů.'; return; }
     if(!name){ msg.textContent = 'Zadejte název trasy.'; return; }
     if(!routeType){ msg.textContent = 'Vyberte typ trasy.'; return; }
-    if(!document.getElementById('ride-scope').value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejný nebo soukromý atlas).'; return; }
+    if(!document.getElementById('ride-scope').value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejné nebo soukromé trasy).'; return; }
     msg.textContent = 'Ukládám…';
     const btn = document.getElementById('ride-save');
     btn.disabled = true;
@@ -3528,7 +3528,7 @@ if(recBtn){
       closeRideDialog();
       resetRideForm();
       recClear();
-      toast(route.scope === 'personal' ? 'Jízda byla uložena do soukromého atlasu.' : 'Jízda byla uložena do veřejného atlasu.');
+      toast(route.scope === 'personal' ? 'Jízda byla uložena do soukromých tras.' : 'Jízda byla uložena do veřejných tras.');
       if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
       await loadRoutes();
       openDetail(route.id);

@@ -194,12 +194,12 @@ async function statsWithElevation(points) {
 }
 
 const ROUTE_TYPES = ['transport', 'cenduro', 'offroad'];
-// v5.156: trasa delší než 300 km jde uložit jen do soukromého atlasu (nahrání, záznam, plánovač, přepsání i zveřejnění)
+// v5.156: trasa delší než 300 km jde uložit jen do soukromých tras (nahrání, záznam, plánovač, přepsání i zveřejnění)
 const MAX_ROUTE_KM = 300;
 function tooLong(points, scope) {
   if (scope === 'personal') return null;
   const km = computeStats(points).distanceKm;
-  return km > MAX_ROUTE_KM ? { error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde uložit jen do soukromého atlasu.', tooLong: true, km: Math.round(km) } : null;
+  return km > MAX_ROUTE_KM ? { error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde uložit jen do soukromých tras.', tooLong: true, km: Math.round(km) } : null;
 }
 
 function signToken(user) {
@@ -474,7 +474,7 @@ async function routeGuard(req, res, next) {
     if (!r || r.scope !== 'personal') return next();
     if (!req.user || (req.user.id !== r.owner_id && !isAdmin(req))) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (req.baseUrl.startsWith('/api/roadbooks') && req.method !== 'GET' && req.method !== 'DELETE')
-      return res.status(400).json({ error: 'Roadbook jde vytvořit jen u trasy ve veřejném atlasu.' });
+      return res.status(400).json({ error: 'Roadbook jde vytvořit jen u veřejné trasy.' });
     next();
   } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
 }
@@ -536,7 +536,7 @@ app.get('/api/routes/:id', optionalAuth, async (req, res) => {
   }
 });
 
-// v5.107: admini dostávají upozornění, když někdo přidá (nebo zveřejní) či smaže trasu ve veřejném atlasu
+// v5.107: admini dostávají upozornění, když někdo přidá (nebo zveřejní) či smaže trasu ve veřejných trasách
 async function notifyAdmins(exceptId, type, text, link) {
   try {
     if (!app.locals.notify) return;
@@ -560,7 +560,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     const scope = req.body.scope === 'personal' ? 'personal' : 'online';
     if (scope === 'personal' && req.body.fromRecording !== true && app.locals.slotInfo) {
       const sl = await app.locals.slotInfo(req.user.id);
-      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejném atlasu.', slotsFull: true, slots: sl });
+      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromé trasy jsou plné (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejných trasách.', slotsFull: true, slots: sl });
     }
     const longMsg = tooLong(clean, scope);
     if (longMsg) return res.status(400).json(longMsg);
@@ -596,7 +596,7 @@ app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
     if (!canEdit(req, r.owner_id)) return res.status(403).json({ error: 'Trasu může zveřejnit jen vlastník.' });
     if (r.scope === 'online') return res.json({ scope: 'online', pointsAwarded: 0 });
     const km = Number((await pool.query('SELECT distance_km FROM routes WHERE id = $1', [req.params.id])).rows[0].distance_km) || 0;
-    if (km > MAX_ROUTE_KM) return res.status(400).json({ error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde mít jen v soukromém atlasu.' });
+    if (km > MAX_ROUTE_KM) return res.status(400).json({ error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde mít jen v soukromých trasách.' });
     await pool.query(`UPDATE routes SET scope = 'online' WHERE id = $1`, [req.params.id]);
     const pts = app.locals.pointsForRoute ? await app.locals.pointsForRoute(Number(req.params.id), req.body && req.body.derived === true) : 0;
     res.json({ scope: 'online', pointsAwarded: pts });
@@ -605,7 +605,7 @@ app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
     if (pr) notifyAdmins(req.user.id, 'route', (req.user.displayName || 'Někdo') + ' zveřejnil(a) trasu „' + pr.name + '“ (' + (Number(pr.distance_km) || 0).toFixed(1) + ' km).', 'index.html?trasa=' + pr.id);
   } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo zveřejnit.' }); }
 });
-// v5.152: vrácení do soukromého atlasu – majitel (strhne se odměna za zveřejnění, zabere soukromý slot) nebo admin (bez stržení)
+// v5.152: vrácení do soukromých tras – majitel (strhne se odměna za zveřejnění, zabere soukromý slot) nebo admin (bez stržení)
 app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
   try {
     const r = (await pool.query('SELECT owner_id, scope, source FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
@@ -615,11 +615,11 @@ app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
     if (r.scope === 'personal') return res.json({ scope: 'personal', pointsRevoked: 0 });
     if (owner && r.source !== 'record' && app.locals.slotInfo) {
       const sl = await app.locals.slotInfo(req.user.id);
-      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo jinou soukromou trasu smaž.', slotsFull: true, slots: sl });
+      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromé trasy jsou plné (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo jinou soukromou trasu smaž.', slotsFull: true, slots: sl });
     }
     await pool.query(`UPDATE routes SET scope = 'personal' WHERE id = $1`, [req.params.id]);
     let revoked = 0;
-    if (owner && app.locals.points) revoked = await app.locals.points.clawback(Number(req.params.id), 'Trasa vrácena do soukromého atlasu – odměna vrácena');
+    if (owner && app.locals.points) revoked = await app.locals.points.clawback(Number(req.params.id), 'Trasa vrácena do soukromých tras – odměna vrácena');
     try { await pool.query(`DELETE FROM posts WHERE route_id = $1 AND kind = 'aktuality'`, [req.params.id]); } catch (e) { /* novinky nemusí existovat */ }   // novinka by ukazovala na soukromou trasu
     res.json({ scope: 'personal', pointsRevoked: revoked });
   } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo vrátit.' }); }

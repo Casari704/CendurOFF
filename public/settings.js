@@ -29,7 +29,7 @@
       if(window.CendurHeader) window.CendurHeader.setPoints(d.balance, d.unlimited);
       $('s-pts').textContent = d.unlimited ? 'Neomezeně' : d.balance + ' b.';
       $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
-      $('s-slots').textContent = 'Soukromý atlas ' + d.slots.used + ' / ' + d.slots.limit + ' tras';
+      $('s-slots').textContent = 'Soukromé trasy: ' + d.slots.used + ' / ' + d.slots.limit;
       $('s-slots-note').textContent = 'Další slot ' + d.slotPrice + ' b.';
       $('s-slot-buy').hidden = false; $('s-slot-buy').textContent = 'Koupit slot (' + d.slotPrice + ' b.)';
       const ul = $('s-pts-hist'); ul.innerHTML = '';
@@ -42,10 +42,10 @@
     const c = await window.CendurHeader.ptsRules(); if(!c) return; const b = window.CendurHeader.bodu;
     const row = (k, t) => c[k] > 0 ? '<li>' + t.replace('{p}', '<b>' + b(c[k]) + '</b>') + '</li>' : '';
     ul.innerHTML = '<li><b>Získáš:</b></li>' +
-      row('reward_route', 'Přidání nové trasy do veřejného atlasu (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'Přidání fotky k trase: {p}') + row('reward_review', 'Napsání recenze trasy (od 10 slov): {p}') +
+      row('reward_route', 'Přidání nové veřejné trasy (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'Přidání fotky k trase: {p}') + row('reward_review', 'Napsání recenze trasy (od 10 slov): {p}') +
       row('reward_place', 'Přidání nového místa: {p}') + row('reward_event', 'Přidání nové akce: {p}') + row('reward_rank', 'Získání nové hodnosti: {p}') + row('reward_badge', 'Získání nového odznaku: {p}') +
       (c.daily_cap > 0 ? '<li class="s-hint">Maximálně ' + b(c.daily_cap) + ' denně (hodnosti a odznaky se nepočítají).</li>' : '') +
-      '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromého atlasu: {p}') + (c.slots_free ? '<li>Tras v soukromém atlasu zdarma: ' + c.slots_free + '.</li>' : '');
+      '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromých tras: {p}') + (c.slots_free ? '<li>Tras v soukromých trasách zdarma: ' + c.slots_free + '.</li>' : '');
   }
   document.addEventListener('click', async e => {
     if(!e.target || e.target.id !== 's-slot-buy') return;

@@ -1386,7 +1386,7 @@ async function doSave(overwrite){
   if(!v.routeType){ msg.textContent = 'Vyberte typ trasy.'; return; }
   const points = assemble();
   if(points.length < 2){ msg.textContent = 'Trasa musí mít aspoň dva body.'; return; }
-  if(!overwrite && !(document.getElementById('pl-scope')||{}).value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejný nebo soukromý atlas).'; return; }
+  if(!overwrite && !(document.getElementById('pl-scope')||{}).value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejné nebo soukromé trasy).'; return; }
   if(overwrite && !confirm('Přepsat uloženou trasu „' + editing.name + '“ touto verzí?')) return;
   msg.textContent = 'Ukládám…';
   const buttons = saveOverlay.querySelectorAll('button');
