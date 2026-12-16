@@ -194,11 +194,12 @@ async function statsWithElevation(points) {
 }
 
 const ROUTE_TYPES = ['transport', 'cenduro', 'offroad'];
-// v5.156: nejdelší povolená trasa (nahrání, záznam, plánovač i přepsání trasy)
+// v5.156: trasa delší než 300 km jde uložit jen do soukromého atlasu (nahrání, záznam, plánovač, přepsání i zveřejnění)
 const MAX_ROUTE_KM = 300;
-function tooLong(points) {
+function tooLong(points, scope) {
+  if (scope === 'personal') return null;
   const km = computeStats(points).distanceKm;
-  return km > MAX_ROUTE_KM ? 'Trasa je příliš dlouhá (' + km.toFixed(0).replace('.', ',') + ' km). Nejdelší povolená trasa má ' + MAX_ROUTE_KM + ' km – rozděl ji na více tras.' : null;
+  return km > MAX_ROUTE_KM ? 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde uložit jen do soukromého atlasu.' : null;
 }
 
 function signToken(user) {
@@ -561,7 +562,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
       const sl = await app.locals.slotInfo(req.user.id);
       if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejném atlasu.', slotsFull: true, slots: sl });
     }
-    const longMsg = tooLong(clean);
+    const longMsg = tooLong(clean, scope);
     if (longMsg) return res.status(400).json({ error: longMsg });
     const stats = await statsWithElevation(clean);
     clean = stats.points;
@@ -594,6 +595,8 @@ app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
     if (!r) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (!canEdit(req, r.owner_id)) return res.status(403).json({ error: 'Trasu může zveřejnit jen vlastník.' });
     if (r.scope === 'online') return res.json({ scope: 'online', pointsAwarded: 0 });
+    const km = Number((await pool.query('SELECT distance_km FROM routes WHERE id = $1', [req.params.id])).rows[0].distance_km) || 0;
+    if (km > MAX_ROUTE_KM) return res.status(400).json({ error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde mít jen v soukromém atlasu.' });
     await pool.query(`UPDATE routes SET scope = 'online' WHERE id = $1`, [req.params.id]);
     const pts = app.locals.pointsForRoute ? await app.locals.pointsForRoute(Number(req.params.id), req.body && req.body.derived === true) : 0;
     res.json({ scope: 'online', pointsAwarded: pts });
@@ -627,7 +630,7 @@ app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
 // ---------------------------------------------------------------
 app.patch('/api/routes/:id', requireAuth, async (req, res) => {
   try {
-    const routeResult = await pool.query('SELECT owner_id FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
+    const routeResult = await pool.query('SELECT owner_id, scope FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
     const route = routeResult.rows[0];
     if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (!canEdit(req, route.owner_id)) return res.status(403).json({ error: 'Trasu může upravovat jen vlastník (nebo admin).' });
@@ -644,7 +647,7 @@ app.patch('/api/routes/:id', requireAuth, async (req, res) => {
       let clean = req.body.points
         .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
         .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-      const longMsg = tooLong(clean);
+      const longMsg = tooLong(clean, route.scope);
       if (longMsg) return res.status(400).json({ error: longMsg });
       const stats = await statsWithElevation(clean);
       clean = stats.points;
