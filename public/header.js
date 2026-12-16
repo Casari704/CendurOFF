@@ -77,7 +77,7 @@
       header.topbar .brand{overflow:hidden;text-overflow:ellipsis;}
       header.topbar .site-actions{flex-wrap:nowrap;margin-left:auto;}
       @media (max-width:760px){ header.topbar .hdr-wide{display:none !important;} header.topbar .site-actions{display:flex;} }
-      #tile-menu{position:fixed;inset:0;z-index:5000;background:#101810;color:#EFEAD8;display:none;
+      #tile-menu{position:fixed;inset:0;z-index:5000;background:radial-gradient(75% 85% at 50% 22%,#22372A 0%,#19271E 48%,#101713 100%) #101713;color:#F1EEE2;display:none;
         padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);
         box-sizing:border-box;font-family:'Roboto',sans-serif;}
       #tile-menu.open{display:grid;}
@@ -89,28 +89,29 @@
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
       .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;}
       .tm-head .tm-uv span{margin-left:0;}
-      .tm-sc{font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
+      .tm-sc{color:#E0C27A;font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
       .tm-grp{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;}
       .tm-tile{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
         gap:4px;padding:10px;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:800;font-size:1.25rem;line-height:1.1;
-        border:1px solid rgba(199,154,62,.5);box-sizing:border-box;min-height:0;transition:filter .15s,border-color .15s;}
-      .tm-tile:hover,.tm-s:hover{border-color:#E0C27A;}
-      .tm-tile small{font-family:'Roboto',sans-serif;font-weight:500;font-size:0.8rem;opacity:.9;}
+        border:1px solid #3A5041;box-sizing:border-box;min-height:0;transition:filter .15s,border-color .15s;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.22);}
+      .tm-tile:hover,.tm-s:hover{border-color:#D9BC74;}
+      .tm-tile small{font-family:'Roboto',sans-serif;font-weight:500;font-size:0.8rem;color:#C3CBBE;}
       .tm-tile:active{filter:brightness(1.1);}
-      .tm-an{background:#456340;color:#fff;font-size:1.8rem;letter-spacing:0.18em;} .tm-an small{letter-spacing:normal;font-size:0.9rem;} .tm-ap{background:#314A2D;color:#fff;}
-      .tm-rp{background:#C99400;color:#111;}
+      .tm-an{background:linear-gradient(135deg,#2C523A 0%,#233D2D 50%,#1B2C21 100%);border-color:#6A8159;color:#F6F3E8;font-size:1.8rem;letter-spacing:0.18em;} .tm-an small{letter-spacing:normal;font-size:0.9rem;} .tm-ap{background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);color:#F6F3E8;}
+      .tm-rp{background:linear-gradient(145deg,#3B3820 0%,#262B1C 55%,#191F17 100%);border-color:#6E6035;color:#F6F3E8;}
       .tm-grp.tm-one{grid-template-columns:1fr !important;}
       /* příprava: 1 → 2 (šipka mezi dlaždicemi) */
       .tm-steps{position:relative;}
       .tm-steps::after{content:'→';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
-        background:#101810;color:#F1D79A;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;pointer-events:none;}
+        background:#141D17;border:1px solid #6E6035;box-sizing:border-box;color:#E0C27A;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;pointer-events:none;}
       .tm-tile .tm-n{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;font-size:0.8rem;
-        background:rgba(0,0,0,.25);margin-bottom:2px;}
+        background:rgba(199,154,62,.16);border:1px solid rgba(199,154,62,.45);box-sizing:border-box;color:#E0C27A;margin-bottom:2px;}
       .tm-side{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
-      .tm-s{border-radius:8px;background:#26342A;border:1px solid rgba(199,154,62,.3);color:#EFEAD8;display:flex;align-items:center;justify-content:center;transition:border-color .15s;letter-spacing:0.02em;
+      .tm-s{border-radius:8px;background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);border:1px solid #34483A;color:#F1EEE2;display:flex;align-items:center;justify-content:center;transition:border-color .15s;letter-spacing:0.02em;
         text-align:center;padding:12px 8px;font-weight:700;font-size:0.98rem;text-decoration:none;font-family:inherit;cursor:pointer;min-height:48px;box-sizing:border-box;}
       /* na šířku: nahoře ATLAS přes dva sloupce, pod ním příprava (1 → 2); vpravo podélné dlaždice
          začínající ve stejné linii jako ATLAS */
