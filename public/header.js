@@ -17,6 +17,22 @@
   const header = document.querySelector('header.topbar[data-page]');
   if(!header) return;
   const page = header.dataset.page;
+  // v5.178: Můj účet a Admin mají pod hlavičkou stejné menu Navigace + Web jako Komunita (odkazy na záložky Webu), aby šlo rychle přeskočit jinam
+  if(page === 'nastaveni' || page === 'admin'){
+    try{
+      const src = (document.currentScript && document.currentScript.src) || '', vq = src.indexOf('?') > -1 ? src.slice(src.indexOf('?')) : '';
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'public/komunita.css' + vq;
+      const th = document.querySelector('link[href*="theme.css"]');       // před theme.css, aby motiv zůstal poslední
+      if(th) th.parentNode.insertBefore(css, th); else document.head.appendChild(css);
+      const TABS = [['aktuality','Aktuality'],['trasy','Trasy'],['top10','TOP 10'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
+      const wrap = document.createElement('div');
+      wrap.className = 'k-wrap k-navbar';
+      wrap.style.paddingBottom = '0';
+      wrap.innerHTML = '<div class="k-apps" aria-label="Navigace"><span>Navigace:</span><a href="index.html?atlas=1">Atlas</a><a href="planovac.html">Plánovač</a><a href="roadbook-planner.html">Roadbook</a></div>' +
+        '<nav class="k-tabs" aria-label="Web"><span class="k-nav-l">Web:</span>' + TABS.map(t => '<a class="k-tab" href="komunita.html#' + t[0] + '">' + t[1] + '</a>').join('') + '</nav>';
+      header.insertAdjacentElement('afterend', wrap);
+    }catch(e){}
+  }
   // pořadí v nabídce: Atlas | Roadbook | Merch + FAQ (skupiny oddělené čárou)
   const PAGES = [
     { id:'atlas',    label:'Atlas',         href:'index.html?atlas=1' },
