@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------
 (function(){
   const API = () => window.CENDUROFF_API_URL || '';
-  const CATS = { vyhlidka:'Vyhlídka', obcerstveni:'Občerstvení', terenni:'Terénní zajímavost', pamatka:'Památka', priroda:'Příroda', opustene:'Opuštěné místo', ostatni:'Ostatní' };
+  const CATS = { obcerstveni:'Občerstvení', terenni:'Terénní zajímavost', priroda:'Příroda', opustene:'Opuštěné místo', ostatni:'Ostatní' };
   const MIN_ZOOM = 9;
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 17.4l-6 3.3 1.3-6.6L2.4 9.5l6.7-.8z" fill="#FACC15" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   let on = (() => { try{ return localStorage.getItem('cenduroff.placesOn') === '1'; }catch(e){ return false; } })();

@@ -14,7 +14,7 @@
 const { detectImageType } = require('./security');
 const { syncPhotos } = require('./photo-util');
 
-const CATS = ['vyhlidka', 'obcerstveni', 'terenni', 'pamatka', 'priroda', 'opustene', 'ostatni'];
+const CATS = ['obcerstveni', 'terenni', 'priroda', 'opustene', 'ostatni'];   // v5.171: kategorie Vyhlídka a Památka zrušeny (dosavadní místa se přesunou do Ostatní)
 const MAX_PHOTOS = 4, MAX_PHOTO_BYTES = 1500000, PAGE = 10;
 const DATA_URL = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 
@@ -36,6 +36,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_cat ON places(category, id DESC)`);
+        await pool.query(`UPDATE places SET category = 'ostatni' WHERE category IN ('vyhlidka', 'pamatka')`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_pos ON places(lat, lon)`);
         await pool.query(`CREATE TABLE IF NOT EXISTS place_photos (
           id SERIAL PRIMARY KEY,

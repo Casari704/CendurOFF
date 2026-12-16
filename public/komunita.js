@@ -666,7 +666,7 @@
 
 
   // ---------- Místa (v4.70) ----------
-  const PCATS = { vyhlidka:'Vyhlídka', obcerstveni:'Občerstvení', terenni:'Terénní zajímavost', pamatka:'Památka', priroda:'Příroda', opustene:'Opuštěné místo', ostatni:'Ostatní' };
+  const PCATS = { obcerstveni:'Občerstvení', terenni:'Terénní zajímavost', priroda:'Příroda', opustene:'Opuštěné místo', ostatni:'Ostatní' };
   const pl = { loaded:false, cat:'', oldest:0, editId:0, files:[], old:[] };
   function pmapLink(p){
     const nm = '&nazev=' + encodeURIComponent(p.name || '');
