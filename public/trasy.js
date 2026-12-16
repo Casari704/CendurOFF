@@ -107,19 +107,22 @@
     '</a>';
   }
   async function loadList(reset){
-    if(st.busy) return; st.busy = true;
+    // v5.162: nový seznam má přednost před rozběhnutým načítáním (jinak mohl zůstat prázdný)
+    if(st.busy && !reset) return; st.busy = true;
+    const my = st.seq = (st.seq || 0) + 1;
     const box = root.querySelector('.tr-list'), more = root.querySelector('.tr-more'), cnt = root.querySelector('.tr-count');
     if(reset){ st.offset = 0; box.innerHTML = '<p class="k-empty">Načítám…</p>'; }
     try{
       const q = '?scope=' + (SCOPE_API[st.scope] || 'online') + '&limit=' + PAGE + '&offset=' + st.offset + '&sort=' + st.sort + (st.type ? '&type=' + st.type : '') + (st.kraj ? '&kraj=' + st.kraj : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
       const d = await api('/api/trasy' + q);
+      if(my !== st.seq) return;
       if(reset) box.innerHTML = '';
       box.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
       st.offset += d.items.length; st.total = d.total;
       cnt.textContent = (d.total ? d.total + ' ' + (d.total === 1 ? 'trasa' : d.total < 5 ? 'trasy' : 'tras') + ' · ' : '') + (SCOPE_NOTE[st.scope] || SCOPE_NOTE.atlas);
       if(!d.total) box.innerHTML = '<p class="k-empty">' + (st.scope === 'mine' && !st.q && !st.type && !st.kraj ? 'V soukromém atlase zatím nemáš žádné trasy.' : 'Žádná trasa neodpovídá hledání.') + '</p>';
       more.hidden = st.offset >= d.total;
-    }catch(e){ if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
+    }catch(e){ if(my !== st.seq) return; if(reset){ box.innerHTML = '<p class="k-empty">' + esc(e.message) + '</p>'; more.hidden = true; cnt.textContent = ''; } }
     st.busy = false;
   }
 

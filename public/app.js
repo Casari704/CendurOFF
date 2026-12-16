@@ -35,9 +35,13 @@
     const tools = document.getElementById('route-tools');
     if(tools) tools.insertAdjacentHTML('afterbegin', `
       <div id="route-master">
-        <label class="master-row" id="master-mine" title="Skrýt trasy ostatních" hidden>
-          <span class="visibility-toggle"><input type="checkbox" id="master-mine-cb"><span class="visibility-box"></span></span>
-          <span class="master-txt">Zobrazit pouze moje trasy<small id="master-mine-n"></small></span>
+        <div class="master-seg" id="master-mine" role="radiogroup" aria-label="Čí trasy zobrazit" hidden>
+          <button type="button" role="radio" data-mine="0" aria-checked="true">Všechny trasy<small id="master-all-n"></small></button>
+          <button type="button" role="radio" data-mine="1" aria-checked="false">Jen vlastní trasy<small id="master-mine-n"></small></button>
+        </div>
+        <label class="master-row" id="master-rb" title="Jen trasy s hotovým roadbookem (Roadbook Ready) – jde podle nich rovnou jet v roadbook navigaci">
+          <span class="visibility-toggle"><input type="checkbox" id="master-rb-cb"><span class="visibility-box"></span></span>
+          <span class="master-txt"><span>Trasy s roadbookem <i class="rr-tag">RR</i></span><small id="master-rb-n"></small></span>
         </label>
         <label class="master-row" id="master-show" title="Zobrazit všechny / žádné trasy na mapě">
           <span class="visibility-toggle"><input type="checkbox" id="master-show-cb" checked><span class="visibility-box"></span></span>
@@ -624,6 +628,7 @@ function panelsChanged(){
 }
 new MutationObserver(panelsChanged).observe(routeListEl, { attributes:true, attributeFilter:['class'] });
 new MutationObserver(panelsChanged).observe(detailPanelEl, { attributes:true, attributeFilter:['class'] });
+setTimeout(panelsChanged, 0);   // v5.162: i hned po načtení stránky (tlačítka v rozích zakrývala otevřený seznam)
 // v3.9: jazýček reaguje už na zvednutí prstu (spolehlivější v rukavicích / na starších telefonech)
 function onTap(el, fn){ window.CendurZoom.tap(el, fn); }   // společné klepnutí (public/zoom.js)
 // v jízdním režimu zavře otevřený seznam / detail i klepnutí do mapy vedle panelu
@@ -723,7 +728,7 @@ async function loadRoutes(){
         <span class="visibility-box"></span>
       </label>
       <div class="route-item-info">
-        <div class="r-name">${typeDot(typeOf(route))}${escapeHtml(route.name)}${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
+        <div class="r-name">${typeDot(typeOf(route))}${escapeHtml(route.name)}<i class="rr-tag" title="Roadbook Ready – připraveno pro roadbook navigaci" hidden>RR</i>${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
         <div class="r-meta">${escapeHtml(routeMetaText(route))}</div>
       </div>
       <label class="visibility-toggle dl" title="Vybrat ke stažení">
@@ -761,6 +766,7 @@ async function loadRoutes(){
   Object.keys(layersById).forEach(applyRouteStyle);
   updateSelectionBar();
   applyMyOnly();
+  loadRoadbookTags();
 }
 
 const ROUTE_COLOR_SELECTED = '#1E64D6';
@@ -900,15 +906,26 @@ async function multiDlGuard(){
 }
 // hlavní zaškrtávátka „vše / nic“ (zobrazení na mapě, výběr ke stažení)
 // v4.88: filtr „pouze moje trasy“ – cizí trasy zmizí ze seznamu i z mapy
-let myOnly = false;
+// v5.162: volba Všechny / Jen vlastní a k ní filtr „Trasy s roadbookem“ (jen stav ready = značka RR)
+let myOnly = false, rbOnly = false, rbReady = {};
 try{ localStorage.removeItem('cenduroff_my_only'); }catch(e){}   // v4.93: vždy začíná vypnuté
 function isMine(id){ const r = routesCache[id]; return !!(r && currentUser && Number(r.owner_id) === Number(currentUser.id)); }
-function listedIds(){ return Object.keys(routesCache).filter(id => !(myOnly && currentUser && !isMine(id))); }
+function filteredOut(id){ return (myOnly && !!currentUser && !isMine(id)) || (rbOnly && !rbReady[id]); }
+function listedIds(){ return Object.keys(routesCache).filter(id => !filteredOut(id)); }
+// značky RR u tras a filtr podle roadbooku (stavy se načítají nejvýš jednou za 5 minut)
+function loadRoadbookTags(){
+  return roadbookStates().then(m => {
+    rbReady = {};
+    Object.keys(routesCache).forEach(id => { if(m[id] === 'ready') rbReady[id] = true; });
+    document.querySelectorAll('.route-item').forEach(it => { const t = it.querySelector('.rr-tag'); if(t) t.hidden = !rbReady[it.dataset.routeId]; });
+    applyMyOnly();
+  });
+}
 function applyMyOnly(){
   const on = myOnly && !!currentUser;
   Object.keys(routesCache).forEach(id => {
     const item = document.querySelector(`.route-item[data-route-id="${id}"]`);
-    const hide = on && !isMine(id);
+    const hide = filteredOut(id);
     if(item) item.hidden = hide;
     const l = layersById[id], cb = item && item.querySelector('.route-visibility-checkbox');
     if(!l) return;
@@ -917,8 +934,12 @@ function applyMyOnly(){
       if(selectedIds.has(Number(id))){ selectedIds.delete(Number(id)); if(item) item.classList.remove('picked'); }
     } else if(cb && cb.checked && !map.hasLayer(l)) l.addTo(map);
   });
-  const mc = document.getElementById('master-mine-cb');
-  if(mc) mc.checked = on;
+  document.querySelectorAll('#master-mine [data-mine]').forEach(b => b.setAttribute('aria-checked', String((b.dataset.mine === '1') === on)));
+  const list = document.getElementById('route-items');
+  let none = document.getElementById('route-none');
+  const empty = Object.keys(routesCache).length > 0 && !listedIds().length;
+  if(empty && !none){ none = document.createElement('div'); none.id = 'route-none'; none.className = 'empty-note'; list.prepend(none); }
+  if(none){ none.hidden = !empty; none.textContent = rbOnly ? 'Žádná trasa tu zatím nemá hotový roadbook.' : 'Zatím tu nemáš žádnou vlastní trasu.'; }
   Object.keys(layersById).forEach(applyRouteStyle);
   syncMasters();
 }
@@ -927,7 +948,9 @@ function syncMasters(){
   if(!show) return;
   const ids = listedIds();
   const mine = document.getElementById('master-mine');
-  if(mine){ mine.hidden = !currentUser; const all = Object.keys(routesCache); document.getElementById('master-mine-n').textContent = currentUser ? all.filter(isMine).length + ' z ' + all.length : ''; }
+  if(mine){ mine.hidden = !currentUser; const all = Object.keys(routesCache); document.getElementById('master-mine-n').textContent = currentUser ? all.filter(isMine).length : ''; document.getElementById('master-all-n').textContent = all.length; }
+  const base = Object.keys(routesCache).filter(id => !(myOnly && currentUser && !isMine(id)));
+  document.getElementById('master-rb-n').textContent = base.length ? base.filter(id => rbReady[id]).length + ' z ' + base.length : '';
   const vis = ids.filter(id => layersById[id] && map.hasLayer(layersById[id])).length;
   show.checked = ids.length > 0 && vis === ids.length;
   show.indeterminate = vis > 0 && vis < ids.length;
@@ -991,10 +1014,12 @@ selectToggleBtn.addEventListener('click', async ()=>{
   if(selectMode){ setSelectMode(false); return; }
   if(await multiDlGuard()) setSelectMode(true);
 });
-document.getElementById('master-mine-cb').addEventListener('change', e=>{
-  myOnly = e.target.checked;
+document.getElementById('master-mine').addEventListener('click', e=>{
+  const b = e.target.closest('[data-mine]'); if(!b) return;
+  myOnly = b.dataset.mine === '1';
   applyMyOnly();
 });
+document.getElementById('master-rb-cb').addEventListener('change', e=>{ rbOnly = e.target.checked; loadRoadbookTags(); });
 document.getElementById('master-show-cb').addEventListener('change', e=> setAllVisible(e.target.checked));
 document.getElementById('master-dl-cb').addEventListener('change', e=> setAllSelected(e.target.checked));
 document.getElementById('selection-cancel').addEventListener('click', ()=> setSelectMode(false));

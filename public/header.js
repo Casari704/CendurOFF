@@ -89,7 +89,6 @@
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
       .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;}
       .tm-head .tm-uv span{margin-left:0;}
-      .tm-sc{color:#E0C27A;font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
@@ -106,8 +105,9 @@
       .tm-grp.tm-one{grid-template-columns:1fr !important;}
       /* příprava: 1 → 2 (šipka mezi dlaždicemi) */
       .tm-steps{position:relative;}
-      .tm-steps::after{content:'→';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
-        background:#141D17;border:1px solid #6E6035;box-sizing:border-box;color:#E0C27A;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;pointer-events:none;}
+      .tm-steps::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;box-sizing:border-box;
+        border:1px solid rgba(199,154,62,.6);box-shadow:0 0 0 4px rgba(16,23,19,.55),0 4px 10px rgba(0,0,0,.35);pointer-events:none;
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23E0C27A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9.5 4l4 4-4 4'/%3E%3C/svg%3E") center/16px 16px no-repeat,linear-gradient(145deg,#2B3326,#141D17);}
       .tm-tile .tm-n{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;font-size:0.8rem;
         background:rgba(199,154,62,.16);border:1px solid rgba(199,154,62,.45);box-sizing:border-box;color:#E0C27A;margin-bottom:2px;}
       .tm-side{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
@@ -144,7 +144,7 @@
   <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
 </div></div>
   <div class="tm-col"><div class="tm-lbl">NAVIGACE</div><div class="tm-grp tm-one">
-    ${T('tm-an','atlas','index.html','ATLAS<span class="tm-sc" id="tm-atlas-sc"></span>','mapa, navigace, roadbook, stopař')}
+    ${T('tm-an','atlas','index.html','ATLAS','mapa, navigace, roadbook, stopař')}
   </div></div>
   <div class="tm-col"><div class="tm-lbl">PŘÍPRAVA TRASY</div><div class="tm-grp tm-steps">
     ${T('tm-ap','planovac','planovac.html','<span class="tm-n">1</span>GPX planner','naplánuj, uprav nebo nahraj trasu')}
@@ -356,11 +356,6 @@
   // v5.14: které trasy se zobrazují – Atlas (sdílené) / Moje trasy (osobní) / Vše; volí se v hlavním menu, platí pro Atlas, plánovač i roadbook
   const SCOPE_KEY = 'cenduroff.scope';
   const SCOPE_NOTE = { atlas:'sdílené s ostatními', mine:'jen moje, nikdo jiný je nevidí', all:'veřejný i soukromý atlas dohromady' };
-  const SCOPE_TILE = { atlas:'Veřejné trasy', mine:'Soukromé trasy', all:'Všechny trasy' };
-  function showTileScope(){
-    const el = document.getElementById('tm-atlas-sc');
-    if(el) el.textContent = user ? ' (' + SCOPE_TILE[scopeMode()] + ')' : '';
-  }
   function scopeMode(){
     if(!user) return 'atlas';
     let v = null; try{ v = localStorage.getItem(SCOPE_KEY); }catch(e){}
@@ -381,7 +376,6 @@
       b.querySelectorAll('[data-scope]').forEach(x => { const on = x.dataset.scope === scopeMode(); x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
     });
     scopeSels.forEach(sel => { sel.hidden = !user; sel.value = scopeMode(); });
-    showTileScope();
   }
   function setScope(v){
     if(!SCOPE_NOTE[v] || v === scopeMode()) return;

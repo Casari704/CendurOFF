@@ -1365,3 +1365,15 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 .plc-pop{display:flex;flex-direction:column;gap:5px;font-size:0.88rem;}
 .plc-pop p{margin:0;}
 .plc-pop small{color:var(--ink-soft);font-size:0.76rem;}
+
+/* v5.162: volby nad seznamem tras (Všechny / Jen vlastní, Trasy s roadbookem) a značka RR = Roadbook Ready */
+.master-seg{display:flex;border:1px solid var(--gold-line,rgba(199,154,62,.55));border-radius:7px;overflow:hidden;margin:2px 0 5px;}
+.master-seg[hidden]{display:none;}
+.master-seg button{flex:1;display:flex;align-items:baseline;justify-content:center;gap:5px;padding:7px 6px;border:0;background:#fff;color:var(--ink-soft);font:700 0.78rem 'Roboto',sans-serif;white-space:nowrap;}
+.master-seg button + button{border-left:1px solid var(--gold-line,rgba(199,154,62,.55));}
+.master-seg button small{font-weight:500;font-size:0.7rem;opacity:.85;}
+.master-seg button[aria-checked="true"]{background:linear-gradient(135deg,#3B6A48,#264531);color:#F6F3E8;}
+.rr-tag{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid #A88B3F;border-radius:4px;background:linear-gradient(145deg,#4A4424,#2E301D);color:#EFD28A;
+  font:800 0.64rem/1.55 'Exo 2',sans-serif;letter-spacing:.06em;vertical-align:1px;}
+.rr-tag[hidden]{display:none;}
+.master-txt .rr-tag{margin-left:3px;}

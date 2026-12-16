@@ -12,3 +12,53 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .pts-hint{display:block;font-size:0.82rem;color:#8A6B1F;margin:4px 0;}
 .pts-hint[hidden]{display:none !important;}
 .k-form.k-editing .pts-hint{display:none !important;}
+
+/* v5.162: styl úvodních dlaždic na celém webu. Obsah zůstává světlý, přechody jdou stejným směrem (světlo zleva shora) */
+:root{
+  --g-page:radial-gradient(75% 560px at 50% 0,#FAF6E9 0%,#F2EDDC 50%,#E9E2CB 100%) #E9E2CB;
+  --g-card:linear-gradient(145deg,#FFFEFA 0%,#FBF7EA 50%,#F1EAD4 100%);
+  --g-panel:linear-gradient(180deg,#FFFDF6 0%,#F6F0DF 100%);
+  --g-green:linear-gradient(135deg,#3B6A48 0%,#2D523A 55%,#264531 100%);
+  --g-green-hi:linear-gradient(135deg,#457A54 0%,#345E43 100%);
+  --g-rust:linear-gradient(135deg,#BC6536 0%,#A8572E 50%,#8F4A26 100%);
+  --g-gold:linear-gradient(145deg,#FFF9E4 0%,#F6EAC2 100%);
+}
+/* lišta nahoře: stejná záře jako na úvodní obrazovce */
+header.topbar{background:radial-gradient(58% 230% at 50% 0,#2C4A37 0%,#213629 42%,#131C16 100%) #131C16;border-bottom:1px solid rgba(199,154,62,.55);}
+header.topbar .brand-sub{color:#E0C27A;}
+body.kom-page,body.settings-page,body.faq-page{background:var(--g-page);background-repeat:no-repeat;min-height:100vh;}
+/* karty */
+.tr-card,.k-box,.k-post,.k-review,.k-rlink,.s-card,.m-card:not(.m-dark),.f-wrap details,.zp-side,.zp-main,.zp-notif,.a-box,.modal,.k-todo{background:var(--g-card);}
+.tr-card,.k-box,.k-post,.k-review,.s-card,.m-card:not(.m-dark),.f-wrap details,.zp-side,.zp-main,.a-box{border-color:rgba(199,154,62,.42);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(60,50,20,.06);}
+.tr-card,.k-post{transition:border-color .15s,box-shadow .15s;}
+.tr-card:hover,.k-post:hover,.f-wrap details:hover{border-color:#C79A3E;box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(60,50,20,.11);}
+.k-review.mine,.pm-cta,.zp-item.on{background:var(--g-gold);}
+.tr-c-img{background:linear-gradient(145deg,#EEE8D3 0%,#DDD4B6 100%);}
+.login-side,#route-list,#detail-panel,#pl-panel,#layer-menu{background:var(--g-panel);}
+/* tlačítka */
+.primary-btn,.s-btn.primary,.a-btn.go,.a-btn.green,.detail-go .go-atlas,.c-ask-ch.atlas,.c-ask-row .c-ask-yes,.c-ask-rwb.atlas,.rb-page .btn-rb.go,.m-btn-moss,.zp-send,.zp-m.me,.k-chip.on{background:var(--g-green);}
+.primary-btn:hover,.s-btn.primary:hover,.detail-go .go-atlas:hover,.rb-page .btn-rb.go:hover,.m-btn-moss:hover{background:var(--g-green-hi);}
+.k-btn,.btn.solid,.m-btn-rust{background:var(--g-rust);}
+.k-btn:hover,.btn.solid:hover,.m-btn-rust:hover{background:linear-gradient(135deg,#C97142 0%,#A8572E 100%);}
+.detail-go .go-rb,.c-ask-ch.rb,.c-ask-rwb.rb{background:linear-gradient(145deg,#4A4424 0%,#2E301D 55%,#1D2218 100%);border-color:#85713B;}
+/* Web: rychlá tlačítka do navigace mají barvy svých dlaždic */
+.k-apps a{color:#F6F3E8;background:linear-gradient(145deg,#2D4034 0%,#1F2E24 55%,#162019 100%);border:1px solid #4A6351;border-radius:var(--r-sm);font-family:'Exo 2',sans-serif;font-weight:700;padding:7px 16px;box-shadow:0 2px 5px rgba(30,40,25,.22);}
+.k-apps a[href^="index"]{background:linear-gradient(135deg,#386B4A 0%,#264532 60%,#1B2C21 100%);border-color:#7F976B;}
+.k-apps a[href^="roadbook"]{background:linear-gradient(145deg,#5E5429 0%,#39381F 55%,#22261A 100%);border-color:#A88B3F;}
+.k-apps a:hover{color:#fff;border-color:#E0C27A;}
+/* Web: záložky – tvar zůstává, aktivní je zelená jako dlaždice Atlas */
+.k-tabs{border-bottom-color:#C79A3E;}
+.k-tab{background:linear-gradient(180deg,#FFFDF6 0%,#F1EAD5 100%);}
+.k-tab:hover{background:#fff;}
+.k-tab.active{background:var(--g-green);border-color:#2D523A;color:#F6F3E8;}
+.k-tab.active[data-n]::after{background:var(--rust);color:#fff;}
+.k-panel h2,.f-wrap h2,.a-wrap h2{border-bottom:2px solid;border-image:linear-gradient(90deg,#C79A3E 0%,rgba(199,154,62,.45) 55%,rgba(199,154,62,.12) 100%) 1;}
+@media (max-width:420px){.k-apps a{padding:7px 10px;}}
+/* Roadbook editor: výběr tras nezakrývá nápovědu v mapě */
+#rb-scope{width:auto;max-width:calc(100% - 90px);}
+body .zp-side,body .zp-main,body .zp-notif{background:var(--g-card);border-color:rgba(199,154,62,.42);}
+body .zp-item.on{background:var(--g-gold);}
+body .zp-m.me,body .zp-send{background:var(--g-green);}
+#rb-toolbar{background:linear-gradient(180deg,#FFFEFA,#F6F0DF);}
+#rb-list,#rb-editor{background:var(--g-panel);}
+#rb-list .rb-row:not(.on):not(:hover){background:transparent;}
