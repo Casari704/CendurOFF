@@ -62,3 +62,36 @@ body .zp-m.me,body .zp-send{background:var(--g-green);}
 #rb-toolbar{background:linear-gradient(180deg,#FFFEFA,#F6F0DF);}
 #rb-list,#rb-editor{background:var(--g-panel);}
 #rb-list .rb-row:not(.on):not(:hover){background:transparent;}
+
+/* v5.165: pozadí Webu, účtu a adminu = zelený přechod z úvodní obrazovky, karty zůstávají světlé */
+body.kom-page,body.settings-page,body.faq-page{background:#141D17;}
+body.kom-page::before,body.settings-page::before,body.faq-page::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(75% 75vh at 50% 0,#2E4B3A 0%,#203429 45%,#141D17 100%);}
+body.kom-page,body.settings-page,body.faq-page{--on-bg:#F3F0E4;--on-bg-2:#C9D3C3;}
+/* text přímo na pozadí */
+.k-panel > h2,.k-panel > h3,.k-panel > div > h2,.f-wrap h1,.f-wrap h2,.s-wrap > h1,.a-wrap h1,.a-wrap h2,.a-wrap > .a-sub,.m-section > h2,.k-rcheck,.k-more-title{color:var(--on-bg);}
+.k-panel > p,.k-note,.tr-count,.k-empty,.f-wrap > p,.s-wrap > p,.a-wrap > p,.a-note,.a-wrap h2 small{color:var(--on-bg-2);}
+.k-box .k-empty,.k-post .k-note,.k-review .k-note,.k-form .k-note,.k-comments .k-note,.tr-card .k-note,.zp-side .k-empty,.zp-main .k-empty,.s-card .k-note,.a-box .a-note{color:var(--ink-soft);}
+/* menu Webu: jeden panel, dva zarovnané řádky, všechna tlačítka stejná */
+.k-apps,.k-tabs{background:linear-gradient(145deg,#2B3F33 0%,#1E2D24 55%,#18231C 100%);border:1px solid rgba(199,154,62,.55);padding:8px 12px;gap:6px;align-items:center;}
+.k-apps{margin:0;border-bottom:0;border-radius:10px 10px 0 0;padding-bottom:4px;}
+.k-tabs{margin:0 0 20px;border-top:0;border-radius:0 0 10px 10px;padding-top:4px;background:linear-gradient(145deg,#203026 0%,#1A271F 55%,#151F19 100%);}
+.k-apps span,.k-tabs .k-nav-l{flex:none;width:78px;margin:0;padding:0;font:700 0.72rem 'Roboto',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#D9B45F;}
+.k-apps a,.k-tab{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 13px;box-sizing:border-box;border-radius:7px;font:700 0.88rem 'Exo 2',sans-serif;letter-spacing:.02em;text-transform:none;box-shadow:none;}
+.k-tab{background:rgba(255,255,255,.045);border:1px solid #3A5041;color:#D8DECF;}
+.k-tab:hover{background:rgba(255,255,255,.09);border-color:#D9BC74;color:#fff;}
+.k-tab.active{background:linear-gradient(135deg,#427653 0%,#2D563C 100%);border-color:#9DB58A;color:#F6F3E8;}
+@media (max-width:760px){
+  .k-apps,.k-tabs{padding-left:8px;padding-right:8px;gap:5px;}
+  .k-apps span,.k-tabs .k-nav-l{display:none;}
+  .k-apps a{flex:1;justify-content:center;padding:0 6px;}
+  .k-tab{padding:0 11px;}
+}
+#merch .m-head h2,#merch .m-section > h2{color:var(--on-bg);} #merch .m-head p,#merch > p{color:var(--on-bg-2);}
+.a-wrap > .a-pending{color:#3D3208;} .a-chev{color:#A9CB9E;}
+.a-pfold > h3.a-sub,.a-pfold h3.a-sub{color:var(--on-bg);} .a-pfold h3.a-sub small{color:var(--on-bg-2);}
+/* detail trasy na Webu = světlý list (text ležel přímo na zeleném pozadí) */
+#tr-root:has(.tr-d-top){background:var(--g-card);border:1px solid rgba(199,154,62,.42);border-radius:8px;padding:14px 18px 18px;}
+#tr-root:has(.tr-d-top) .k-empty,#tr-root:has(.tr-d-top) .k-note,#tr-root:has(.tr-d-top) .k-rcheck{color:var(--ink-soft);}
+.tr-back{color:#A9CB9E;} #tr-root:has(.tr-d-top) .tr-back{color:var(--moss);}
+/* vedlejší tlačítka zůstávají světlá (oranžový přechod je překrýval) */
+.k-btn.k-ghost{background:linear-gradient(180deg,#FFFFFF,#F4EEDD);color:var(--ink);} .k-btn.k-ghost:hover{background:#fff;}
