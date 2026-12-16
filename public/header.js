@@ -392,7 +392,7 @@
     if(!menu || menu.querySelector('.scope-opts')) return;
     const box = document.createElement('div');
     box.className = 'scope-opts'; box.hidden = !user;
-    box.innerHTML = '<div class="layer-menu-title layer-menu-sep">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
+    box.innerHTML = '<div class="layer-menu-title layer-menu-sep2">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
       SCOPE_BTNS.map(x => '<button type="button" class="scope-btn" data-scope="' + x[0] + '" role="menuitemradio">' + x[1] + '</button>').join('') + '</div>';
     const base = menu.querySelector('.base-opts');
     if(base) base.after(box); else menu.appendChild(box);
