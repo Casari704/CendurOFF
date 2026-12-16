@@ -194,6 +194,12 @@ async function statsWithElevation(points) {
 }
 
 const ROUTE_TYPES = ['transport', 'cenduro', 'offroad'];
+// v5.156: nejdelší povolená trasa (nahrání, záznam, plánovač i přepsání trasy)
+const MAX_ROUTE_KM = 300;
+function tooLong(points) {
+  const km = computeStats(points).distanceKm;
+  return km > MAX_ROUTE_KM ? 'Trasa je příliš dlouhá (' + km.toFixed(0).replace('.', ',') + ' km). Nejdelší povolená trasa má ' + MAX_ROUTE_KM + ' km – rozděl ji na více tras.' : null;
+}
 
 function signToken(user) {
   return jwt.sign({ id: user.id, username: user.username, displayName: user.display_name }, JWT_SECRET, { expiresIn: '30d' });
@@ -555,6 +561,8 @@ app.post('/api/routes', requireAuth, async (req, res) => {
       const sl = await app.locals.slotInfo(req.user.id);
       if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejném atlasu.', slotsFull: true, slots: sl });
     }
+    const longMsg = tooLong(clean);
+    if (longMsg) return res.status(400).json({ error: longMsg });
     const stats = await statsWithElevation(clean);
     clean = stats.points;
     const result = await pool.query(
@@ -636,6 +644,8 @@ app.patch('/api/routes/:id', requireAuth, async (req, res) => {
       let clean = req.body.points
         .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
         .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      const longMsg = tooLong(clean);
+      if (longMsg) return res.status(400).json({ error: longMsg });
       const stats = await statsWithElevation(clean);
       clean = stats.points;
       const result = await pool.query(
