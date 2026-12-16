@@ -1,7 +1,7 @@
 /* CendurOFF – záložka Trasy (v5.142): seznam karet a detail trasy */
 /* filtry v jedné kompaktní řadě: atlas, kraj, typ, řazení; pod nimi hledání */
-.tr-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;}
-.tr-filters .k-in{width:auto;flex:0 1 auto;min-width:0;max-width:100%;padding:7px 9px;}
+.tr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:0 0 6px;}
+.tr-filters .k-in{width:100%;min-width:0;max-width:100%;margin:0;padding:7px 9px;text-overflow:ellipsis;}
 .tr-filters .tr-scope{font-weight:700;}
 .tr-q{margin:0 0 4px;}
 .tr-count{font-size:0.85rem;color:var(--ink-soft,#5a6a5a);margin:0 0 6px;min-height:1.2em;}
