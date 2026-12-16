@@ -690,7 +690,6 @@ header.topbar .btn{line-height:1.25;font-family:inherit;box-sizing:border-box;}
 #satellite-btn, #fullscreen-btn{ top:calc(var(--hdr-bottom, 68px) + 8px); }
 #menu-btn{ display:none; }
 #routes-map-btn{ display:none !important; }
-#zoom-in3-btn, #zoom-out3-btn{ display:none; }
 
 /* výřez displeje / zaoblené rohy (iPhone, aplikace z plochy) */
 header.topbar{
@@ -755,8 +754,6 @@ body.ride-ui .nav-grid{ display:contents; }
 
 body.ride-ui #menu-btn,
 body.ride-ui #routes-map-btn,
-body.ride-ui #zoom-in3-btn,
-body.ride-ui #zoom-out3-btn,
 body.ride-ui #fullscreen-btn,
 body.ride-ui #satellite-btn,
 body.ride-ui #rec-btn,
@@ -786,12 +783,9 @@ body.ride-ui #rec-btn{ top:calc(var(--rt) + var(--step)); right:var(--rr); }
 /* levý dolní roh (palec): sledovat polohu = navigace (od v1.47 jedno tlačítko) */
 body.ride-ui #locate-btn{ bottom:var(--rbm); left:var(--rl); }
 /* pravý dolní sloupec (palec): + a − */
-/* zdola: −3, −, +, +3 */
-body.ride-ui #zoom-out3-btn{ bottom:var(--rbm); right:var(--rr); }
-body.ride-ui #zoom-out-btn{ bottom:calc(var(--rbm) + var(--step)); right:var(--rr); }
-body.ride-ui #zoom-in-btn{ bottom:calc(var(--rbm) + var(--step) * 2); right:var(--rr); }
-body.ride-ui #zoom-in3-btn{ bottom:calc(var(--rbm) + var(--step) * 3); right:var(--rr); }
-body.ride-ui #zoom-in3-btn, body.ride-ui #zoom-out3-btn{ font-size:calc(var(--rb) * 0.34); font-weight:800; }
+/* zdola: −, + */
+body.ride-ui #zoom-out-btn{ bottom:var(--rbm); right:var(--rr); }
+body.ride-ui #zoom-in-btn{ bottom:calc(var(--rbm) + var(--step)); right:var(--rr); }
 
 /* lišta záznamu nahoře uprostřed mezi sloupci */
 body.ride-ui #rec-panel{
@@ -880,20 +874,13 @@ body.ride-ui #route-list{ z-index:970; }
 #locate-btn:not(.active) .map-btn-label{font-weight:800;letter-spacing:0.06em;color:#111;}
 #locate-btn .map-btn-icon img{filter:none !important;}
 
-/* ===== v3.6: +3 / −3 i na počítači (mimo jízdní režim) – třetí sloupec vedle + / − ===== */
-body:not(.ride-ui) .nav-grid #zoom-in3-btn,
-body:not(.ride-ui) .nav-grid #zoom-out3-btn{ display:flex; }
-.nav-grid #zoom-in3-btn{ grid-row:1; grid-column:3; }
-.nav-grid #zoom-out3-btn{ grid-row:2; grid-column:3; }
-.nav-grid #zoom-in3-btn, .nav-grid #zoom-out3-btn{ width:64px; height:64px; border-radius:9px; font-size:1.05rem; font-weight:800; }
-
 /* v3.8: logo Mapy.com (podmínka použití jejich map) */
 .leaflet-control.mapy-logo{display:block;line-height:0;margin-left:8px !important;margin-bottom:6px !important;}
 .leaflet-control.mapy-logo img{width:100px;height:auto;}
 
 /* ===== v3.9: jízdní režim – úpravy pro rukavice ===== */
 /* tlačítka přiblížení: reakce bez prodlevy, prohlížeč nesmí dotyk brát jako posun stránky */
-#zoom-in-btn,#zoom-out-btn,#zoom-in3-btn,#zoom-out3-btn,#locate-btn,.panel-tab{touch-action:none;}
+#zoom-in-btn,#zoom-out-btn,#locate-btn,.panel-tab{touch-action:none;}
 /* mapa vždy pod panely (oprava problikávání mapy přes seznam tras na starších telefonech) */
 main.mapwrap{isolation:isolate;}
 #map{z-index:0;}
@@ -911,16 +898,11 @@ body.ride-ui .leaflet-bottom.leaflet-left .leaflet-control{margin-left:0 !import
    NAVIGOVAT vlevo dole jako na výšku (v4.24) */
 @media (orientation:landscape){
   body.ride-ui{ --rb:46px; --rg:6px; --re:8px; --rz:66px; --rzg:8px; }
-  body.ride-ui #zoom-in-btn, body.ride-ui #zoom-out-btn,
-  body.ride-ui #zoom-in3-btn, body.ride-ui #zoom-out3-btn{
+  body.ride-ui #zoom-in-btn, body.ride-ui #zoom-out-btn{
     width:var(--rz); height:var(--rz); border-radius:11px; font-size:calc(var(--rz) * 0.46);
   }
-  body.ride-ui #zoom-in3-btn, body.ride-ui #zoom-out3-btn{ font-size:calc(var(--rz) * 0.34); }
-  /* vnější sloupec (u okraje): + a −, vnitřní: +3 a −3 */
   body.ride-ui #zoom-out-btn { bottom:var(--rbm); right:var(--rr); }
   body.ride-ui #zoom-in-btn  { bottom:calc(var(--rbm) + var(--rz) + var(--rzg)); right:var(--rr); }
-  body.ride-ui #zoom-out3-btn{ bottom:var(--rbm); right:calc(var(--rr) + var(--rz) + var(--rzg)); }
-  body.ride-ui #zoom-in3-btn { bottom:calc(var(--rbm) + var(--rz) + var(--rzg)); right:calc(var(--rr) + var(--rz) + var(--rzg)); }
   /* v4.24: NAVIGOVAT vlevo dole, stejně velké jako na výšku (52 px) */
   body.ride-ui #locate-btn{
     left:var(--rl); right:auto; bottom:var(--rbm);
@@ -1268,7 +1250,6 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
   body:not(.ride-ui) #locate-controls #rec-btn{ position:fixed; top:calc(var(--hdr-bottom, 68px) + var(--m)); right:var(--m); bottom:auto; left:auto; width:150px; height:64px; z-index:950; }
   body:not(.ride-ui) .nav-grid #locate-btn{ position:fixed; left:calc(var(--m) + var(--ps-l)); bottom:var(--mb); width:150px; height:64px; z-index:950; }
   body:not(.ride-ui) .nav-grid #zoom-in-btn, body:not(.ride-ui) .nav-grid #zoom-out-btn{ grid-column:1; }
-  body:not(.ride-ui) .nav-grid #zoom-in3-btn, body:not(.ride-ui) .nav-grid #zoom-out3-btn{ grid-column:2; }
 }
 
 /* v5.88: projeté trasy */

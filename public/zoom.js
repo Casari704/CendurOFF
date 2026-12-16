@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------
-// CendurOFF – společné víceúrovňové přibližování (+3 / + / − / −3), v3.6
+// CendurOFF – společné přibližování (+ / −) a indikátor úrovně přiblížení, v3.6 (v5.153: bez tlačítek +3 / −3)
 // Používá Atlas NAVI, GPX planner i Roadbook NAVI.
 //
-//   CendurZoom.bind(map, { in1, out1, in3, out3 }, { min, max, after })
-//     in1/out1/in3/out3 – tlačítka (element nebo id), chybějící se přeskočí
+//   CendurZoom.bind(map, { in1, out1 }, { min, max, after })
+//     in1/out1          – tlačítka (element nebo id), chybějící se přeskočí
 //     min/max           – meze přiblížení (výchozí 3 a 19)
 //     after(z)          – zavolá se po změně (Atlas: znovu posadit šipku při sledování)
 //
@@ -75,7 +75,7 @@
   }
   function bind(map, buttons, opt){
     const get = b => typeof b === 'string' ? document.getElementById(b) : b;
-    [['in3', 3], ['in1', 1], ['out1', -1], ['out3', -3]].forEach(([k, d]) => {
+    [['in1', 1], ['out1', -1]].forEach(([k, d]) => {
       const el = get(buttons[k]);
       if(!el || el.dataset.czBound) return;
       el.dataset.czBound = '1';
@@ -85,5 +85,23 @@
       });
     });
   }
-  window.CendurZoom = { target, by, bind, tap };
+  // v5.153: drobný indikátor úrovně přiblížení (x10, x14 …) v rohu tlačítka „+“; CendurZoom.indicator(map, tlačítko nebo id)
+  (function(){
+    const st = document.createElement('style');
+    st.textContent = '.zoom-ind-host{position:relative;}.zoom-ind{position:absolute;top:3px;left:0;right:0;text-align:center;font:700 0.62rem/1 system-ui,sans-serif;letter-spacing:0;opacity:.7;pointer-events:none;}';
+    document.head.appendChild(st);
+  })();
+  function indicator(map, host){
+    host = typeof host === 'string' ? document.getElementById(host) : host;
+    if(!map || !host || host.querySelector('.zoom-ind')) return;
+    const el = document.createElement('span');
+    el.className = 'zoom-ind';
+    el.setAttribute('aria-hidden', 'true');
+    host.classList.add('zoom-ind-host');
+    host.appendChild(el);
+    const upd = () => { el.textContent = 'x' + Math.round(map.getZoom()); };
+    map.on('zoom zoomend', upd);
+    upd();
+  }
+  window.CendurZoom = { target, by, bind, tap, indicator };
 })();

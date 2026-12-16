@@ -2011,12 +2011,10 @@ if(menuBtn) menuBtn.addEventListener('click', ()=>{
   if(window.CendurHeader && CendurHeader.openTiles) CendurHeader.openTiles();
   else setHeaderOpen(!document.body.classList.contains('header-open'));
 });
-// v jízdním režimu: přiblížení o 3 úrovně najednou (−3 / +3)
-(function addZoom3Buttons(){
-  const zo = document.getElementById('zoom-out-btn');
-  if(!zo || document.getElementById('zoom-in3-btn')) return;
-  zo.insertAdjacentHTML('afterend', '<button class="map-btn map-btn-square" id="zoom-in3-btn" type="button" aria-label="Přiblížit o 3">+3</button><button class="map-btn map-btn-square" id="zoom-out3-btn" type="button" aria-label="Oddálit o 3">−3</button>');
-  window.CendurZoom.bind(()=>map, { in1:'zoom-in-btn', out1:'zoom-out-btn', in3:'zoom-in3-btn', out3:'zoom-out3-btn' }, zoomOpts);
+// přiblížení + / − a indikátor úrovně přiblížení (v5.153: bez tlačítek +3 / −3)
+(function bindZoom(){
+  window.CendurZoom.bind(()=>map, { in1:'zoom-in-btn', out1:'zoom-out-btn' }, zoomOpts);
+  window.CendurZoom.indicator(map, 'zoom-in-btn');
 })();
 // v jízdním režimu se seznam tras otevírá tlačítkem „Trasy“ v hlavičce (jazýček u okraje by kolidoval s tlačítky)
 (function addRoutesButton(){

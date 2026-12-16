@@ -176,9 +176,6 @@ body.auth-pending #app-screen{visibility:hidden;}
   #pl-quickbar .pl-qb-save{font-size:1.3rem !important;flex:none;width:50px;min-width:50px;padding:0;justify-content:center;}
   .pl-sheet{max-height:85vh;border-radius:11px 11px 0 0;}
 }
-/* v3.6: +3 / −3 */
-#pl-mapctl .map-btn-square.pl-z3{font-size:1.05rem;font-weight:800;}
-@media (max-height:520px){ #pl-mapctl .pl-z3{display:none;} }
 
 /* v4.11: přepojení křížení */
 .pl-crossbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:10px;background:#1E2A1E;color:#fff;border-radius:8px;padding:8px 8px 8px 14px;font-weight:700;font-size:0.95rem;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:calc(100% - 24px);}
@@ -219,7 +216,6 @@ body.pl-cross-mode #map{cursor:crosshair;}
 @media (max-width:760px){
   #pl-mapctl{top:8px;right:calc(env(safe-area-inset-right, 0px) + 8px);gap:8px;}
   #pl-mapctl .map-btn-square{width:52px;height:52px;border-radius:8px;font-size:1.4rem;flex:none;}
-  #pl-mapctl .map-btn-square.pl-z3{font-size:1.05rem;}
   #pl-quickbar .map-btn{border-radius:8px;}
 }
 @media (max-height:520px) and (orientation:landscape){
@@ -227,8 +223,6 @@ body.pl-cross-mode #map{cursor:crosshair;}
   #pl-mapctl .map-btn-square{width:44px;height:44px;border-radius:8px;font-size:1.3rem;}
 }
 
-/* v4.97: na telefonu bez přiblížení o 3 kroky (+3 / −3), stačí + a − */
-@media (max-width:760px){ #pl-mapctl .pl-z3{display:none;} }
 
 /* ---------- v5.09: hledání míst – poloha panelu (vzhled je ve style.css) ---------- */
 #c-search{position:absolute;top:8px;left:8px;right:76px;}
