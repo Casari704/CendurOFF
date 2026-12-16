@@ -20,7 +20,7 @@
   }
 
   // ---------- body (v5.12) ----------
-  const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot osobního atlasu', admin:'Úprava adminem', clawback:'Vrácená odměna',
+  const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot soukromých tras', admin:'Úprava adminem', clawback:'Vrácená odměna',
     earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce', bonus_rank:'Nová hodnost', bonus_badge:'Nový odznak' };
   async function loadPoints(){
     if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body

@@ -242,7 +242,7 @@
         dlBtn.textContent = dlText(r);
         saveGPX(r.name, pts);
         if(pay && pay.charged > 0) say('Staženo za ' + pay.charged + ' b. Zůstatek ' + pay.balance + ' b.');
-      }catch(e){ say(e.message + ' Body získáš přidáním tras, míst a akcí do online atlasu.'); }
+      }catch(e){ say(e.message + ' Body získáš přidáním veřejných tras, míst a akcí.'); }
       dlBtn.disabled = false;
     });
     root.querySelector('.tr-share').addEventListener('click', async () => {
@@ -289,7 +289,8 @@
     const box = root.querySelector('.tr-surf'); if(!box) return;
     if(!tries) box.innerHTML = '<p class="tr-msg">Zjišťuji povrch z mapy…</p>';
     try{
-      const res = await fetch(API + '/api/routes/' + id + '/terrain', { credentials:'include' });
+      const tk = token();   // soukromé trasy server vrátí jen přihlášenému majiteli, proto i tady hlavička s tokenem
+      const res = await fetch(API + '/api/routes/' + id + '/terrain', { credentials:'include', headers: tk ? { Authorization:'Bearer ' + tk } : {} });
       if(my !== seq) return;
       if(res.status === 202){
         if(tries < 24) setTimeout(() => { if(my === seq) loadSurface(id, my, tries + 1); }, 5000);

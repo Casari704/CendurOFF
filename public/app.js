@@ -494,7 +494,7 @@ async function payDownload(ids){
     return true;
   }catch(e){
     const msg = (e && e.message) || 'Stažení se nepodařilo.';
-    if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Málo bodů', msg: msg + ' Body získáš přidáním tras, míst a akcí do online atlasu.', yes:{ label:'Rozumím' } });
+    if(window.CendurHeader && window.CendurHeader.ask) window.CendurHeader.ask({ title:'Málo bodů', msg: msg + ' Body získáš přidáním veřejných tras, míst a akcí.', yes:{ label:'Rozumím' } });
     else toast(msg, 5000);
     return false;
   }
@@ -659,6 +659,7 @@ window.addEventListener('resize', syncMobilePanelTabs);
 function initMap(){
   if(map) return;
   map = L.map('map', { zoomControl:false }).setView([49.8711, 17.8756], 11); // výchozí pohled: Hradec nad Moravicí
+  window.CendurZoom.indicator(map, 'zoom-in-btn');   // v5.153: indikátor úrovně přiblížení (mapa vzniká až po přihlášení, proto tady)
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
   baseCtl.bindButton(document.getElementById('satellite-btn'), openLayerMenu);
   baseCtl.renderMenu(document.getElementById('layer-menu'));
@@ -2062,7 +2063,6 @@ if(menuBtn) menuBtn.addEventListener('click', ()=>{
 // přiblížení + / − a indikátor úrovně přiblížení (v5.153: bez tlačítek +3 / −3)
 (function bindZoom(){
   window.CendurZoom.bind(()=>map, { in1:'zoom-in-btn', out1:'zoom-out-btn' }, zoomOpts);
-  window.CendurZoom.indicator(map, 'zoom-in-btn');
 })();
 // v jízdním režimu se seznam tras otevírá tlačítkem „Trasy“ v hlavičce (jazýček u okraje by kolidoval s tlačítky)
 (function addRoutesButton(){
