@@ -199,7 +199,7 @@ const MAX_ROUTE_KM = 300;
 function tooLong(points, scope) {
   if (scope === 'personal') return null;
   const km = computeStats(points).distanceKm;
-  return km > MAX_ROUTE_KM ? 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde uložit jen do soukromého atlasu.' : null;
+  return km > MAX_ROUTE_KM ? { error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde uložit jen do soukromého atlasu.', tooLong: true, km: Math.round(km) } : null;
 }
 
 function signToken(user) {
@@ -563,7 +563,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
       if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejném atlasu.', slotsFull: true, slots: sl });
     }
     const longMsg = tooLong(clean, scope);
-    if (longMsg) return res.status(400).json({ error: longMsg });
+    if (longMsg) return res.status(400).json(longMsg);
     const stats = await statsWithElevation(clean);
     clean = stats.points;
     const result = await pool.query(
@@ -648,7 +648,7 @@ app.patch('/api/routes/:id', requireAuth, async (req, res) => {
         .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
         .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
       const longMsg = tooLong(clean, route.scope);
-      if (longMsg) return res.status(400).json({ error: longMsg });
+      if (longMsg) return res.status(400).json(longMsg);
       const stats = await statsWithElevation(clean);
       clean = stats.points;
       const result = await pool.query(

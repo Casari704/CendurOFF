@@ -1869,6 +1869,28 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
     openDetail(route.id);
   }catch(e){
     msg.textContent = e.message || 'Soubor se nepodařilo zpracovat.';
+    // v5.158: trasa 300–600 km do veřejného atlasu: nabídka rozdělení na 2 trasy (delší jen do soukromého, bez nabídky)
+    if(e && e.data && e.data.tooLong && e.data.km <= 600 && pendingPoints && window.CendurHeader && window.CendurHeader.ask){
+      let cum = [0]; for(let i = 1; i < pendingPoints.length; i++) cum.push(cum[i-1] + haversine(pendingPoints[i-1], pendingPoints[i]));
+      const total = cum[cum.length - 1]; let cut = 1; while(cut < cum.length - 1 && cum[cut] < total / 2) cut++;
+      const a = pendingPoints.slice(0, cut + 1), b = pendingPoints.slice(cut);
+      if(cum[cut] / 1000 <= 300 && (total - cum[cut]) / 1000 <= 300){
+        window.CendurHeader.ask({ title:'Trasa je příliš dlouhá', msg: e.message + ' Můžeme ji rozdělit na 2 trasy, nebo ji uložit do soukromého atlasu.', choices:[
+          { label:'Rozdělit na 2 trasy', fn: async ()=> {
+              try{
+                msg.textContent = 'Nahrávám…';
+                const sc = 'online', base = { description: desc, routeType, scope: sc };
+                const r1 = await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ name: name + ' (1/2)', points: a }, base)) });
+                await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ name: name + ' (2/2)', points: b }, base)) });
+                overlay.classList.remove('open'); toast('Trasa byla rozdělena a nahrána jako 2 trasy.', 4000);
+                if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
+                await loadRoutes(); openDetail(r1.id);
+              }catch(x){ msg.textContent = x.message || 'Nahrání se nepodařilo.'; }
+          } },
+          { label:'Uložit do soukromého atlasu', fn: ()=> { document.getElementById('route-scope').value = 'personal'; document.getElementById('confirm-upload').click(); } },
+          { label:'Zavřít' } ] });
+      }
+    }
     if(e && e.data && e.data.slotsFull && window.CendurHeader && window.CendurHeader.ask){
       window.CendurHeader.ask({ title:'Soukromý atlas je plný', msg: e.message, choices:[
         { label:'Koupit slot a nahrát', fn: async ()=> { try{ await api('/api/points/slot', { method:'POST' }); document.getElementById('confirm-upload').click(); }catch(x){ msg.textContent = x.message; } } },
