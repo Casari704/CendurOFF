@@ -1481,6 +1481,7 @@ async function openDetail(id){
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
       ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit ve veřejném atlasu</button>` : ''}
+      ${isOwner && route.scope !== 'personal' ? `<button class="ghost-btn" id="unpublish-route-btn" type="button">Vrátit do soukromého atlasu</button>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1574,9 +1575,17 @@ async function openDetail(id){
   const pubBtn = document.getElementById('publish-route-btn');
   if(pubBtn) pubBtn.addEventListener('click', ()=> {
     if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni ve veřejném atlasu a dostaneš za ni body. Zpět do soukromého atlasu ji vrátí jen admin.',
+    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni ve veřejném atlasu a dostaneš za ni body. Později ji můžeš vrátit do soukromého atlasu, body za zveřejnění se ti ale strhnou.',
       yes:{ label:'Zveřejnit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/publish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
         toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4000); } } },
+      no:{ label:'Zrušit' } });
+  });
+  const unpubBtn = document.getElementById('unpublish-route-btn');
+  if(unpubBtn) unpubBtn.addEventListener('click', ()=> {
+    if(!window.CendurHeader || !window.CendurHeader.ask) return;
+    window.CendurHeader.ask({ title:'Vrátit do soukromého atlasu', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.',
+      yes:{ label:'Vrátit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/unpublish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+        toast(r.pointsRevoked ? 'Trasa je soukromá, strženo ' + r.pointsRevoked + ' b.' : 'Trasa je soukromá.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4500); } } },
       no:{ label:'Zrušit' } });
   });
   bindRating(route);
@@ -1841,6 +1850,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
   const routeType = document.getElementById('route-type').value;
   if(!routeType){ msg.textContent='Vyberte typ trasy.'; return; }
   if(!pendingPoints){ msg.textContent='GPX soubor se ještě nepodařilo přečíst, zkuste ho vybrat znovu.'; return; }
+  if(!document.getElementById('route-scope').value){ msg.textContent='Vyberte, kam trasu uložit (veřejný nebo soukromý atlas).'; return; }
   msg.textContent='Nahrávám…';
   try{
     const route = await api('/api/routes', {
@@ -3415,7 +3425,7 @@ function resetRideForm(){
   document.getElementById('ride-name').value = '';
   document.getElementById('ride-desc').value = '';
   document.getElementById('ride-type').value = '';
-  document.getElementById('ride-scope').value = 'online';
+  document.getElementById('ride-scope').value = '';
   document.getElementById('ride-msg').textContent = '';
 }
 
@@ -3459,6 +3469,7 @@ if(recBtn){
     if(rec.points.length < 2){ msg.textContent = 'Záznam zatím nemá dost bodů.'; return; }
     if(!name){ msg.textContent = 'Zadejte název trasy.'; return; }
     if(!routeType){ msg.textContent = 'Vyberte typ trasy.'; return; }
+    if(!document.getElementById('ride-scope').value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejný nebo soukromý atlas).'; return; }
     msg.textContent = 'Ukládám…';
     const btn = document.getElementById('ride-save');
     btn.disabled = true;

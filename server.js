@@ -594,11 +594,24 @@ app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
     if (pr) notifyAdmins(req.user.id, 'route', (req.user.displayName || 'Někdo') + ' zveřejnil(a) trasu „' + pr.name + '“ (' + (Number(pr.distance_km) || 0).toFixed(1) + ' km).', 'index.html?trasa=' + pr.id);
   } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo zveřejnit.' }); }
 });
-// admin: vrátí trasu do osobního atlasu
+// v5.152: vrácení do soukromého atlasu – majitel (strhne se odměna za zveřejnění, zabere soukromý slot) nebo admin (bez stržení)
 app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Jen pro admina.' });
-  try { await pool.query(`UPDATE routes SET scope = 'personal' WHERE id = $1`, [req.params.id]); res.json({ scope: 'personal' }); }
-  catch (e) { res.status(500).json({ error: 'Chyba.' }); }
+  try {
+    const r = (await pool.query('SELECT owner_id, scope, source FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
+    if (!r) return res.status(404).json({ error: 'Trasa nenalezena.' });
+    const owner = Number(r.owner_id) === Number(req.user.id);
+    if (!owner && !isAdmin(req)) return res.status(403).json({ error: 'Trasu může vrátit jen majitel.' });
+    if (r.scope === 'personal') return res.json({ scope: 'personal', pointsRevoked: 0 });
+    if (owner && r.source !== 'record' && app.locals.slotInfo) {
+      const sl = await app.locals.slotInfo(req.user.id);
+      if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromý atlas je plný (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo jinou soukromou trasu smaž.', slotsFull: true, slots: sl });
+    }
+    await pool.query(`UPDATE routes SET scope = 'personal' WHERE id = $1`, [req.params.id]);
+    let revoked = 0;
+    if (owner && app.locals.points) revoked = await app.locals.points.clawback(Number(req.params.id), 'Trasa vrácena do soukromého atlasu – odměna vrácena');
+    try { await pool.query(`DELETE FROM posts WHERE route_id = $1 AND kind = 'aktuality'`, [req.params.id]); } catch (e) { /* novinky nemusí existovat */ }   // novinka by ukazovala na soukromou trasu
+    res.json({ scope: 'personal', pointsRevoked: revoked });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo vrátit.' }); }
 });
 
 // ---------------------------------------------------------------

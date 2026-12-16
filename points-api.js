@@ -184,12 +184,13 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       return (await add(userId, amt, 'earn_' + kind, note, ref)) ? amt : 0;
     } catch (e) { console.error('Body: odměnu se nepodařilo připsat:', e); return 0; }
   }
-  async function clawback(routeId) {
+  async function clawback(routeId, note) {
     try {
       await ensure();
       const r = (await pool.query(`SELECT user_id, amount FROM points_ledger WHERE source='earn_route' AND ref=$1`, ['route' + routeId])).rows[0];
-      if (r && r.amount > 0) await add(r.user_id, -r.amount, 'clawback', 'Trasa smazána – odměna vrácena', 'route' + routeId);
+      if (r && r.amount > 0 && await add(r.user_id, -r.amount, 'clawback', note || 'Trasa smazána – odměna vrácena', 'route' + routeId)) return r.amount;
     } catch (e) { console.error(e); }
+    return 0;
   }
   app.locals.points = { clawback, award, ensureStart, balance, config };
 
