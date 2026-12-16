@@ -657,6 +657,7 @@ function initMap(){
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
   baseCtl.bindButton(document.getElementById('satellite-btn'), openLayerMenu);
   baseCtl.renderMenu(document.getElementById('layer-menu'));
+  if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(document.getElementById('layer-menu'));
   // v5.09: hledání míst (Mapy.com + OpenStreetMap) – po výběru nabídka navigace, stejná jako po dlouhém stisku
   const placeSearch = window.CendurSearch.init({
     map, button: document.getElementById('search-btn'), className: 'atlas',
@@ -1859,7 +1860,7 @@ document.getElementById('confirm-upload').addEventListener('click', async ()=>{
       body: JSON.stringify({ name, description: desc, points: pendingPoints, routeType, scope: (document.getElementById('route-scope')||{}).value === 'personal' ? 'personal' : 'online' })
     });
     overlay.classList.remove('open');
-    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v soukromém atlasu. Zobrazíš ji přepnutím v hlavním menu.' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
+    toast(route.scope === 'personal' && window.CendurHeader.scopeMode() === 'atlas' ? 'Trasa je uložená v soukromém atlasu. Zobrazíš ji přepnutím v nabídce vrstev na mapě (Zobrazené trasy).' : route.pointsAwarded ? 'Trasa byla nahrána, +' + route.pointsAwarded + ' b. Díky.' : 'Trasa byla nahrána.', 4500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
     if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
     await loadRoutes();

@@ -87,12 +87,9 @@
       .tm-head b{font-family:'Exo 2',sans-serif;font-size:1.35rem;font-weight:700;}
       .tm-head span{margin-left:auto;font-size:0.82rem;color:#C9B87A;text-align:right;}
       .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
-      .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;} .tm-head .tm-uv .tm-scope{order:3;flex-basis:100%;}
+      .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;}
       .tm-head .tm-uv span{margin-left:0;}
       .tm-sc{font-size:0.5em;font-weight:600;letter-spacing:0.04em;margin-left:0.4em;vertical-align:middle;white-space:nowrap;}
-      .tm-scope{display:none;margin-top:6px;text-align:right;}
-      #tile-menu.open .tm-scope{display:block;}
-      .tm-scope select{background:#26342A;color:#EFEAD8;border:1px solid rgba(199,154,62,.5);border-radius:8px;padding:6px 10px;font:inherit;font-size:0.9rem;font-weight:700;max-width:100%;}
       .tm-ver{font-size:0.68rem;color:#8E9A86;letter-spacing:0.02em;}
       .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       .tm-lbl{font-size:0.78rem;letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
@@ -144,7 +141,7 @@
     document.body.insertAdjacentHTML('beforeend', `
 <div id="tile-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
   <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
-    <div class="tm-scope" id="tm-scope-wrap" hidden><select id="tm-scope" aria-label="Které trasy zobrazit"><option value="atlas">Veřejný atlas</option><option value="mine">Soukromý atlas</option><option value="all">Vše</option></select></div></div></div>
+</div></div>
   <div class="tm-col"><div class="tm-lbl">NAVIGACE</div><div class="tm-grp tm-one">
     ${T('tm-an','atlas','index.html','ATLAS<span class="tm-sc" id="tm-atlas-sc"></span>','mapa, navigace, roadbook, stopař')}
   </div></div>
@@ -373,19 +370,46 @@
     if(m === 'all') return list;
     return list.filter(r => m === 'mine' ? r.scope === 'personal' : r.scope !== 'personal');
   }
-  const scopeSel = document.getElementById('tm-scope');
+  // v5.154: přepínač je v nabídce vrstev na mapě (Atlas, plánovač) a vedle výběru mapy v roadbooku; společný kód:
+  //  CendurHeader.addScopeMenu(menu) – blok „Zobrazené trasy“ v nabídce vrstev;  CendurHeader.bindScopeSelect(select) – výběr (roadbook)
+  const SCOPE_BTNS = [['atlas', 'Veřejné'], ['mine', 'Soukromé'], ['all', 'Vše']];
+  const scopeBoxes = [], scopeSels = [];
   function showScope(){
-    const w = document.getElementById('tm-scope-wrap');
-    if(!w || !scopeSel) return;
-    w.hidden = !user;
-    scopeSel.value = scopeMode();
+    scopeBoxes.forEach(b => {
+      b.hidden = !user;
+      b.querySelectorAll('[data-scope]').forEach(x => { const on = x.dataset.scope === scopeMode(); x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
+    });
+    scopeSels.forEach(sel => { sel.hidden = !user; sel.value = scopeMode(); });
     showTileScope();
   }
-  if(scopeSel) scopeSel.addEventListener('change', () => {
-    try{ localStorage.setItem(SCOPE_KEY, scopeSel.value); }catch(e){}
-    showTileScope();
+  function setScope(v){
+    if(!SCOPE_NOTE[v] || v === scopeMode()) return;
+    try{ localStorage.setItem(SCOPE_KEY, v); }catch(e){}
+    showScope();
     window.dispatchEvent(new CustomEvent('cendur:scope'));
-  });
+  }
+  function addScopeMenu(menu){
+    if(!menu || menu.querySelector('.scope-opts')) return;
+    const box = document.createElement('div');
+    box.className = 'scope-opts'; box.hidden = !user;
+    box.innerHTML = '<div class="layer-menu-title">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
+      SCOPE_BTNS.map(x => '<button type="button" class="scope-btn" data-scope="' + x[0] + '" role="menuitemradio">' + x[1] + '</button>').join('') + '</div>';
+    const base = menu.querySelector('.base-opts');
+    if(base) base.after(box); else menu.appendChild(box);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if(b) setScope(b.dataset.scope); });
+    scopeBoxes.push(box); showScope();
+  }
+  function bindScopeSelect(sel){
+    if(!sel || scopeSels.includes(sel)) return;
+    sel.innerHTML = SCOPE_BTNS.map(x => '<option value="' + x[0] + '">' + x[1] + ' trasy</option>').join('');
+    sel.addEventListener('change', () => setScope(sel.value));
+    scopeSels.push(sel); showScope();
+  }
+  (function(){
+    const st = document.createElement('style');
+    st.textContent = '.scope-opts[hidden]{display:none;}.scope-row{display:flex;gap:4px;padding:0 8px 8px;}.scope-btn{flex:1 1 0;padding:8px 4px;border:2px solid transparent;border-radius:9px;background:#F3EEDC;font:inherit;font-size:0.9rem;font-weight:700;color:inherit;cursor:pointer;}.scope-btn.active{border-color:var(--moss,#4b6b4b);background:#EAF0E6;color:#2E5E2A;}';
+    document.head.appendChild(st);
+  })();
 
   // v5.30: body z pravidel – prvky s data-pts="klíč" a data-pts-tpl="text {p}" se samy vyplní aktuální hodnotou z adminu
   //  (jedna nepovinná cache v sessionStorage na 5 min)
@@ -567,7 +591,7 @@
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

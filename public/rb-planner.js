@@ -100,6 +100,7 @@ const map = L.map('rb-map', { zoomControl:false }).setView([49.8711, 17.8756], 1
 const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 2500) });
 $('rb-base').value = baseCtl.current;
 $('rb-base').addEventListener('change', e => baseCtl.set(e.target.value));
+if(window.CendurHeader && CendurHeader.bindScopeSelect) CendurHeader.bindScopeSelect($('rb-scope'));   // v5.154
 
 let routeLine = null, routeHit = null;
 const markerLayer = L.layerGroup().addTo(map);

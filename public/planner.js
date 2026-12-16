@@ -450,6 +450,7 @@ const layerMenu = document.getElementById('layer-menu');
 // klepnutí = přepnout Mapy.com / satelit, podržení = benzínky, CHKO
 baseCtl.bindButton(layersBtn, ()=>{ placeLayerMenu(); layerMenu.classList.add('open'); });
 baseCtl.renderMenu(layerMenu);
+if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(layerMenu);   // v5.154: přepínač veřejné / soukromé trasy
 const mapsBtn = document.getElementById('pl-maps-btn');
 function placeLayerMenu(){
   // nabídka se otevře pod tlačítkem „Změnit mapu“ (vlevo nahoře)
