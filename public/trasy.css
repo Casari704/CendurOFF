@@ -79,3 +79,34 @@
 }
 
 .tr-d-desc{margin:0 0 10px;}
+
+/* v5.176: položky detailu shodné s Atlasem */
+.tr-rb{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#EFEADC;color:var(--ink,#222);font-size:0.78rem;font-weight:700;text-decoration:none;}
+.tr-rb[hidden]{display:none;}
+.tr-rb i{width:9px;height:9px;border-radius:50%;background:#8A8A8A;flex:none;}
+.tr-rb.rb-ready i{background:#2E7D32;}
+.tr-rb.rb-check i{background:#F5B800;}
+.tr-rb.rb-draft i{background:#EF6C00;}
+.tr-rb.rb-auto{font-weight:600;color:var(--ink-soft,#5a6a5a);}
+a.tr-rb[href]:hover{background:#E4DCC6;}
+.tr-d-rider{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
+.tr-d-rider:empty{display:none;}
+.tr-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;background:#EFEADC;color:var(--ink,#222);font-size:0.78rem;font-weight:600;}
+.tr-bike{background:transparent;border:1px solid var(--line,#e5dcc0);font-weight:500;}
+.tr-d-ridden{font-size:0.86rem;font-weight:700;color:#2E7D32;margin:0 0 8px;}
+.tr-desc-by{margin-top:6px;font-size:0.8rem;color:var(--ink-soft,#5a6a5a);}
+.tr-d-go{margin-top:-4px;}
+.tr-d-go .k-btn[hidden]{display:none;}
+.tr-ph-main{position:absolute;right:6px;top:6px;background:#C79A3E;color:#1E2D24;font:700 10px/1 sans-serif;letter-spacing:.5px;padding:3px 6px;border-radius:4px;}
+.tr-ph-by{font-size:0.76rem;color:var(--ink-soft,#5a6a5a);margin-top:2px;}
+.tr-ph-own{display:flex;flex-wrap:wrap;gap:10px;}
+.tr-own .k-lbl{display:block;margin:0 0 10px;font-size:0.88rem;font-weight:600;}
+.tr-own .k-lbl small{font-weight:400;color:var(--ink-soft,#5a6a5a);margin-left:6px;}
+.tr-own .k-lbl .k-in,.tr-own .k-lbl input[type=file]{display:block;width:100%;margin-top:4px;box-sizing:border-box;}
+.tr-own textarea.k-in{resize:vertical;}
+.tr-edit{margin:0 0 12px;}
+.tr-tag{font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:#C79A3E;color:#1E2D24;padding:1px 6px;border-radius:3px;vertical-align:middle;}
+.tr-hint{font-size:0.84rem;color:var(--ink-soft,#5a6a5a);margin:0 0 8px;}
+.tr-danger{color:#B3261E;border-color:#B3261E;}
+.tr-riders summary{cursor:pointer;font-weight:600;font-size:0.88rem;}
+.tr-riders ul{margin:6px 0 0;padding-left:18px;font-size:0.88rem;}

@@ -32,6 +32,21 @@
     if(!res.ok) throw new Error((d && d.error) || 'Něco se nepovedlo.');
     return d;
   }
+  // doplňkové skripty (společné pomůcky, správa trasy…) se stahují až když je detail potřebuje
+  const libs = {};
+  function lib(name){ return libs[name] || (libs[name] = new Promise(res => { const s = document.createElement('script'); s.src = 'public/' + name + VQ; s.onload = s.onerror = () => res(); document.body.appendChild(s); })); }
+  // stav roadbooku ke všem trasám (jako v Atlasu: jeden dotaz, drží 5 minut)
+  let rbP = null, rbAt = 0, ridesP = null;
+  function rbStates(){
+    if(rbP && Date.now() - rbAt < 300000) return rbP;
+    rbAt = Date.now();
+    rbP = fetch(API + '/api/roadbooks').then(x => x.ok ? x.json() : []).then(list => {
+      const m = {};
+      (Array.isArray(list) ? list : []).forEach(x => { m[x.route_id] = x.state || (x.stale ? 'check' : x.status === 'ready' ? 'ready' : 'draft'); });
+      return m;
+    }).catch(() => { rbP = null; return {}; });
+    return rbP;
+  }
   const json = (method, body) => ({ method, headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body || {}) });
   const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 
@@ -192,7 +207,7 @@
     if(map){ map.remove(); map = null; mapMarker = null; }
     root.innerHTML = '<a class="tr-back" href="#trasy">← Všechny trasy</a><p class="k-empty">Načítám trasu…</p>';
     let d;
-    try{ d = await api('/api/routes/' + id); }
+    try{ d = (await Promise.all([api('/api/routes/' + id), lib('route-utils.js')]))[0]; }
     catch(e){ root.innerHTML = '<a class="tr-back" href="#trasy">← Všechny trasy</a><p class="k-empty">' + esc(e.message) + '</p>'; return; }
     if(my !== seq) return;
     const r = d.route, photos = d.photos || [], ty = TYPES[typeOf(r)];
@@ -201,15 +216,18 @@
     const es = pr.pts.map(p => p[1]);
     let loss = 0; for(let i = 1; i < es.length; i++) if(es[i] < es[i - 1]) loss += es[i - 1] - es[i];
     const mine = me && Number(r.owner_id) === Number(me.id);
+    const cl = window.CendurRoute ? CendurRoute.computeClimbs(pts) : null;   // Ø stoupání a nejprudší úsek jako v Atlasu
     const stat = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
     root.innerHTML =
       '<a class="tr-back" href="#trasy">← Všechny trasy</a>' +
-      '<div class="tr-d-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '</div>' +
+      '<div class="tr-d-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '<a class="tr-rb" hidden></a></div>' +
       '<h3 class="tr-d-name">' + esc(r.name) + '</h3>' +
-      '<div class="tr-d-by">Autor ' + esc(r.owner_display) + ' · přidáno ' + day(r.created_at) + '</div>' +
-      (r.description ? '<div class="tr-desc tr-d-desc">' + esc(r.description).replace(/\n/g, '<br>') + '</div>' : '') +
+      '<div class="tr-d-by">Autor ' + esc(r.owner_display) + ' · přidáno ' + day(r.created_at) + (r.gpx_updated_at ? ' · GPX aktualizováno ' + day(r.gpx_updated_at) : '') + '</div>' +
+      '<div class="tr-d-rider"></div><div class="tr-d-ridden" hidden></div>' +
+      (r.description ? '<div class="tr-desc tr-d-desc">' + esc(r.description).replace(/\n/g, '<br>') + (r.description_by && Number(r.description_by) !== Number(r.owner_id) && r.description_by_display ? '<div class="tr-desc-by">Popis doplnil(a) ' + esc(r.description_by_display) + '</div>' : '') + '</div>' : '') +
       '<div class="tr-d-stats">' + stat('Vzdálenost', num(r.distance_km) + ' km') +
         (r.elev_gain_m != null ? stat('Převýšení +', Math.round(r.elev_gain_m) + ' m') : '') +
+        (cl ? stat('Ø stoupání', (cl.biggest ? cl.avgGrade.toFixed(0) : 0) + ' %') + stat('Nejprudší úsek', Math.round(cl.maxGrade) + ' %') : '') +
         (es.length > 1 ? stat('Klesání', Math.round(loss) + ' m') + stat('Nejvyšší bod', Math.round(Math.max(...es)) + ' m') + stat('Nejnižší bod', Math.round(Math.min(...es)) + ' m') : '') +
         '<div class="tr-d-rate"><span>Hodnocení</span><b></b></div></div>' +
       '<div class="tr-surf"></div>' +
@@ -217,10 +235,17 @@
         '<button class="k-btn k-ghost tr-share" type="button">Sdílet odkaz</button>' +
         '<a class="k-btn k-ghost tr-atlas" href="index.html?trasa=' + r.id + '">Otevřít v Atlasu</a>' +
         '<span class="tr-msg" role="status" aria-live="polite"></span></div>' +
+      '<div class="tr-d-act tr-d-go">' +
+        '<a class="k-btn k-ghost" href="index.html?trasa=' + r.id + '&akce=navigovat">Navigovat</a>' +
+        '<a class="k-btn k-ghost tr-go-rb" href="index.html?trasa=' + r.id + '&akce=roadbook" hidden>Roadbook</a>' +
+        '<a class="k-btn k-ghost" href="index.html?trasa=' + r.id + '&akce=dojet">Dojet na trasu</a>' +
+        (r.scope === 'personal' || !me ? '' : '<a class="k-btn k-ghost" href="index.html?trasa=' + r.id + '&akce=problem">Nahlásit problém</a>') +
+      '</div>' +
       '<div class="tr-map" id="tr-map"></div>' +
       (es.length > 1 ? '<canvas class="tr-prof" aria-label="Výškový profil"></canvas><div class="tr-prof-read"> </div>' : '') +
-      (photos.length ? '<h4 class="tr-h">Fotky</h4><div class="tr-photos">' + photos.map(p => '<div class="tr-ph" data-id="' + p.id + '"><div class="tr-ph-box"><img loading="lazy" alt="" src="' + p.data_url + '"><span class="tr-ph-n" hidden></span></div><div class="tr-ph-act"></div></div>').join('') + '</div><p class="tr-msg tr-ph-msg"></p>' : '') +
-      '<h4 class="tr-h">Hodnocení a recenze</h4><div class="tr-rv"></div>';
+      (photos.length ? '<h4 class="tr-h">Fotky</h4><div class="tr-photos">' + photos.map(p => '<div class="tr-ph" data-id="' + p.id + '"><div class="tr-ph-box"><img loading="lazy" alt="" src="' + p.data_url + '"><span class="tr-ph-n" hidden></span>' + (p.is_main ? '<span class="tr-ph-main">HLAVNÍ</span>' : '') + '</div>' + (p.user_id && Number(p.user_id) !== Number(r.owner_id) && p.user_display ? '<div class="tr-ph-by">Foto: ' + esc(p.user_display) + '</div>' : '') + '<div class="tr-ph-act"></div><div class="tr-ph-own"></div></div>').join('') + '</div><p class="tr-msg tr-ph-msg"></p>' : '') +
+      '<h4 class="tr-h">Hodnocení a recenze</h4><div class="tr-rv"></div>' +
+      '<div class="tr-own"></div>';
     window.scrollTo(0, 0);
 
     const msg = root.querySelector('.tr-msg'), say = t => { msg.textContent = t || ''; };
@@ -270,7 +295,9 @@
       window.addEventListener('resize', () => { if(my === seq && cv.isConnected) drawProfile(cv, pr, ty.color); });
     }
     if(pts.length > 1){
-      await loadLeaflet(); if(my !== seq || !window.L) return;
+      await loadLeaflet(); if(my !== seq) return;
+    }
+    if(pts.length > 1 && window.L){
       map = L.map('tr-map', { scrollWheelZoom:false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
       const ll = pts.map(p => [p[0], p[1]]);
@@ -281,6 +308,41 @@
     }else{ const m = root.querySelector('.tr-map'); if(m) m.remove(); }
     photoPos(r, photos, my);
     loadSurface(r.id, my, 0);
+    info(r, my);
+    if(me){
+      await Promise.all([lib('thumb.js'), lib('exif-gps.js'), lib('trasy-edit.js')]); if(my !== seq) return;
+      if(window.CendurTrasyEdit) CendurTrasyEdit.mount({ root, r, photos, me, api, json, day, num, lib, reload:() => { if(my !== seq) return; const y = window.scrollY; detail(r.id).then(() => window.scrollTo(0, y)); } });
+    }
+  }
+
+  // ---------- stav roadbooku, projeto, hodnost autora ----------
+  function info(r, my){
+    const RB = { ready:'Roadbook ready', check:'Roadbook ke kontrole', draft:'Roadbook rozpracovaný', auto:'Bez roadbooku' };
+    rbStates().then(m => {
+      if(my !== seq) return;
+      const st = m[r.id] || 'auto', chip = root.querySelector('.tr-rb');
+      if(chip){ chip.className = 'tr-rb rb-' + st; chip.innerHTML = '<i></i>' + RB[st] + (st === 'auto' ? '' : ' ›'); if(st !== 'auto') chip.href = 'index.html?trasa=' + r.id + '&akce=roadbook'; chip.hidden = false; }
+      const go = root.querySelector('.tr-go-rb'); if(go && st !== 'auto') go.hidden = false;
+    });
+    if(me){
+      if(!ridesP) ridesP = api('/api/me/rides').catch(() => { ridesP = null; return []; });
+      ridesP.then(rows => {
+        if(my !== seq) return;
+        const x = (rows || []).find(v => Number(v.route_id) === Number(r.id)), el = root.querySelector('.tr-d-ridden');
+        if(x && el){ el.hidden = false; el.textContent = 'Projeto' + (x.n > 1 ? ' ' + x.n + '×' : '') + (x.last ? ' · naposledy ' + day(x.last) : ''); }
+      });
+    }
+    if(r.owner_id && window.CendurRider){
+      fetch(API + '/api/riders/' + encodeURIComponent(r.owner_id)).then(x => x.ok ? x.json() : null).then(p => {
+        const el = root.querySelector('.tr-d-rider');
+        if(my !== seq || !p || !el) return;
+        const b = CendurRider.badgeFor(p.km);
+        const got = (CendurRider.achievements ? CendurRider.achievements(p.stats, p.earned) : []).filter(a => a.got);
+        el.innerHTML = '<span class="tr-pill" title="' + esc(b.name + ' – najeto ' + CendurRider.fmtKm(p.km)) + '">' + b.icon + ' ' + esc(b.name) + '</span>' +
+          (got.length ? '<span class="tr-pill tr-ach">' + got.map(a => '<span title="' + esc(a.name + ' – ' + a.desc) + '">' + a.icon + '</span>').join('') + '</span>' : '') +
+          (p.bike ? '<span class="tr-pill tr-bike">' + esc(p.bike) + '</span>' : '');
+      }).catch(() => {});
+    }
   }
 
   // ---------- povrch trasy (asfalt / šotolina / hlína) ----------
