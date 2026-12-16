@@ -16,12 +16,15 @@
 .tr-c-stats span,.tr-d-stats span{font-size:0.78rem;color:var(--ink-soft,#5a6a5a);}
 .tr-c-stats b,.tr-d-stats b{font-size:1rem;}
 .tr-c-stats small,.tr-d-stats small{font-weight:400;color:var(--ink-soft,#5a6a5a);}
-.tr-c-by{margin-left:auto;text-align:right;}
-.tr-card.has-img{display:flex;align-items:stretch;gap:12px;padding-right:0;}
-.tr-c-body{flex:1 1 auto;min-width:0;}
+.tr-c-main{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
+.tr-c-stats{flex-direction:column;flex-wrap:nowrap;gap:7px;}
+.tr-c-by{display:flex;align-items:baseline;gap:6px;margin-top:5px;font-size:0.8rem;min-width:0;}
+.tr-c-by span{color:var(--ink-soft,#5a6a5a);}
+.tr-c-by b{font-weight:600;overflow-wrap:anywhere;}
+@media(min-width:700px){ .tr-c-main{grid-template-columns:minmax(120px,200px) 260px;gap:20px;} }
 .tr-c-shape{padding:6px;box-sizing:border-box;}
 .tr-c-shape svg{display:block;width:100%;height:100%;}
-.tr-c-img{display:block;flex:0 0 150px;width:150px;margin:-10px 0 -10px;object-fit:cover;background:#e6dfc8;}
+.tr-c-img{display:block;width:100%;aspect-ratio:4/3;border-radius:6px;object-fit:cover;background:#e6dfc8;}
 .tr-back{display:inline-block;margin:0 0 8px;font-weight:700;color:var(--moss,#4b6b4b);text-decoration:none;}
 .tr-d-name{font-family:'Exo 2',sans-serif;font-weight:800;font-size:1.5rem;margin:3px 0 2px;overflow-wrap:anywhere;}
 .tr-d-by{font-size:0.88rem;color:var(--ink-soft,#5a6a5a);margin:0 0 10px;}
@@ -67,17 +70,12 @@
 .tr-lb img{max-width:96vw;max-height:94vh;}
 @media(max-width:560px){
   .tr-map{height:300px;}
-  .tr-card{padding:8px 10px;}
-  .tr-card.has-img{gap:10px;padding-right:0;}
-  .tr-c-img{flex-basis:92px;width:92px;margin:-8px 0 -8px;}
+  .tr-card{padding:9px 11px;}
   .tr-c-top{align-items:flex-start;font-size:0.76rem;line-height:1.25;gap:6px;}
   .tr-c-top .tr-dot{width:9px;height:9px;margin-top:3px;}
-  .tr-c-name{font-size:1rem;line-height:1.2;margin:2px 0 6px;}
-  .tr-c-stats{gap:4px 14px;}
-  .tr-c-stats span{font-size:0.66rem;}
-  .tr-c-stats b{font-size:0.9rem;}
-  .tr-c-by{flex-basis:100%;flex-direction:row !important;align-items:baseline;gap:5px !important;margin-left:0;text-align:left;}
-  .tr-c-by b{font-size:0.8rem;font-weight:600;}
+  .tr-c-name{font-size:1.02rem;line-height:1.2;margin:3px 0 8px;}
+  .tr-c-stats span{font-size:0.7rem;}
+  .tr-c-stats b{font-size:0.95rem;}
 }
 
 .tr-d-desc{margin:0 0 10px;}
