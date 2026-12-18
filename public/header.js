@@ -1,3 +1,31 @@
+// v5.191: výběr GPX přímo po klepnutí na „+ Nahrát trasu“ (mimo plánovač); soubor se předá plánovači přes sessionStorage
+window.CendurPickGpx = function(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.gpx'; inp.style.display = 'none';
+  document.body.appendChild(inp);
+  inp.addEventListener('change', async ()=>{
+    const f = inp.files && inp.files[0];
+    inp.remove();
+    if(!f) return;
+    try{
+      const text = await f.text();
+      // IndexedDB (sessionStorage má limit ~5 MB a velké GPX se do něj nevejde)
+      await new Promise((res, rej)=>{
+        const rq = indexedDB.open('cenduroff-gpx', 1);
+        rq.onupgradeneeded = ()=> rq.result.createObjectStore('p');
+        rq.onerror = ()=> rej(rq.error);
+        rq.onsuccess = ()=>{
+          const tx = rq.result.transaction('p', 'readwrite');
+          tx.objectStore('p').put({ name: f.name, text, t: Date.now() }, 'pending');
+          tx.oncomplete = ()=>{ rq.result.close(); res(); };
+          tx.onerror = ()=> rej(tx.error);
+        };
+      });
+    }catch(e){}
+    location.href = 'planovac.html?nahrat=1';
+  });
+  inp.click();
+};
 // ---------------------------------------------------------------
 // Společná hlavička pro Atlas (index.html), Plánovač (planovac.html), Merch (komunita.html #merch)
 // a od v2.0 i Roadbook editor / Roadbook NAVI. Stránky jsou v dlaždicovém menu přes celou obrazovku.
@@ -223,10 +251,14 @@
   tiles.querySelectorAll('a.tm-s').forEach(a=> a.addEventListener('click', e=>{
     if(a.classList.contains('cur')){ e.preventDefault(); closeTiles(); }
   }));
-  // v5.196: „+ Nahrát trasu / GPX“ vede na samostatnou stránku Nahrát GPX (výběr souboru a tras), odtud se trasa otevře v plánovači
-  {
+  // v5.190: „+ Nahrát trasu“ vede do plánovače (nahrává se tam)
+  // v4.92: v plánovači „+ Nahrát GPX“ otevře soubor z zařízení do plánovače (neukládá se, dokud neklepneš na Uložit)
+  if(page !== 'atlas'){
     const up = document.getElementById('open-upload');
-    if(up && page !== 'atlas') up.addEventListener('click', ()=>{ location.href = 'nahrat.html'; });
+    if(up) up.addEventListener('click', ()=>{
+      const f = page === 'planovac' && document.getElementById('pl-gpx-file');
+      if(f) f.click(); else window.CendurPickGpx();
+    });
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html
   document.getElementById('tm-account').addEventListener('click', ()=>{
