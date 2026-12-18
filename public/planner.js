@@ -1371,7 +1371,7 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       document.removeEventListener('keydown', onKey, true);
       document.body.classList.remove('pl-pickmode');
       if(mapBlock){ map.getContainer().removeEventListener('click', mapBlock, true); map.getContainer().removeEventListener('dblclick', mapBlock, true); mapBlock = null; }
-      if(gpxPickMode){ gpxPickMode = false; lastPopupClose = Date.now(); if(!map.hasLayer(othersLayer)) othersLayer.addTo(map); }
+      if(gpxPickMode){ gpxPickMode = false; lastPopupClose = Date.now(); }
       if(bar){ bar.remove(); bar = null; }
     };
     const styleOf = (i, on)=> on ? { color: '#1E64D6', weight: 6, opacity: 1, dashArray: null } : { color: '#E08A00', weight: 4, opacity: 0.9, dashArray: '8 8' };
@@ -1385,7 +1385,7 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       map.getContainer().addEventListener('click', mapBlock, true);
       map.getContainer().addEventListener('dblclick', mapBlock, true);
       map.closePopup();
-      if(map.hasLayer(othersLayer)) map.removeLayer(othersLayer);
+      if(!map.getPane('pl-gpxpick')) map.createPane('pl-gpxpick').style.zIndex = 450;   // vybírané trasy nad ostatními trasami (ty zůstávají vidět)
       mapLayer = L.layerGroup().addTo(map);
       const lines = [];
       const refresh = ()=>{
@@ -1395,7 +1395,7 @@ function chooseGpxContent(tracks, wptPoints, fileName){
         bar.querySelector('[data-go]').disabled = n === 0;
       };
       tracks.forEach((t, i)=>{
-        const l = L.polyline(t.points.map(p=>[p[0], p[1]]), Object.assign({ className:'pl-gpx-pick', bubblingMouseEvents:false }, styleOf(i, false))).addTo(mapLayer);
+        const l = L.polyline(t.points.map(p=>[p[0], p[1]]), Object.assign({ className:'pl-gpx-pick', pane:'pl-gpxpick', bubblingMouseEvents:false }, styleOf(i, false))).addTo(mapLayer);
         l.bindTooltip(t.name, { sticky:true });
         l.on('click', ()=>{ const b = boxes.find(x=>x.dataset.k === 'trk' && Number(x.dataset.i) === i); b.checked = !b.checked; if(b.checked) boxes.forEach(o=>{ if(o.dataset.k === 'wpt') o.checked = false; }); sync(); refresh(); });
         lines.push(l);
