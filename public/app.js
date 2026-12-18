@@ -1403,6 +1403,11 @@ async function openDetail(id){
         <select id="edit-route-type">
           ${ROUTE_TYPE_ORDER.map(t=>`<option value="${t}"${t===typeOf(route) ? ' selected' : ''}>${ROUTE_TYPES[t].label}</option>`).join('')}
         </select>
+        <label for="edit-route-scope">Viditelnost trasy</label>
+        <select id="edit-route-scope">
+          <option value="online"${route.scope === 'personal' ? '' : ' selected'}>Veřejná – vidí všichni, body za přínos</option>
+          <option value="personal"${route.scope === 'personal' ? ' selected' : ''}>Soukromá – jen já</option>
+        </select>
         ${isAdminUser() ? `<label for="edit-route-owner">Vlastník trasy <span class="admin-tag">admin</span></label>
         <select id="edit-route-owner"><option value="${route.owner_id}">${escapeHtml(route.owner_display)}</option></select>` : ''}
         <div class="form-msg" id="edit-route-msg"></div>
@@ -1419,8 +1424,6 @@ async function openDetail(id){
       <button class="ghost-btn" id="download-gpx-btn" type="button">Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
       ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
-      ${isOwner && route.scope === 'personal' ? `<button class="ghost-btn" id="publish-route-btn" type="button">Zveřejnit trasu</button>` : ''}
-      ${isOwner && route.scope !== 'personal' ? `<button class="ghost-btn" id="unpublish-route-btn" type="button">Vrátit do soukromých tras</button>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1511,22 +1514,6 @@ async function openDetail(id){
   if(currentUser && currentUser.role === 'admin') loadAdminStats(route.id);
   loadTerrain(route.id);
   document.getElementById('share-route-btn').addEventListener('click', ()=> shareRoute(route));
-  const pubBtn = document.getElementById('publish-route-btn');
-  if(pubBtn) pubBtn.addEventListener('click', ()=> {
-    if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni mezi veřejnými trasami a dostaneš za ni body. Později ji můžeš vrátit do soukromých tras, body za zveřejnění se ti ale strhnou.',
-      yes:{ label:'Zveřejnit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/publish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
-        toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4000); } } },
-      no:{ label:'Zrušit' } });
-  });
-  const unpubBtn = document.getElementById('unpublish-route-btn');
-  if(unpubBtn) unpubBtn.addEventListener('click', ()=> {
-    if(!window.CendurHeader || !window.CendurHeader.ask) return;
-    window.CendurHeader.ask({ title:'Vrátit do soukromých tras', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.',
-      yes:{ label:'Vrátit', fn: async ()=> { try{ const r = await api('/api/routes/' + route.id + '/unpublish', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
-        toast(r.pointsRevoked ? 'Trasa je soukromá, strženo ' + r.pointsRevoked + ' b.' : 'Trasa je soukromá.'); if(window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints(); await loadRoutes(); openDetail(route.id); }catch(e){ toast(e.message, 4500); } } },
-      no:{ label:'Zrušit' } });
-  });
   bindRating(route);
   bindReviews(route.id, reviews);
   inner.querySelectorAll('.photo-thumb').forEach(img=>{
@@ -1612,21 +1599,35 @@ async function openDetail(id){
       const newName = document.getElementById('edit-route-name').value.trim();
       const newDesc = document.getElementById('edit-route-desc').value.trim();
       if(!newName){ msg.textContent = 'Zadejte název trasy.'; return; }
-      msg.textContent = 'Ukládám…';
-      try{
-        await api(`/api/routes/${id}`, {
-          method:'PATCH',
-          headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ name:newName, description:newDesc, routeType: document.getElementById('edit-route-type').value })
-        });
-        if(ownerSel && Number(ownerSel.value) !== route.owner_id){
-          const x = await api(`/api/admin/routes/${id}/owner`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ownerId: Number(ownerSel.value) }) });
-          toast('Trasa upravena – nový vlastník: ' + x.owner_display);
-        } else
-        toast('Trasa byla upravena.');
-        await loadRoutes();
-        openDetail(id);
-      }catch(e){ msg.textContent = e.message || 'Trasu se nepodařilo upravit.'; }
+      const toScope = document.getElementById('edit-route-scope').value, changeScope = (toScope === 'personal') !== (route.scope === 'personal');
+      const doSave = async ()=>{
+        msg.textContent = 'Ukládám…';
+        try{
+          await api(`/api/routes/${id}`, {
+            method:'PATCH',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ name:newName, description:newDesc, routeType: document.getElementById('edit-route-type').value })
+          });
+          if(ownerSel && Number(ownerSel.value) !== route.owner_id){
+            const x = await api(`/api/admin/routes/${id}/owner`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ownerId: Number(ownerSel.value) }) });
+            toast('Trasa upravena – nový vlastník: ' + x.owner_display);
+          } else
+          toast('Trasa byla upravena.');
+          // v5.188: přeřazení mezi veřejnými a soukromými trasami (body za zveřejnění se přidají / strhnou)
+          if(changeScope){
+            const r = await api(`/api/routes/${id}/` + (toScope === 'personal' ? 'unpublish' : 'publish'), { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+            if(toScope === 'personal') toast(r.pointsRevoked ? 'Trasa je soukromá, strženo ' + r.pointsRevoked + ' b.' : 'Trasa je soukromá.');
+            else toast(r.pointsAwarded ? 'Zveřejněno, +' + r.pointsAwarded + ' b.' : 'Zveřejněno.');
+            if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
+          }
+          await loadRoutes();
+          openDetail(id);
+        }catch(e){ msg.textContent = e.message || 'Trasu se nepodařilo upravit.'; }
+      };
+      if(!changeScope) return doSave();
+      if(!window.CendurHeader || !window.CendurHeader.ask) return doSave();
+      if(toScope === 'personal') window.CendurHeader.ask({ title:'Vrátit do soukromých tras', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.', yes:{ label:'Vrátit', fn: doSave }, no:{ label:'Zrušit' } });
+      else window.CendurHeader.ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni mezi veřejnými trasami a dostaneš za ni body. Později ji můžeš vrátit do soukromých tras, body za zveřejnění se ti ale strhnou.', yes:{ label:'Zveřejnit', fn: doSave }, no:{ label:'Zrušit' } });
     });
 
     inner.querySelectorAll('.set-main-btn').forEach(btn=>{

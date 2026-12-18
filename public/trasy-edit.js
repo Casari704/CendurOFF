@@ -51,13 +51,13 @@
         (isAdmin && !isReal ? '<p class="tr-hint">Upravuješ jako admin – trasa patří uživateli ' + esc(r.owner_display) + '.</p>' : '') +
         '<div class="tr-d-act">' +
           '<a class="k-btn k-ghost" href="planovac.html?trasa=' + r.id + '">Upravit v plánovači</a>' +
-          (personal ? '<button type="button" class="k-btn k-ghost" data-a="publish">Zveřejnit trasu</button>' : '<button type="button" class="k-btn k-ghost" data-a="unpublish">Vrátit do soukromých tras</button>') +
           '<button type="button" class="k-btn k-ghost" data-a="edit">Upravit vlastnosti trasy</button>' +
         '</div>' +
         '<div class="tr-edit" hidden>' +
           '<label class="k-lbl">Název trasy<input class="k-in tr-e-name" type="text" maxlength="120" value="' + esc(r.name) + '"></label>' +
           '<label class="k-lbl">Popis<textarea class="k-in tr-e-desc" rows="4" maxlength="5000">' + esc(r.description || '') + '</textarea></label>' +
           '<label class="k-lbl">Typ trasy<select class="k-in tr-e-type">' + TYPES.map(t => '<option value="' + t[0] + '"' + (t[0] === (r.route_type || 'offroad') ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></label>' +
+          '<label class="k-lbl">Viditelnost trasy<select class="k-in tr-e-scope"><option value="online"' + (personal ? '' : ' selected') + '>Veřejná – vidí všichni, body za přínos</option><option value="personal"' + (personal ? ' selected' : '') + '>Soukromá – jen já</option></select></label>' +
           (isAdmin ? '<label class="k-lbl">Vlastník trasy <span class="tr-tag">admin</span><select class="k-in tr-e-owner"><option value="' + r.owner_id + '">' + esc(r.owner_display) + '</option></select></label>' : '') +
           '<div class="tr-d-act"><button type="button" class="k-btn" data-a="save">Uložit</button><button type="button" class="k-btn k-ghost" data-a="cancel">Zrušit</button></div>' +
         '</div>' +
@@ -90,21 +90,29 @@
         edit.hidden = !edit.hidden;
         if(!edit.hidden){ loadOwners(); edit.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
       }else if(a === 'cancel'){ edit.hidden = true; }
-      else if(a === 'save') run(async () => {
+      else if(a === 'save'){
         const name = box.querySelector('.tr-e-name').value.trim();
         if(!name){ say('Zadej název trasy.'); return; }
-        await api('/api/routes/' + r.id, json('PATCH', { name, description: box.querySelector('.tr-e-desc').value.trim(), routeType: box.querySelector('.tr-e-type').value }));
-        const os = box.querySelector('.tr-e-owner');
-        if(os && Number(os.value) !== Number(r.owner_id)){
-          const x = await api('/api/admin/routes/' + r.id + '/owner', json('PATCH', { ownerId: Number(os.value) }));
-          toast('Trasa upravena, nový vlastník: ' + x.owner_display);
-        }else toast('Trasa byla upravena.');
-        c.reload();
-      });
-      else if(a === 'publish') ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni mezi veřejnými trasami a dostaneš za ni body. Později ji můžeš vrátit do soukromých tras, body za zveřejnění se ti ale strhnou.',
-        yes:{ label:'Zveřejnit', fn:() => run(async () => { const x = await api('/api/routes/' + r.id + '/publish', json('POST')); toast(x.pointsAwarded ? 'Zveřejněno, +' + x.pointsAwarded + ' b.' : 'Zveřejněno.'); refreshPts(); c.reload(); }) }, no:{ label:'Zrušit' } });
-      else if(a === 'unpublish') ask({ title:'Vrátit do soukromých tras', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.',
-        yes:{ label:'Vrátit', fn:() => run(async () => { const x = await api('/api/routes/' + r.id + '/unpublish', json('POST')); toast(x.pointsRevoked ? 'Trasa je soukromá, strženo ' + x.pointsRevoked + ' b.' : 'Trasa je soukromá.'); refreshPts(); c.reload(); }) }, no:{ label:'Zrušit' } });
+        const toScope = box.querySelector('.tr-e-scope').value, changeScope = (toScope === 'personal') !== personal;
+        const doSave = () => run(async () => {
+          await api('/api/routes/' + r.id, json('PATCH', { name, description: box.querySelector('.tr-e-desc').value.trim(), routeType: box.querySelector('.tr-e-type').value }));
+          const os = box.querySelector('.tr-e-owner');
+          if(os && Number(os.value) !== Number(r.owner_id)){
+            const x = await api('/api/admin/routes/' + r.id + '/owner', json('PATCH', { ownerId: Number(os.value) }));
+            toast('Trasa upravena, nový vlastník: ' + x.owner_display);
+          }else toast('Trasa byla upravena.');
+          // přeřazení mezi veřejnými a soukromými trasami (body za zveřejnění se přidají / strhnou)
+          if(changeScope){
+            if(toScope === 'personal'){ const x = await api('/api/routes/' + r.id + '/unpublish', json('POST')); toast(x.pointsRevoked ? 'Trasa je soukromá, strženo ' + x.pointsRevoked + ' b.' : 'Trasa je soukromá.'); }
+            else{ const x = await api('/api/routes/' + r.id + '/publish', json('POST')); toast(x.pointsAwarded ? 'Zveřejněno, +' + x.pointsAwarded + ' b.' : 'Zveřejněno.'); }
+            refreshPts();
+          }
+          c.reload();
+        });
+        if(!changeScope) doSave();
+        else if(toScope === 'personal') ask({ title:'Vrátit do soukromých tras', msg:'Trasu přestanou vidět ostatní a body, které jsi dostal(a) za její zveřejnění, se ti strhnou. Zabere jeden soukromý slot.', yes:{ label:'Vrátit', fn: doSave }, no:{ label:'Zrušit' } });
+        else ask({ title:'Zveřejnit trasu', msg:'Trasu uvidí všichni mezi veřejnými trasami a dostaneš za ni body. Později ji můžeš vrátit do soukromých tras, body za zveřejnění se ti ale strhnou.', yes:{ label:'Zveřejnit', fn: doSave }, no:{ label:'Zrušit' } });
+      }
       else if(a === 'delete') ask({ title:'Smazat trasu', msg:'Opravdu smazat trasu „' + r.name + '“?',
         yes:{ label:'Smazat', fn:() => run(async () => { await api('/api/routes/' + r.id, { method:'DELETE' }); toast('Trasa byla smazána.'); location.hash = '#trasy'; }) }, no:{ label:'Zrušit' } });
       else if(a === 'cdesc') run(async () => {
