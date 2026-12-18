@@ -484,6 +484,32 @@ out center tags qt;`;
     return false;
   }
 
+  // v5.183: „třída“ silnice pro rozpoznání hlavní cesty (vyšší = důležitější)
+  const ROAD_RANK = { motorway:6, trunk:6, primary:5, secondary:4, tertiary:3, unclassified:2, residential:2, living_street:2, service:1 };
+  function rankOf(tags){
+    if(!tags || roadOf(tags) !== 'asfalt') return 0;
+    return ROAD_RANK[tags.highway] || 0;   // *_link (sjezdy) a track = 0 -> odbočení
+  }
+  // Průjezd křižovatkou po hlavní asfaltové silnici, kde stačí jet dál po silnici
+  // (instrukci není potřeba): přijíždím i odjíždím po asfaltu, nejedu na slabší cestu
+  // a žádná odbočka není „silnější“ ani lákavější rovně.
+  function mainThrough(exit, inTags, exitTags, sideBr){
+    if(!inTags || !exitTags) return false;
+    if(inTags.junction === 'roundabout' || exitTags.junction === 'roundabout') return false;
+    const rIn = rankOf(inTags), rEx = rankOf(exitTags);
+    if(!rIn || !rEx) return false;                 // šotolina, polňačka, sjezd = vždy hlásit
+    if(rEx < rIn && rEx < 3) return false;         // z hlavní dolů na místní / obslužnou
+    let maxSide = 0, straightSide = false;
+    sideBr.forEach(b => {
+      maxSide = Math.max(maxSide, rankOf(b.tags));
+      if(Math.abs(b.a) <= 30) straightSide = true;
+    });
+    if(maxSide > rEx) return false;                // hlavní pokračuje jinam -> odbočuju z ní
+    if(maxSide === rEx && Math.abs(exit) > 25) return false;   // dvě stejné silnice, nejedu rovně
+    if(Math.abs(exit) > 45 && straightSide) return false;      // silnice zahýbá, rovně vede jiná cesta
+    return true;
+  }
+
   // křižovatky na trase: uzly OSM sdílené 3+ rameny, které leží na trase
   function findJunctions(R, osm){
     const deg = new Map(), wayAt = new Map();
@@ -544,17 +570,19 @@ out center tags qt;`;
         rel.forEach((r, i) => { const dd = Math.abs(RB.angleDiff(r.a, target)); if(dd < bd){ bd = dd; bi = i; } });
         return bi >= 0 ? rel.splice(bi, 1)[0] : null;
       };
-      takeClosest(180, 45);
+      const inBr = takeClosest(180, 45);
       const exitBr = takeClosest(exit, 50);
       // ramena skoro ve stejném směru (dvě cesty těsně vedle sebe) spojit
-      const sides = [];
+      const sides = [], sideBr = [];
       rel.filter(r => !ignoredBranch(r.tags)).forEach(r => {
         const a = Math.round(r.a / 5) * 5;
         if(Math.abs(RB.angleDiff(a, exit)) < 20) return;
         if(Math.abs(Math.abs(a) - 180) < 25) return;
+        sideBr.push({ a: r.a, tags: r.tags });
         if(!sides.some(x => Math.abs(RB.angleDiff(x, a)) < 20)) sides.push(a);
       });
-      return { s: j.s, exit: Math.round(exit / 5) * 5, sides, road: exitBr ? roadOf(exitBr.tags) : null };
+      const main = mainThrough(exit, inBr && inBr.tags, exitBr && exitBr.tags, sideBr);
+      return { s: j.s, exit: Math.round(exit / 5) * 5, sides, road: exitBr ? roadOf(exitBr.tags) : null, main };
     }).filter(j => j && j.sides.length);
   }
 
@@ -618,8 +646,9 @@ out center tags qt;`;
     opts = opts || {};
     const minAngle = opts.minAngle || 30;
     const R = RB.prepareRoute(points, opts.reversed);
-    let items = detectTurns(R, minAngle).map(t => newItem(R, t.s, { exit: t.exit }));
-    let osmOk = false, osmError = null;
+    const filterMain = opts.filterMain !== false;
+    let items = detectTurns(R, minAngle).map(t => newItem(R, t.s, { exit: t.exit, _bend: true }));
+    let osmOk = false, osmError = null, skipped = 0;
     if(opts.osm){
       try{
         const osm = hydrateOsm(opts.osm);
@@ -627,11 +656,11 @@ out center tags qt;`;
         findJunctions(R, osm).forEach(j => {
           const near = items.find(it => Math.abs(it.s - j.s) < 30);
           if(near){
-            near.sides = j.sides; near.s = j.s; near.road = j.road || near.road;
+            near.sides = j.sides; near.s = j.s; near.road = j.road || near.road; near._main = j.main; near._bend = false;
             const p = RB.pointAt(R, j.s); near.lat = +p[0].toFixed(6); near.lon = +p[1].toFixed(6);
             near.exit = exitAngle(R, j.s);
           } else {
-            items.push(newItem(R, j.s, { exit: Math.abs(j.exit) <= 20 ? 0 : j.exit, sides: j.sides, road: j.road }));
+            items.push(newItem(R, j.s, { exit: Math.abs(j.exit) <= 20 ? 0 : j.exit, sides: j.sides, road: j.road, _main: j.main }));
           }
         });
         osm.pois.forEach(poi => {
@@ -652,6 +681,19 @@ out center tags qt;`;
           const w = nearest(q[0], q[1]);
           it.road = w && w.dist < 15 ? roadOf(w.tags) : 'mimo';
         });
+        // v5.183: jen podstatné instrukce – na hlavní asfaltce vynechat průjezdy křižovatkami
+        // a mírné oblouky silnice; co má orientační bod (benzínka, přejezd, brod, závora), zůstává
+        if(filterMain){
+          const paved = s => { const q = RB.pointAt(R, Math.max(0, Math.min(R.total, s))); const w = nearest(q[0], q[1]); return !!(w && w.dist < 15 && rankOf(w.tags) >= 2); };
+          items = items.filter(it => {
+            if(it.icons.length) return true;
+            let drop = false;
+            if(it._main) drop = true;
+            else if(it._bend && Math.abs(it.exit) <= 110 && paved(it.s - 30) && paved(it.s + 30)) drop = true;
+            if(drop) skipped++;
+            return !drop;
+          });
+        }
       }catch(e){ osmError = e; }
     }
     // start a cíl
@@ -672,8 +714,9 @@ out center tags qt;`;
       }
       merged.push(it);
     });
+    merged.forEach(it => { delete it._main; delete it._bend; });
     RB.recompute(R, merged);
-    return { items: merged, osmOk, osmError, R };
+    return { items: merged, osmOk, osmError, R, skipped };
   };
 
   // dopočítá CAP (kurz za instrukcí) podle polohy na trase

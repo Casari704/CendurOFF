@@ -493,6 +493,7 @@ function askGenerate(mode){
     $('rb-gen-intro').textContent = intro;
     $('rb-gen-keep-box').hidden = mode !== 'regen';
     $('rb-minangle').value = String(settings.minAngle || 30);
+    $('rb-filtermain').checked = settings.filterMain !== false;
     const osmInfo = cached
       ? 'Data z OpenStreetMap pro tuhle trasu už máš uložená v prohlížeči (' + new Date(cached.t).toLocaleDateString('cs-CZ') + ', ' + ((cached.bytes || 0) / 1048576).toFixed(2).replace('.', ',') + ' MB) – generování bude okamžité.'
       : 'S daty z OpenStreetMap bude roadbook výrazně přesnější – doplní se křižovatky s odbočkami, typ cesty, brody, závory, přejezdy a benzínky (jen ze zatáček GPX tohle nepoznám). Server je má pro trasy připravené předem, takže načtení bývá hned.';
@@ -521,6 +522,7 @@ function askGenerate(mode){
 // Vygeneruje roadbook podle volby z dialogu. keep = přenést ruční úpravy.
 async function runGenerate(choice, keep, markReview){
   settings.minAngle = Number($('rb-minangle').value) || settings.minAngle || 30;
+  settings.filterMain = $('rb-filtermain').checked;
   let osm = null;
   if(choice.osm === 'cached') osm = await cachedOsm();
   else if(choice.osm === 'download'){
@@ -531,7 +533,7 @@ async function runGenerate(choice, keep, markReview){
   const wantedOsm = choice.osm !== 'none';
   busy('Hledám zatáčky a křižovatky…');
   let r;
-  try{ r = await RB.generate(route.points, { minAngle: settings.minAngle, osm, reversed: !!settings.reversed }); }
+  try{ r = await RB.generate(route.points, { minAngle: settings.minAngle, osm, reversed: !!settings.reversed, filterMain: settings.filterMain !== false }); }
   finally{ unbusy(); }
   const fresh = r.items;
   if(keep && items.length){
@@ -549,7 +551,7 @@ async function runGenerate(choice, keep, markReview){
                      : 'V datech z OpenStreetMap jsem u trasy nenašel žádnou křižovatku – zkontroluj, jestli trasa vede po cestách v mapě.', 7000);
     return;
   }
-  toast('Roadbook vygenerován' + (osm ? ' · křižovatek: ' + junc : ' jen ze zatáček GPX') + (keep ? ' – tvoje úpravy zůstaly' : '') + (rev ? '. Ke kontrole: ' + rev : '') + '.', 5000);
+  toast('Roadbook vygenerován' + (osm ? ' · křižovatek: ' + junc : ' jen ze zatáček GPX') + (r.skipped ? ' · vynecháno průjezdů po hlavní: ' + r.skipped : '') + (keep ? ' – tvoje úpravy zůstaly' : '') + (rev ? '. Ke kontrole: ' + rev : '') + '.', 5000);
 }
 
 $('rb-regen').addEventListener('click', async () => {
