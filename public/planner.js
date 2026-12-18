@@ -488,11 +488,13 @@ const othersLayer = L.layerGroup().addTo(map);
 const segLayer = L.layerGroup().addTo(map);
 const wpLayer = L.layerGroup().addTo(map);
 
+let gpxPickMode = false;   // v5.192: výběr tras z GPX v mapě – běžné klepání do mapy je vypnuté
 let popupOpen = false, lastPopupClose = 0;
 map.on('popupopen', ()=>{ popupOpen = true; });
 map.on('popupclose', ()=>{ popupOpen = false; lastPopupClose = Date.now(); });
 
 map.on('click', e=>{
+  if(gpxPickMode) return;
   if(joinMode) return;
   if(cutoutMode){ cutoutAt(e.latlng); return; }
   if(crossMode){ crossAt(e.latlng); return; }
@@ -1287,7 +1289,7 @@ function drawOthers(){
     const hit = L.polyline(ll, { pane:'pl-others', color:'#000', weight:18, opacity:0, bubblingMouseEvents:false }).addTo(othersLayer);
     hit.on('mouseover', ()=> line.setStyle({ weight:7, opacity:1 }));
     hit.on('mouseout', ()=> line.setStyle({ weight:4, opacity:0.7 }));
-    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
+    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(gpxPickMode) return; if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
   });
 }
 function openOtherPopup(r, latlng){
@@ -1365,11 +1367,15 @@ function chooseGpxContent(tracks, wptPoints, fileName){
     let mapLayer = null, bar = null;
     const closeMapMode = ()=>{
       if(mapLayer){ map.removeLayer(mapLayer); mapLayer = null; }
+      if(gpxPickMode){ gpxPickMode = false; lastPopupClose = Date.now(); if(!map.hasLayer(othersLayer)) othersLayer.addTo(map); }
       if(bar){ bar.remove(); bar = null; }
     };
     const styleOf = (i, on)=> on ? { color: PAL[i % PAL.length], weight: 6, opacity: 0.95, dashArray: null } : { color: '#7a7a7a', weight: 3, opacity: 0.7, dashArray: '6 6' };
     const openMapMode = ()=>{
       ov.style.display = 'none';
+      gpxPickMode = true;
+      map.closePopup();
+      if(map.hasLayer(othersLayer)) map.removeLayer(othersLayer);
       mapLayer = L.layerGroup().addTo(map);
       const lines = [];
       const refresh = ()=>{
@@ -1387,7 +1393,7 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       try{ map.fitBounds(L.featureGroup(lines).getBounds(), { padding:[40, 40] }); }catch(e){}
       bar = document.createElement('div');
       bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fffaf0;border:1px solid #D9B45F;border-radius:12px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:94vw;';
-      bar.innerHTML = '<span data-n style="font-weight:600;"></span><button class="ghost-btn" type="button" data-all>Vše</button><button class="ghost-btn" type="button" data-none>Nic</button><button class="ghost-btn" type="button" data-back>Seznam</button><button class="primary-btn" type="button" data-go style="margin-top:0;">Načíst</button>';
+      bar.innerHTML = '<span data-n style="font-weight:600;"></span><button class="ghost-btn" type="button" data-all>Vše</button><button class="ghost-btn" type="button" data-none>Nic</button><button class="ghost-btn" type="button" data-back>Seznam</button><button class="primary-btn" type="button" data-go style="margin-top:0;width:auto;padding-left:18px;padding-right:18px;">Načíst</button>';
       document.body.appendChild(bar);
       bar.querySelector('[data-all]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = b.dataset.k === 'trk'; }); sync(); refresh(); };
       bar.querySelector('[data-none]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = false; }); sync(); refresh(); };
