@@ -1396,3 +1396,11 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 /* jízdní režim: nad tlačítkem NAVIGOVAT vlevo dole */
 body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); height:var(--rb); min-width:0; padding:0; border-radius:8px; left:var(--rl); right:auto; top:auto; bottom:calc(var(--rbm) + var(--step)); display:flex; align-items:center; justify-content:center; }
 @media (orientation:landscape){ body.ride-ui .nav-grid .nav-pos{ width:var(--rz); height:var(--rz); border-radius:11px; bottom:calc(var(--rbm) + var(--rz) + var(--rzg)); } }
+
+/* v5.181: tlačítko NAVIGOVAT ve stejných barvách jako modrá tečka polohy – krémové, modrá šipka, při navigaci modrý obrys */
+#locate-btn:not(.active),#locate-btn.active{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,30,15,0.22);}
+#locate-btn:not(.active):hover,#locate-btn.active:hover{background:#F3EEDC;}
+#locate-btn:not(.active) .map-btn-label,#locate-btn.active .map-btn-label{font-weight:700;letter-spacing:0.04em;color:var(--ink);}
+#locate-btn .map-btn-icon img{visibility:hidden;}
+#locate-btn .map-btn-icon{background:#2F7FE8;-webkit-mask:url(img/gps-arrow.png) center/contain no-repeat;mask:url(img/gps-arrow.png) center/contain no-repeat;}
+#locate-btn.active{border-color:#2F7FE8;box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3);}
