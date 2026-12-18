@@ -1436,7 +1436,7 @@ async function openDetail(id){
         <p class="hint">Jako vlastník trasy můžete nahrát až 3 fotky a vybrat, která bude hlavní (max 3 MB na fotku).</p>
         <input type="file" id="photo-input" accept="image/*" ${photos.length>=3 ? 'disabled' : ''}>
         ${photos.length>=3 ? '<p class="hint">Všechny 3 sloty jsou obsazené.</p>' : ''}
-        <button class="ghost-btn" id="edit-route-btn" style="width:100%;margin-top:14px;">Upravit trasu (název, popis, typ)</button>
+        <button class="ghost-btn" id="edit-route-btn" style="width:100%;margin-top:14px;">Upravit vlastnosti trasy</button>
         <h3 style="margin-top:18px;">Nahradit GPX soubor</h3>
         <p class="hint">Nahrajte aktuálnější GPX - nahradí body, vzdálenost i převýšení současné trasy (název a popis zůstanou).</p>
         <input type="file" id="replace-gpx-input" accept=".gpx">

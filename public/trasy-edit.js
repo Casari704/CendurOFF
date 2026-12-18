@@ -52,7 +52,7 @@
         '<div class="tr-d-act">' +
           '<a class="k-btn k-ghost" href="planovac.html?trasa=' + r.id + '">Upravit v plánovači</a>' +
           (personal ? '<button type="button" class="k-btn k-ghost" data-a="publish">Zveřejnit trasu</button>' : '<button type="button" class="k-btn k-ghost" data-a="unpublish">Vrátit do soukromých tras</button>') +
-          '<button type="button" class="k-btn k-ghost" data-a="edit">Upravit trasu</button>' +
+          '<button type="button" class="k-btn k-ghost" data-a="edit">Upravit vlastnosti trasy</button>' +
         '</div>' +
         '<div class="tr-edit" hidden>' +
           '<label class="k-lbl">Název trasy<input class="k-in tr-e-name" type="text" maxlength="120" value="' + esc(r.name) + '"></label>' +
