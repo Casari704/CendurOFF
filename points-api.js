@@ -10,30 +10,6 @@
 // Připojení: require('./points-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
 // ---------------------------------------------------------------
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS points_config (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS points_ledger (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  amount INTEGER NOT NULL,
-  source TEXT NOT NULL,
-  note TEXT,
-  ref TEXT,
-  by_user INTEGER,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id, id DESC);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_points_ledger_ref ON points_ledger(user_id, source, ref) WHERE ref IS NOT NULL;
-CREATE TABLE IF NOT EXISTS route_downloads (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, route_id)
-);
-`;
 
 // výchozí hodnoty; admin je mění v administraci (záložka Body)
 const DEFAULTS = {
@@ -87,15 +63,6 @@ function similarToExisting(points, others) {
 }
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = pool.query(SCHEMA_SQL).catch(err => { ready = null; console.error('Body: tabulky se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Body nejsou připravené.' }));
   const adminOnly = (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' });
 
   async function config() {
@@ -169,7 +136,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   // Odměna za přínos. Vrací počet připsaných bodů (0 = nic).
   async function award(userId, kind, amount, note, ref) {
     try {
-      await ensure();
       const u = await userRow(userId);
       if (!u || !u.is_approved || staff(u.role)) return 0;
       const cfg = await config();
@@ -186,7 +152,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   }
   async function clawback(routeId, note) {
     try {
-      await ensure();
       const r = (await pool.query(`SELECT user_id, amount FROM points_ledger WHERE source='earn_route' AND ref=$1`, ['route' + routeId])).rows[0];
       if (r && r.amount > 0 && await add(r.user_id, -r.amount, 'clawback', note || 'Trasa smazána – odměna vrácena', 'route' + routeId)) return r.amount;
     } catch (e) { console.error(e); }
@@ -197,7 +162,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   // Trasa nahraná do online atlasu: odměna, pokud není odvozená / duplicitní.
   app.locals.pointsForRoute = async function (routeId, derived) {
     try {
-      await ensure();
       const r = (await pool.query('SELECT id, owner_id, name, points, distance_km, scope, source FROM routes WHERE id=$1', [routeId])).rows[0];
       if (!r || r.scope !== 'online' || r.source === 'record' || derived === true) return 0;
       const cfg = await config();
@@ -214,9 +178,9 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     const used = (await pool.query(`SELECT COUNT(*)::int n FROM routes WHERE owner_id=$1 AND scope='personal' AND deleted_at IS NULL AND COALESCE(source,'gpx')<>'record'`, [userId])).rows[0].n;
     return { used, limit: cfg.slots_free + (u ? u.extra_slots : 0), extra: u ? u.extra_slots : 0 };
   }
-  app.locals.slotInfo = async (userId) => { await ensure(); return slotInfo(userId, await config()); };
+  app.locals.slotInfo = async (userId) => { return slotInfo(userId, await config()); };
 
-  app.get('/api/points/me', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/points/me', requireAuth, async (req, res) => {
     try {
       await ensureStart(req.user.id);
       const cfg = await config();
@@ -231,12 +195,12 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // Pravidla pro nápovědu (FAQ je generuje z toho, co je právě nastavené).
-  app.get('/api/points/rules', whenReady, async (req, res) => {
+  app.get('/api/points/rules', async (req, res) => {
     try { res.json(await config()); } catch (e) { res.status(500).json({ error: 'Pravidla se nepodařilo načíst.' }); }
   });
 
   // v5.140: které trasy už má uživatel zaplacené + aktuální cena (tlačítka „Stáhnout GPX“ v Atlasu ukazují cenu předem)
-  app.get('/api/points/paid', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/points/paid', requireAuth, async (req, res) => {
     try {
       const cfg = await config();
       const ids = (await pool.query('SELECT route_id FROM route_downloads WHERE user_id=$1', [req.user.id])).rows.map(x => x.route_id);
@@ -246,7 +210,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // Stažení tras: vlastní, už stažené a staff zdarma; ostatní za download_price.
-  app.post('/api/points/download', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/points/download', requireAuth, async (req, res) => {
     try {
       const ids = (Array.isArray(req.body.routeIds) ? req.body.routeIds : []).map(Number).filter(Number.isInteger).slice(0, 200);
       if (!ids.length) return res.status(400).json({ error: 'Žádná trasa.' });
@@ -266,7 +230,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // Koupě dalšího slotu osobního atlasu.
-  app.post('/api/points/slot', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/points/slot', requireAuth, async (req, res) => {
     try {
       await ensureStart(req.user.id);
       const cfg = await config();
@@ -279,10 +243,10 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // ---------------- admin ----------------
-  app.get('/api/admin/points/config', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/points/config', requireAuth, adminOnly, async (req, res) => {
     try { res.json({ config: await config(), defaults: DEFAULTS }); } catch (e) { res.status(500).json({ error: 'Nastavení se nepodařilo načíst.' }); }
   });
-  app.put('/api/admin/points/config', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.put('/api/admin/points/config', requireAuth, adminOnly, async (req, res) => {
     try {
       const body = req.body || {};
       for (const k of KEYS) {
@@ -294,7 +258,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.json({ config: await config() });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Nastavení se nepodařilo uložit.' }); }
   });
-  app.get('/api/admin/points/users', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/points/users', requireAuth, adminOnly, async (req, res) => {
     try {
       const us = (await pool.query(`SELECT id FROM users WHERE is_approved = true AND role NOT IN ('admin','moderator')`)).rows;
       for (const u of us) await ensureStart(u.id);   // nově schválení dostanou start hned
@@ -304,14 +268,14 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Uživatele se nepodařilo načíst.' }); }
   });
-  app.get('/api/admin/points/users/:id', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/points/users/:id', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('SELECT amount, source, note, created_at, by_user FROM points_ledger WHERE user_id=$1 ORDER BY id DESC LIMIT 100', [Number(req.params.id)]);
       res.json(r.rows);
     } catch (e) { res.status(500).json({ error: 'Historii se nepodařilo načíst.' }); }
   });
   // Ruční úprava zůstatku (+/−) s poznámkou; vždy nový řádek v historii.
-  app.post('/api/admin/points/users/:id/adjust', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/points/users/:id/adjust', requireAuth, adminOnly, async (req, res) => {
     try {
       const amount = Math.round(Number(req.body.amount));
       const note = String(req.body.note || '').trim().slice(0, 200);
@@ -322,7 +286,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.json({ balance: await balance(id) });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Úprava se nepodařila.' }); }
   });
-  app.post('/api/admin/points/users/:id/slots', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/points/users/:id/slots', requireAuth, adminOnly, async (req, res) => {
     try {
       const n = Math.round(Number(req.body.extra));
       if (!Number.isFinite(n) || n < 0 || n > 1000) return res.status(400).json({ error: 'Neplatný počet.' });
@@ -330,7 +294,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.json({ extra: n });
     } catch (e) { res.status(500).json({ error: 'Sloty se nepodařilo upravit.' }); }
   });
-  app.get('/api/admin/points/summary', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/points/summary', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query(`SELECT COALESCE(SUM(amount) FILTER (WHERE amount>0),0)::int AS issued, COALESCE(-SUM(amount) FILTER (WHERE amount<0),0)::int AS spent FROM points_ledger`);
       res.json(r.rows[0]);

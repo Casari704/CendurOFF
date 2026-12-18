@@ -49,61 +49,19 @@ function routePreview(points) {
 }
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = (async () => {
-        await pool.query(`CREATE TABLE IF NOT EXISTS posts (
-          id SERIAL PRIMARY KEY,
-          kind TEXT NOT NULL,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          title TEXT NOT NULL,
-          body TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          updated_at TIMESTAMPTZ
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_posts_kind ON posts(kind, id DESC)`);
-        // v5.10: automatická novinka o nové trase (route_id = trasa, meta = náhled a čísla)
-        await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS route_id INTEGER`);
-        await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS meta JSONB`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_posts_route ON posts(route_id) WHERE route_id IS NOT NULL`);
-        await pool.query(`CREATE TABLE IF NOT EXISTS post_photos (
-          id SERIAL PRIMARY KEY,
-          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-          pos INTEGER NOT NULL DEFAULT 0,
-          mime TEXT NOT NULL,
-          data BYTEA NOT NULL
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_post_photos_post ON post_photos(post_id, pos)`);
-        await pool.query(`CREATE TABLE IF NOT EXISTS post_comments (
-          id SERIAL PRIMARY KEY,
-          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          text TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_post_comments_post ON post_comments(post_id, id)`);
-        // v5.65: záložka Články (kind 'fotoreporty') byla zrušena – smaže se i s fotkami a komentáři (ON DELETE CASCADE)
-        await pool.query(`DELETE FROM posts WHERE kind = 'fotoreporty'`);
-      })().catch(err => { ready = null; console.error('Články: tabulky se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Články nejsou připravené.' }));
 
   async function canWrite(req, kind) {
     return kind === 'aktuality' && isAdmin(req);
   }
   const clean = (s, n) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim().slice(0, n);
 
-  app.get('/api/posts/perm', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/posts/perm', requireAuth, async (req, res) => {
     try {
       res.json({ aktuality: await canWrite(req, 'aktuality') });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Oprávnění se nepodařilo zjistit.' }); }
   });
 
-  app.get('/api/posts', whenReady, async (req, res) => {
+  app.get('/api/posts', async (req, res) => {
     try {
       const kind = String(req.query.kind || '');
       if (!KINDS.includes(kind)) return res.status(400).json({ error: 'Neznámá kategorie.' });
@@ -124,7 +82,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Články se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/posts/photo/:id', whenReady, async (req, res) => {
+  app.get('/api/posts/photo/:id', async (req, res) => {
     try {
       const r = await pool.query('SELECT mime, data FROM post_photos WHERE id = $1', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).end();
@@ -133,7 +91,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).end(); }
   });
 
-  app.post('/api/posts', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/posts', requireAuth, async (req, res) => {
     try {
       const b = req.body || {};
       const kind = String(b.kind || '');
@@ -168,7 +126,6 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   //  procento šotoliny se doplní, jakmile je spočítaný povrch trasy (OSM)
   const DAY_CAP = 5;   // nejvýš tolik novinek o trasách od jednoho uživatele za den (ochrana před zahlcením)
   async function announceRoute(routeId) {
-    await ensure();
     const r = await pool.query(
       `SELECT r.id, r.name, r.owner_id, r.points, r.distance_km, r.elev_gain_m, r.route_type, r.deleted_at, u.display_name AS nick
        FROM routes r LEFT JOIN users u ON u.id = r.owner_id WHERE r.id = $1`, [routeId]);
@@ -199,13 +156,13 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   const hits = new Map();
   const CSEL = `SELECT c.id, c.post_id, c.user_id, c.text, c.created_at, u.display_name AS nick, u.role
                 FROM post_comments c LEFT JOIN users u ON u.id = c.user_id`;
-  app.get('/api/posts/:id/comments', whenReady, async (req, res) => {
+  app.get('/api/posts/:id/comments', async (req, res) => {
     try {
       const r = await pool.query(CSEL + ' WHERE c.post_id = $1 ORDER BY c.id ASC LIMIT 300', [Number(req.params.id)]);
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Komentáře se nepodařilo načíst.' }); }
   });
-  app.post('/api/posts/:id/comments', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/posts/:id/comments', requireAuth, async (req, res) => {
     try {
       const text = String((req.body && req.body.text) || '').replace(/\r\n/g, '\n').trim();
       if (!text) return res.status(400).json({ error: 'Napiš komentář.' });
@@ -222,7 +179,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.status(201).json(r.rows[0]);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Komentář se nepodařilo uložit.' }); }
   });
-  app.delete('/api/posts/comments/:cid', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/posts/comments/:cid', requireAuth, async (req, res) => {
     try {
       const r = atLeast(req, 'moderator')
         ? await pool.query('DELETE FROM post_comments WHERE id = $1 RETURNING id', [Number(req.params.cid)])
@@ -239,7 +196,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     if (!atLeast(req, 'moderator') && p.user_id !== req.user.id) { res.status(403).json({ error: 'Cizí článek může upravit jen moderátor nebo admin.' }); return null; }
     return p;
   }
-  app.put('/api/posts/:id', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/posts/:id', requireAuth, async (req, res) => {
     try {
       const p = await ownPost(req, res); if (!p) return;
       const title = clean(req.body && req.body.title, MAX_TITLE), text = clean(req.body && req.body.text, MAX_TEXT);
@@ -251,7 +208,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Článek se nepodařilo upravit.' }); }
   });
-  app.delete('/api/posts/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/posts/:id', requireAuth, async (req, res) => {
     try {
       const p = await ownPost(req, res); if (!p) return;
       await pool.query('DELETE FROM posts WHERE id = $1', [p.id]);

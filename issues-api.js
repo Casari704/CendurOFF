@@ -18,30 +18,6 @@ const MAX_WORDS = 25, MAX_CHARS = 200;
 const NEAR_GPS_M = 300, ON_ROUTE_M = 120, DUP_M = 150, PER_DAY = 10;
 const AUTO_REJECT = 3;   // tolik odmítnutí (a víc než potvrzení) skryje hlášení samo
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS route_issues (
-  id SERIAL PRIMARY KEY,
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  type TEXT NOT NULL,
-  text TEXT NOT NULL DEFAULT '',
-  lat DOUBLE PRECISION NOT NULL,
-  lng DOUBLE PRECISION NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  resolved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  resolved_at TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS idx_route_issues_route ON route_issues (route_id, status);
-CREATE INDEX IF NOT EXISTS idx_route_issues_pos ON route_issues (lat, lng);
-CREATE TABLE IF NOT EXISTS route_issue_votes (
-  issue_id INTEGER NOT NULL REFERENCES route_issues(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  vote TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (issue_id, user_id)
-);
-UPDATE route_issues SET type = 'jine' WHERE type = 'zavada';`;
 
 function cleanText(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
 const words = s => (String(s).match(/\S+/g) || []).length;
@@ -65,13 +41,6 @@ function distToRouteM(points, lat, lng) {
 const validPos = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) ready = pool.query(SCHEMA_SQL).catch(err => { ready = null; console.error('Hlášení problémů: tabulky se nepodařilo založit:', err); throw err; });
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Hlášení nejsou připravená.' }));
   const notify = (...a) => { try { if (app.locals.notify) return app.locals.notify(...a); } catch (e) { /* upozornění nesmí shodit akci */ } };
 
   const isManager = (req, route) => !!req.user && (route.owner_id === req.user.id || atLeast(req, 'moderator'));
@@ -97,7 +66,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     mine: !!(req.user && x.user_id === req.user.id), can_manage: isManager(req, x)
   });
 
-  app.get('/api/issues', whenReady, optionalAuth, async (req, res) => {
+  app.get('/api/issues', optionalAuth, async (req, res) => {
     try {
       const b = String(req.query.bbox || '').split(',').map(Number);
       if (b.length !== 4 || b.some(n => !Number.isFinite(n))) return res.status(400).json({ error: 'Chybí oblast mapy.' });
@@ -110,7 +79,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/issues/:id', whenReady, optionalAuth, async (req, res) => {
+  app.get('/api/issues/:id', optionalAuth, async (req, res) => {
     try {
       const r = await pool.query(SELECT + ' WHERE i.id = $2', [req.user ? req.user.id : 0, Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Hlášení nenalezeno.' });
@@ -118,7 +87,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo načíst.' }); }
   });
 
-  app.post('/api/issues', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/issues', requireAuth, async (req, res) => {
     try {
       const b = req.body || {};
       const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
@@ -147,7 +116,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Problém se nepodařilo nahlásit.' }); }
   });
 
-  app.post('/api/issues/:id/vote', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/issues/:id/vote', requireAuth, async (req, res) => {
     try {
       const vote = String(req.body && req.body.vote || '');
       if (vote !== 'confirm' && vote !== 'reject') return res.status(400).json({ error: 'Neplatná volba.' });
@@ -166,7 +135,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlas se nepodařilo uložit.' }); }
   });
 
-  app.post('/api/issues/:id/status', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/issues/:id/status', requireAuth, async (req, res) => {
     try {
       const status = String(req.body && req.body.status || '');
       if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Neplatný stav.' });
@@ -183,7 +152,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // úprava vlastního hlášení (druh, popis) – jen autor hlášení
-  app.patch('/api/issues/:id', whenReady, requireAuth, async (req, res) => {
+  app.patch('/api/issues/:id', requireAuth, async (req, res) => {
     try {
       const b = req.body || {};
       const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
@@ -198,7 +167,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo upravit.' }); }
   });
 
-  app.delete('/api/issues/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/issues/:id', requireAuth, async (req, res) => {
     try {
       const q = await pool.query(`SELECT i.id, i.user_id, rt.owner_id FROM route_issues i JOIN routes rt ON rt.id = i.route_id WHERE i.id = $1`, [Number(req.params.id)]);
       const it = q.rows[0];

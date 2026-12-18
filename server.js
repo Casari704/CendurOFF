@@ -27,115 +27,8 @@ const pool = new Pool({
     : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false)
 });
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  display_name TEXT NOT NULL,
-  is_approved BOOLEAN NOT NULL DEFAULT false,
-  role TEXT NOT NULL DEFAULT 'user',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS routes (
-  id SERIAL PRIMARY KEY,
-  owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  description TEXT,
-  points JSONB NOT NULL,
-  distance_km REAL NOT NULL,
-  elev_gain_m REAL NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  gpx_updated_at TIMESTAMPTZ,
-  route_type TEXT NOT NULL DEFAULT 'offroad'
-);
-
-CREATE TABLE IF NOT EXISTS photos (
-  id SERIAL PRIMARY KEY,
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  data_url TEXT NOT NULL,
-  is_main BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS ratings (
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (route_id, user_id)
-);
-
--- Textové recenze: jedna recenze na uživatele a trasu (opakované uložení = úprava té stávající).
-CREATE TABLE IF NOT EXISTS reviews (
-  id SERIAL PRIMARY KEY,
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  text TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (route_id, user_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_routes_owner ON routes(owner_id);
-CREATE INDEX IF NOT EXISTS idx_photos_route ON photos(route_id);
-CREATE INDEX IF NOT EXISTS idx_reviews_route ON reviews(route_id);
-`;
-
-async function initDb() {
-  await pool.query(SCHEMA_SQL);
-
-  // Bezpečná migrace pro už běžící databázi, která sloupec is_approved ještě nemá:
-  // přidá ho a všechny DOSAVADNÍ účty rovnou označí za schválené, ať nikoho
-  // stávajícího tahle změna neodhlásí / nezablokuje.
-  const col = await pool.query(
-    `SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'is_approved'`
-  );
-  if (col.rows.length === 0) {
-    await pool.query(`ALTER TABLE users ADD COLUMN is_approved BOOLEAN NOT NULL DEFAULT false`);
-    await pool.query(`UPDATE users SET is_approved = true`);
-    console.log('Migrace: sloupec is_approved přidán, stávající účty byly automaticky schváleny.');
-  }
-
-  // Úroveň účtu: 'user' (běžný člen) nebo 'admin' (může upravovat a mazat trasy, fotky
-  // i recenze všech). Všechny dosavadní účty dostanou 'user'; admina nastavíš v DB
-  // (viz README: UPDATE users SET role = 'admin' WHERE username = '...').
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'`);
-  // v2.9: kdy se uživatel naposledy přihlásil (zadal heslo) a kdy byl naposledy aktivní na webu / v aplikaci
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ`);
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`);
-  // v4.60: reset hesla – dočasné heslo od admina (nutno změnit) a žádost „Zapomněl jsem heslo“
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false`);
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_requested_at TIMESTAMPTZ`);
-  // v5.65: role Reporter byla zrušena (sloužila jen k psaní Článků) – tito uživatelé jsou běžní uživatelé
-  await pool.query(`UPDATE users SET role = 'user' WHERE role = 'reporter'`);
-  await pool.query(`ALTER TABLE users DROP COLUMN IF EXISTS can_report`);
-  await pool.query(`CREATE TABLE IF NOT EXISTS user_logins (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_user_logins_user ON user_logins(user_id, created_at)`);
-
-  // Datum posledního nahrazení GPX souboru (NULL = GPX se od nahrání trasy neměnilo).
-  await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS gpx_updated_at TIMESTAMPTZ');
-
-  // Typ trasy: transport / cenduro / offroad. Dosavadní trasy dostanou 'offroad'
-  // (na mapě byly doteď všechny červené, takže se pro ně nic nezmění).
-  await pool.query(`ALTER TABLE routes ADD COLUMN IF NOT EXISTS route_type TEXT NOT NULL DEFAULT 'offroad'`);
-
-  // v2.5: smazané trasy zůstávají v archivu (vidí je jen admin)
-  await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ');
-  await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS deleted_by INTEGER');
-  // v4.4: odkud trasa je – 'record' = ze záznamu jízdy v Atlasu (odznak Stopař), 'gpx' = nahraný soubor
-  await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS source TEXT');
-  // v4.5: doplňování tras ostatními členy – kdo nahrál fotku / doplnil popis (vlastník trasy je pořád nadřazený)
-  await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS user_id INTEGER');
-  await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS description_by INTEGER');
-
-  // v5.12: osobní / online atlas a dokoupené sloty osobního atlasu
-  await pool.query(`ALTER TABLE routes ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'online'`);
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_slots INTEGER NOT NULL DEFAULT 0`);
-
-  console.log('Databázové schéma je připravené.');
-}
+// v5.185: struktura databáze je jen v migrations/*.sql (spouští db/migrate.js při startu)
+const { migrate } = require('./db/migrate');
 
 const app = express();
 app.set('trust proxy', 1);   // za proxy Railway: req.ip je skutečná adresa návštěvníka (limity)
@@ -1016,11 +909,13 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-initDb()
+// v5.185: nejdřív migrace databáze, teprve pak server přijímá požadavky; úlohy na pozadí čekají na app.locals.dbReady
+app.locals.dbReady = migrate(pool);
+app.locals.dbReady
   .then(() => {
     app.listen(PORT, () => console.log(`CendurOFF backend běží na portu ${PORT}`));
   })
   .catch(err => {
-    console.error('Nepodařilo se připojit k databázi:', err);
+    console.error('Databáze není připravená (připojení nebo migrace):', err.message || err);
     process.exit(1);
   });

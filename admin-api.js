@@ -10,45 +10,17 @@
 //   require('./admin-api').mount(app, { pool, requireAuth, isAdmin });
 // ---------------------------------------------------------------
 
-const ADMIN_SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS route_rides (
-  id SERIAL PRIMARY KEY,
-  route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  coverage REAL,
-  source TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_route_rides_route ON route_rides(route_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_route_rides_user ON route_rides(user_id, route_id, created_at);
-CREATE TABLE IF NOT EXISTS user_logins (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_user_logins_user ON user_logins(user_id, created_at);
-`;
 
 const RIDE_MIN_COVERAGE = 0.2;
 const SOURCES = ['atlas', 'roadbook', 'record'];
 
 function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = pool.query(ADMIN_SCHEMA_SQL).catch(err => { ready = null; console.error('Admin: tabulku se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());   // v4.16: kvůli obnově zálohy
-
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Databáze není připravená.' }));
   const adminOnly = (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' });
   const modOnly = (req, res, next) => atLeast(req, 'moderator') ? next() : res.status(403).json({ error: 'Jen pro moderátora a admina.' });
   const ROLES = ['user', 'moderator', 'admin'];
 
   // ---------------- uživatelé: kdy se naposledy přihlásili ----------------
-  app.get('/api/admin/users', whenReady, requireAuth, modOnly, async (req, res) => {
+  app.get('/api/admin/users', requireAuth, modOnly, async (req, res) => {
     try {
       const r = await pool.query(`
         SELECT u.id, u.username, u.display_name, u.role, u.is_approved, u.created_at, u.last_login_at, u.last_seen_at, u.must_change_password, u.reset_requested_at,
@@ -69,7 +41,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // ---------------- v4.5: schválení / zamítnutí registrace (místo ruční úpravy v databázi) ----------------
-  app.post('/api/admin/users/:id/approve', whenReady, requireAuth, modOnly, async (req, res) => {
+  app.post('/api/admin/users/:id/approve', requireAuth, modOnly, async (req, res) => {
     try {
       const r = await pool.query('UPDATE users SET is_approved = true WHERE id = $1 RETURNING id, display_name', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
@@ -86,7 +58,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Schválení se nepovedlo.' }); }
   });
   // zamítnout jde jen registraci, která ještě nebyla schválená (schválený účet se tu smazat nedá)
-  app.delete('/api/admin/users/:id', whenReady, requireAuth, modOnly, async (req, res) => {
+  app.delete('/api/admin/users/:id', requireAuth, modOnly, async (req, res) => {
     try {
       const r = await pool.query('DELETE FROM users WHERE id = $1 AND is_approved = false RETURNING id', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(400).json({ error: 'Zamítnout jde jen registraci, která čeká na schválení.' });
@@ -97,7 +69,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   // ---------------- v4.5.2: smazání schváleného účtu ----------------
   // trasy (i ty v archivu smazaných) se nejdřív převedou na jiný účet – v jednom příkazu, nic se neztratí;
   // smažou se jen osobní věci uživatele (jeho hodnocení, recenze, projetí, přihlášení)
-  app.post('/api/admin/users/:id/remove', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/users/:id/remove', requireAuth, adminOnly, async (req, res) => {
     try {
       const id = Number(req.params.id);
       const to = req.body && req.body.transferTo != null ? Number(req.body.transferTo) : null;
@@ -121,7 +93,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
 
   // ---------------- v4.67: změna role ----------------
   // roli mění jen admin (kromě sebe)
-  app.post('/api/admin/users/:id/role', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/users/:id/role', requireAuth, adminOnly, async (req, res) => {
     try {
       const id = Number(req.params.id), role = String(req.body && req.body.role || '');
       if (!ROLES.includes(role)) return res.status(400).json({ error: 'Neznámá role.' });
@@ -136,7 +108,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
 
   // ---------------- v4.60: reset hesla ----------------
   // vygeneruje dočasné heslo (admin ho uvidí jednou a předá), uživatel si ho po přihlášení musí změnit
-  app.post('/api/admin/users/:id/reset-password', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/users/:id/reset-password', requireAuth, adminOnly, async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (id === req.user.id) return res.status(400).json({ error: 'Vlastní heslo si změň v sekci Můj účet.' });
@@ -153,7 +125,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // ---------------- v4.5: změna vlastníka trasy ----------------
-  app.patch('/api/admin/routes/:id/owner', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.patch('/api/admin/routes/:id/owner', requireAuth, adminOnly, async (req, res) => {
     try {
       const ownerId = Number(req.body && req.body.ownerId);
       const u = await pool.query('SELECT id, display_name FROM users WHERE id = $1 AND is_approved = true', [ownerId]);
@@ -166,7 +138,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
 
   // ---------------- projetí tras ----------------
   // tělo: { coverage: 0..1, source: 'atlas'|'roadbook'|'record' }
-  app.post('/api/routes/:id/ride', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/routes/:id/ride', requireAuth, async (req, res) => {
     try {
       const routeId = Number(req.params.id);
       const coverage = Number(req.body && req.body.coverage);
@@ -194,7 +166,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // moje projetí: které trasy mám projeté (počet a poslední datum) – jen vlastní data přihlášeného
-  app.get('/api/me/rides', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/me/rides', requireAuth, async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT route_id, COUNT(*)::int AS n, MAX(created_at) AS last FROM route_rides WHERE user_id = $1 GROUP BY route_id`, [req.user.id]);
@@ -204,7 +176,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // přehled projetí všech tras (admin)
-  app.get('/api/admin/stats', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/stats', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT rt.id AS route_id, rt.name, rt.distance_km, rt.deleted_at IS NOT NULL AS deleted,
@@ -225,7 +197,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // projetí jedné trasy: součty + kdo a kolikrát (admin)
-  app.get('/api/admin/stats/:routeId', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/stats/:routeId', requireAuth, adminOnly, async (req, res) => {
     try {
       const routeId = Number(req.params.routeId);
       const sum = await pool.query(
@@ -252,7 +224,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // ruční přiřazení projetí (admin): trasa + člen + datum (výchozí dnes); obchází limit 1× za 24 h
-  app.post('/api/admin/routes/:id/rides', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/routes/:id/rides', requireAuth, adminOnly, async (req, res) => {
     try {
       const routeId = Number(req.params.id), userId = Number((req.body || {}).userId);
       const date = String((req.body || {}).date || '').trim();
@@ -272,7 +244,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
       res.status(500).json({ error: 'Projetí se nepodařilo přidat.' });
     }
   });
-  app.delete('/api/admin/rides/:id', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.delete('/api/admin/rides/:id', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('DELETE FROM route_rides WHERE id = $1 RETURNING route_id', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Záznam nenalezen.' });
@@ -284,7 +256,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // ---------------- archiv smazaných tras ----------------
-  app.get('/api/admin/archive', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/archive', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT rt.id, rt.name, rt.description, rt.distance_km, rt.elev_gain_m, rt.route_type, rt.created_at, rt.deleted_at,
@@ -303,7 +275,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
 
   // body smazané trasy (pro stažení GPX)
   // GPX libovolné trasy – i smazané (v archivu)
-  app.get('/api/admin/routes/:id/points', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/routes/:id/points', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('SELECT id, name, points FROM routes WHERE id = $1', [req.params.id]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Trasa už v databázi není (smazaná natrvalo).' });
@@ -311,7 +283,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Trasu se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/admin/archive/:id', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/archive/:id', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('SELECT id, name, description, points, route_type FROM routes WHERE id = $1 AND deleted_at IS NOT NULL', [req.params.id]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Trasa v archivu není.' });
@@ -322,7 +294,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     }
   });
 
-  app.post('/api/admin/archive/:id/restore', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.post('/api/admin/archive/:id/restore', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('UPDATE routes SET deleted_at = NULL, deleted_by = NULL WHERE id = $1 AND deleted_at IS NOT NULL RETURNING id', [req.params.id]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Trasa v archivu není.' });
@@ -334,7 +306,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 
   // smazání natrvalo (fotky, hodnocení, recenze, roadbook i projetí se smažou kaskádově)
-  app.delete('/api/admin/archive/:id', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.delete('/api/admin/archive/:id', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query('DELETE FROM routes WHERE id = $1 AND deleted_at IS NOT NULL RETURNING id', [req.params.id]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Trasa v archivu není.' });
@@ -346,4 +318,4 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
   });
 }
 
-module.exports = { mount, ADMIN_SCHEMA_SQL };
+module.exports = { mount };

@@ -48,21 +48,6 @@ function shapeOf(points, n) {
 }
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = (async () => {
-        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS thumb TEXT');
-        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION');   // v5.151: kde byla fotka pořízena (nepovinné)
-        await pool.query('ALTER TABLE photos ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION');
-        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions TEXT[]');
-        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS regions_at TIMESTAMPTZ');
-        await pool.query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS shape TEXT');
-        setImmediate(() => fillRegions(1000).catch(e => console.error('Kraje tras:', e.message)));   // jednorázové dopočítání starých tras na pozadí
-      })().catch(e => { ready = null; throw e; });
-    }
-    return ready;
-  }
   // kraje tras se dopočítají ze souřadnic (nové a změněné trasy se poznají podle regions IS NULL / gpx_updated_at); po deseti, ať se nenačítá všechno najednou
   let filling = null;
   function fillRegions(max) {
@@ -83,9 +68,14 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     })().finally(() => { filling = null; });
     return filling;
   }
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Trasy nejsou připravené.' }));
+  // jednorázové dopočítání krajů starých tras na pozadí – při prvním požadavku po startu serveru
+  let filledOnce = false;
+  const fillOnce = (req, res, next) => {
+    if (!filledOnce) { filledOnce = true; setImmediate(() => fillRegions(1000).catch(e => console.error('Kraje tras:', e.message))); }
+    next();
+  };
 
-  app.get('/api/trasy', whenReady, optionalAuth, async (req, res) => {
+  app.get('/api/trasy', fillOnce, optionalAuth, async (req, res) => {
     try {
       const uid = req.user ? req.user.id : 0;
       const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 30);
@@ -124,7 +114,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Trasy se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/trasy/:id/me', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/trasy/:id/me', fillOnce, requireAuth, async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).json({ error: 'Trasa nenalezena.' });
@@ -134,7 +124,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se ověřit projetí.' }); }
   });
 
-  app.get('/api/photos/:id/thumb', whenReady, async (req, res) => {
+  app.get('/api/photos/:id/thumb', fillOnce, async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).end();
@@ -149,7 +139,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   });
 
   // v5.151: poloha fotky na trase (nepovinná); {lat, lon} nastaví, {lat:null} smaže. Smí autor fotky, majitel trasy a admin.
-  app.put('/api/photos/:id/pos', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/photos/:id/pos', fillOnce, requireAuth, async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).json({ error: 'Fotka nenalezena.' });
@@ -166,7 +156,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Polohu se nepodařilo uložit.' }); }
   });
 
-  app.put('/api/photos/:id/thumb', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/photos/:id/thumb', fillOnce, requireAuth, async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(404).json({ error: 'Fotka nenalezena.' });
@@ -181,7 +171,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Náhled se nepodařilo uložit.' }); }
   });
 
-  app.get('/api/admin/photos/missing-thumbs', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/admin/photos/missing-thumbs', fillOnce, requireAuth, async (req, res) => {
     try {
       if (!isAdmin(req)) return res.status(403).json({ error: 'Jen pro správce.' });
       const rows = (await pool.query('SELECT id, route_id FROM photos WHERE thumb IS NULL ORDER BY id LIMIT 500')).rows;

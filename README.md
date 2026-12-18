@@ -45,7 +45,9 @@ backup-api.js         záloha a obnova databáze (jen admin)
 osm-api.js, region-api.js, elevation.js   data z OpenStreetMap, benzínky/CHKO, výšky
 export-zip.js         ZIP a XLSX pro zálohu
 
-db/schema.sql         referenční kopie struktury (server si tabulky zakládá sám při startu)
+migrations/           databázové migrace 001_…, 002_… (jediné místo, kde se mění struktura databáze)
+db/migrate.js         spouštěč migrací (běží při startu serveru, nebo npm run migrate)
+db/schema.sql         vygenerovaný přehled struktury po všech migracích (needitovat ručně)
 tests/                automatické testy (npm test)
 download/             APK a číslo jeho verze
 ```
@@ -59,6 +61,7 @@ download/             APK a číslo jeho verze
 | `CORS_ORIGINS` | další povolené adresy webu, oddělené čárkou (cenduroff.cz, www, GitHub Pages a localhost jsou povolené vždy) |
 | `PORT` | nastaví Railway |
 | `NODE_ENV=production` | nastavení SSL k databázi |
+| `MIGRATE_ALLOW_RISKY` | jen dočasně: číslo rizikové migrace, kterou povoluješ spustit (viz Databáze a migrace) |
 
 Vzor je v `.env.example`.
 
@@ -68,8 +71,34 @@ Vzor je v `.env.example`.
 npm install
 cp .env.example .env     # doplň DATABASE_URL (běžící PostgreSQL)
 npm start                # http://localhost:3000
-npm test                 # testy bezpečnostních funkcí
+npm test                 # automatické testy (bez databáze)
 ```
+
+## Databáze a migrace
+
+Strukturu databáze mění **jen** soubory ve složce `migrations/`. V kódu modulů (`server.js`, `*-api.js`)
+žádné `CREATE TABLE` ani `ALTER TABLE` nejsou.
+
+- Server při startu spustí čekající migrace (`db/migrate.js`) a teprve potom začne přijímat požadavky.
+  Když migrace selže, server nenaběhne – v logu na Railway je napsané proč.
+- Každá migrace běží celá v jedné transakci: buď proběhne celá, nebo se z ní neuloží nic.
+- Tabulka `schema_migrations` eviduje, které migrace proběhly (číslo, název, kontrolní součet, čas).
+  Dva servery naráz migrovat nemůžou (zámek v databázi).
+- `001_baseline.sql` je výchozí struktura z doby před migracemi (v5.184). Na existující databázi nic nemění.
+
+**Nová změna databáze:**
+
+1. Vytvoř `migrations/00N_popis.sql` s dalším číslem v řadě (např. `002_routes_add_difficulty.sql`).
+2. Piš ji tak, aby šla spustit i na prázdnou databázi (všechny předchozí migrace proběhnou před ní).
+3. Riziková migrace (maže sloupec/tabulku, přepisuje data) má nahoře řádek `-- @risky`. Taková neproběhne,
+   dokud neuděláš zálohu (admin → Záloha) a nenastavíš na Railway `MIGRATE_ALLOW_RISKY=<číslo migrace>`.
+   Po nasazení proměnnou smaž.
+4. Po nasazení přidej otisk migrace do `tests/migrate.test.js` (`DEPLOYED`) a přegeneruj `db/schema.sql`.
+
+**Proběhlou migraci už nikdy neupravuj** – server pozná změnu podle kontrolního součtu a nenaběhne.
+Oprava = další migrace. Stav zjistíš příkazem `npm run migrate:status` (s `DATABASE_URL`).
+
+Záloha (admin → Záloha) tabulku `schema_migrations` neobsahuje a obnova ji nepřepíše – obnovují se jen data.
 
 ## Vydání nové verze
 

@@ -14,40 +14,12 @@
 // a znovu neuloží.
 // ---------------------------------------------------------------
 
-const ROADBOOK_SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS roadbooks (
-  id SERIAL PRIMARY KEY,
-  route_id INTEGER NOT NULL UNIQUE REFERENCES routes(id) ON DELETE CASCADE,
-  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'draft',
-  data JSONB NOT NULL,
-  route_fp TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-`;
 
 const STATUSES = ['draft', 'ready'];
 const MAX_DATA_CHARS = 3 * 1024 * 1024;   // pojistka na velikost roadbooku (JSON)
 const MAX_ITEMS = 3000;
 
 function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
-  // Tabulka se založí sama při prvním dotazu na roadbook (CREATE TABLE IF NOT EXISTS – nic
-  // stávajícího nemění). Server začne přijímat dotazy až po initDb(), takže tabulka routes,
-  // na kterou roadbooks odkazuje, už v tu chvíli existuje.
-  let ready = null;
-  function ensureTable() {
-    if (!ready) {
-      ready = pool.query(ROADBOOK_SCHEMA_SQL)
-        .then(() => console.log('Roadbook: tabulka roadbooks je připravená.'))
-        .catch(err => { ready = null; console.error('Roadbook: tabulku se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensureTable());   // v4.16: kvůli obnově zálohy
-
-  const whenReady = (req, res, next) => ensureTable().then(() => next(), () => res.status(500).json({ error: 'Roadbook databáze není připravená.' }));
-
   // efektivní stav: hotový roadbook se změněnou trasou se hlásí jako NOT ready
   // Stav pro zobrazení (v2.10): ready | draft | check
   //   check = trasa (GPX) se od uložení změnila, nebo nějaké místo čeká na kontrolu („ke kontrole“)
@@ -60,7 +32,7 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
   }
 
   // Přehled stavů všech roadbooků (pro štítky v seznamech tras)
-  app.get('/api/roadbooks', whenReady, async (req, res) => {
+  app.get('/api/roadbooks', async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT rb.route_id, rb.status, rb.updated_at, rb.route_fp, md5(rt.points::text) AS current_fp,
@@ -81,7 +53,7 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
   });
 
   // Jeden roadbook (nebo null, pokud k trase ještě žádný není)
-  app.get('/api/roadbooks/:routeId', whenReady, optionalAuth, async (req, res) => {
+  app.get('/api/roadbooks/:routeId', optionalAuth, async (req, res) => {
     try {
       const routeId = Number(req.params.routeId);
       const rt = await pool.query('SELECT id, owner_id FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
@@ -117,7 +89,7 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
   });
 
   // Uložení (založení i přepsání) roadbooku
-  app.put('/api/roadbooks/:routeId', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/roadbooks/:routeId', requireAuth, async (req, res) => {
     try {
       const routeId = Number(req.params.routeId);
       const rt = await pool.query('SELECT id, owner_id, md5(points::text) AS fp FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
@@ -150,7 +122,7 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
   });
 
   // Smazání roadbooku (trasa zůstane)
-  app.delete('/api/roadbooks/:routeId', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/roadbooks/:routeId', requireAuth, async (req, res) => {
     try {
       const routeId = Number(req.params.routeId);
       const rt = await pool.query('SELECT owner_id FROM routes WHERE id = $1 AND deleted_at IS NULL', [routeId]);
@@ -165,4 +137,4 @@ function mount(app, { pool, requireAuth, optionalAuth, canEdit }) {
   });
 }
 
-module.exports = { mount, ROADBOOK_SCHEMA_SQL };
+module.exports = { mount };

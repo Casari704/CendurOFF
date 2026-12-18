@@ -19,47 +19,6 @@ const MAX_PHOTOS = 4, MAX_PHOTO_BYTES = 1500000, PAGE = 10;
 const DATA_URL = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 
 function mount(app, { pool, requireAuth, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = (async () => {
-        await pool.query(`CREATE TABLE IF NOT EXISTS places (
-          id SERIAL PRIMARY KEY,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          name TEXT NOT NULL,
-          category TEXT NOT NULL DEFAULT 'ostatni',
-          locality TEXT NOT NULL DEFAULT '',
-          lat DOUBLE PRECISION,
-          lon DOUBLE PRECISION,
-          description TEXT NOT NULL DEFAULT '',
-          url TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_cat ON places(category, id DESC)`);
-        await pool.query(`UPDATE places SET category = 'ostatni' WHERE category IN ('vyhlidka', 'pamatka')`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_places_pos ON places(lat, lon)`);
-        await pool.query(`CREATE TABLE IF NOT EXISTS place_photos (
-          id SERIAL PRIMARY KEY,
-          place_id INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
-          pos INTEGER NOT NULL DEFAULT 0,
-          mime TEXT NOT NULL,
-          data BYTEA NOT NULL
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_place_photos_place ON place_photos(place_id, pos)`);
-        await pool.query(`CREATE TABLE IF NOT EXISTS place_comments (
-          id SERIAL PRIMARY KEY,
-          place_id INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          text TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_place_comments_place ON place_comments(place_id, id)`);
-      })().catch(err => { ready = null; console.error('Místa: tabulky se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Místa nejsou připravená.' }));
   const clean = (s, n) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim().slice(0, n);
 
   function parse(b) {
@@ -81,7 +40,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
   }
 
   // značky pro mapu v Atlasu: jen místa se souřadnicemi v záběru mapy, bez fotek a komentářů (malá odpověď)
-  app.get('/api/places/map', whenReady, async (req, res) => {
+  app.get('/api/places/map', async (req, res) => {
     try {
       const b = String(req.query.bbox || '').split(',').map(Number);
       if (b.length !== 4 || b.some(n => !Number.isFinite(n))) return res.status(400).json({ error: 'Chybí oblast mapy.' });
@@ -95,7 +54,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Místa se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/places', whenReady, async (req, res) => {
+  app.get('/api/places', async (req, res) => {
     try {
       const cat = String(req.query.cat || ''), before = Number(req.query.before);
       const args = [PAGE + 1]; let where = [];
@@ -111,7 +70,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Místa se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/places/photo/:id', whenReady, async (req, res) => {
+  app.get('/api/places/photo/:id', async (req, res) => {
     try {
       const r = await pool.query('SELECT mime, data FROM place_photos WHERE id = $1', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).end();
@@ -121,7 +80,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
   });
 
   const hits = new Map();   // user_id -> časy přidání místa (5 za hodinu)
-  app.post('/api/places', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/places', requireAuth, async (req, res) => {
     try {
       const b = req.body || {};
       const p = parse(b); if (p.error) return res.status(400).json({ error: p.error });
@@ -158,7 +117,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
     if (!atLeast(req, 'moderator') && pl.user_id !== req.user.id) { res.status(403).json({ error: 'Cizí místo může upravit jen moderátor nebo admin.' }); return null; }
     return pl;
   }
-  app.put('/api/places/:id', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/places/:id', requireAuth, async (req, res) => {
     try {
       const pl = await own(req, res); if (!pl) return;
       const p = parse(req.body || {}); if (p.error) return res.status(400).json({ error: p.error });
@@ -169,7 +128,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Místo se nepodařilo upravit.' }); }
   });
-  app.delete('/api/places/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/places/:id', requireAuth, async (req, res) => {
     try {
       const pl = await own(req, res); if (!pl) return;
       await pool.query('DELETE FROM places WHERE id = $1', [pl.id]);
@@ -181,13 +140,13 @@ function mount(app, { pool, requireAuth, atLeast }) {
   const chits = new Map();
   const CSEL = `SELECT c.id, c.place_id, c.user_id, c.text, c.created_at, u.display_name AS nick, u.role
                 FROM place_comments c LEFT JOIN users u ON u.id = c.user_id`;
-  app.get('/api/places/:id/comments', whenReady, async (req, res) => {
+  app.get('/api/places/:id/comments', async (req, res) => {
     try {
       const r = await pool.query(CSEL + ' WHERE c.place_id = $1 ORDER BY c.id ASC LIMIT 300', [Number(req.params.id)]);
       res.json(r.rows);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Komentáře se nepodařilo načíst.' }); }
   });
-  app.post('/api/places/:id/comments', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/places/:id/comments', requireAuth, async (req, res) => {
     try {
       const text = String((req.body && req.body.text) || '').replace(/\r\n/g, '\n').trim();
       if (!text) return res.status(400).json({ error: 'Napiš komentář.' });
@@ -204,7 +163,7 @@ function mount(app, { pool, requireAuth, atLeast }) {
       res.status(201).json(r.rows[0]);
     } catch (e) { console.error(e); res.status(500).json({ error: 'Komentář se nepodařilo uložit.' }); }
   });
-  app.delete('/api/places/comments/:cid', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/places/comments/:cid', requireAuth, async (req, res) => {
     try {
       const r = atLeast(req, 'moderator')
         ? await pool.query('DELETE FROM place_comments WHERE id = $1 RETURNING id', [Number(req.params.cid)])

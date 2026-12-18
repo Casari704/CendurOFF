@@ -11,27 +11,6 @@
 //   require('./profile-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin });
 // ---------------------------------------------------------------
 
-const PROFILE_SCHEMA_SQL = `
-ALTER TABLE users ADD COLUMN IF NOT EXISTS bike TEXT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS ride_m DOUBLE PRECISION NOT NULL DEFAULT 0;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS ride_m_at TIMESTAMPTZ;
-ALTER TABLE routes ADD COLUMN IF NOT EXISTS source TEXT;
-ALTER TABLE photos ADD COLUMN IF NOT EXISTS user_id INTEGER;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS badges_seen JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS badges_earned JSONB NOT NULL DEFAULT '{}'::jsonb;
-CREATE TABLE IF NOT EXISTS client_errors (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  page TEXT,
-  message TEXT NOT NULL,
-  stack TEXT,
-  ua TEXT,
-  app_version TEXT,
-  web_version TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_client_errors_created ON client_errors(created_at);
-`;
 
 const BIKE_MAX = 60;
 const KM_MAX_PER_REQUEST_M = 20000;   // jedno odeslání nejvýš 20 km
@@ -122,20 +101,10 @@ function cut(v, n){ return v == null ? null : String(v).slice(0, n); }
 
 function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   awardHook = async (uid, kind, id) => { if (app.locals.points) await app.locals.points.award(uid, kind, null, kind === 'rank' ? 'Nová hodnost' : 'Nový odznak', kind + ':' + id); };
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = pool.query(PROFILE_SCHEMA_SQL).catch(err => { ready = null; console.error('Profil: tabulky se nepodařilo připravit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());   // v4.16: kvůli obnově zálohy
-
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Databáze není připravená.' }));
   const adminOnly = (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' });
 
   // ---------------- profil jezdce ----------------
-  app.get('/api/profile', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/profile', requireAuth, async (req, res) => {
     try {
       const r = await pool.query('SELECT id, username, display_name, bike, ride_m, badges_seen FROM users WHERE id = $1', [req.user.id]);
       const u = r.rows[0];
@@ -145,7 +114,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Profil se nepodařilo načíst.' }); }
   });
 
-  app.put('/api/profile', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/profile', requireAuth, async (req, res) => {
     try {
       const bike = String((req.body && req.body.bike) || '').replace(/\s+/g, ' ').trim().slice(0, BIKE_MAX);
       await pool.query('UPDATE users SET bike = $2 WHERE id = $1', [req.user.id, bike || null]);
@@ -154,7 +123,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   });
 
   // v4.4: odznaky, o kterých už uživatel dostal okno „Nový odznak“ (aby vyskočilo jen jednou za účet)
-  app.post('/api/profile/seen', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/profile/seen', requireAuth, async (req, res) => {
     try {
       const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : [])
         .map(x => String(x).slice(0, 40)).filter(x => /^[a-z]+(:\d+)?$/.test(x)).slice(0, 50);
@@ -166,7 +135,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   });
 
   // najeté metry (web je posílá po dávkách); strop podle času od minulého odeslání
-  app.post('/api/profile/km', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/profile/km', requireAuth, async (req, res) => {
     try {
       const m = Number(req.body && req.body.meters);
       if (!Number.isFinite(m) || m <= 0) return res.status(400).json({ error: 'Neplatná vzdálenost.' });
@@ -185,7 +154,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   });
 
   // veřejný profil jezdce (autor trasy v detailu) – jen jméno, motorka a km
-  app.get('/api/riders/:id', whenReady, async (req, res) => {
+  app.get('/api/riders/:id', async (req, res) => {
     try {
       const r = await pool.query('SELECT id, display_name, bike, ride_m FROM users WHERE id = $1 AND is_approved = true', [Number(req.params.id)]);
       const u = r.rows[0];
@@ -203,7 +172,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     if (c && Date.now() - c.t < 600000) return c.v;
     const v = await fn(); commCache[key] = { t: Date.now(), v }; return v;
   };
-  app.get('/api/community/users', whenReady, async (req, res) => {
+  app.get('/api/community/users', async (req, res) => {
     try {
       res.json(await cached('users', async () => {
       const u = await pool.query('SELECT id, display_name, role FROM users WHERE is_approved = true');
@@ -218,7 +187,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
       }));
     } catch (e) { console.error(e); res.status(500).json({ error: 'Žebříček uživatelů se nepodařilo načíst.' }); }
   });
-  app.get('/api/community/routes', whenReady, async (req, res) => {
+  app.get('/api/community/routes', async (req, res) => {
     try {
       res.json(await cached('routes', async () => { const r = await pool.query(
         `SELECT r.id, r.name, r.distance_km, r.route_type, u.display_name AS author,
@@ -235,7 +204,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
 
   // ---------------- v4.99: Recenze v Komunitě ----------------
   // Položka = dvojice (trasa, uživatel), která má textovou recenzi a/nebo hvězdičky. „rode“ = uživatel trasu projel.
-  app.get('/api/community/reviews', whenReady, async (req, res) => {
+  app.get('/api/community/reviews', async (req, res) => {
     try {
       const t = await pool.query(`SELECT to_regclass('public.route_rides') IS NOT NULL AS rr`);
       const rode = t.rows[0].rr ? 'EXISTS (SELECT 1 FROM route_rides rr WHERE rr.route_id = p.route_id AND rr.user_id = p.user_id)' : 'false';
@@ -268,7 +237,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Recenze se nepodařilo načíst.' }); }
   });
   // lehký seznam tras (bez bodů) pro filtr, psaní recenze a „trasy čekající na recenzi“
-  app.get('/api/community/route-list', whenReady, async (req, res) => {
+  app.get('/api/community/route-list', async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT r.id, r.name, r.owner_id, r.route_type, r.distance_km,
@@ -282,7 +251,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
 
   // ---------------- hlášení chyb z webu ----------------
   const hits = new Map();   // ip -> [časy] (omezení počtu hlášení)
-  app.post('/api/errors', whenReady, optionalAuth, async (req, res) => {
+  app.post('/api/errors', optionalAuth, async (req, res) => {
     try {
       const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
       const now = Date.now();
@@ -305,7 +274,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   });
 
   // přehled pro admina: chyby seskupené podle textu (za 30 dní)
-  app.get('/api/admin/errors', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.get('/api/admin/errors', requireAuth, adminOnly, async (req, res) => {
     try {
       const r = await pool.query(
         `SELECT e.message,
@@ -329,7 +298,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyby se nepodařilo načíst.' }); }
   });
 
-  app.delete('/api/admin/errors', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.delete('/api/admin/errors', requireAuth, adminOnly, async (req, res) => {
     try {
       const msg = req.query && req.query.message;
       if (msg) await pool.query('DELETE FROM client_errors WHERE message = $1', [String(msg)]);
@@ -339,4 +308,4 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   });
 }
 
-module.exports = { mount, PROFILE_SCHEMA_SQL, riderStats, riderBadges };
+module.exports = { mount, riderStats, riderBadges };

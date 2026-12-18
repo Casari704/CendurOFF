@@ -8,15 +8,16 @@
 //
 // Do server.js se připojuje jedním řádkem (až po ostatních modulech):
 //   require('./backup-api').mount(app, { pool, requireAuth, isAdmin });
-// Moduly s vlastními tabulkami se zapisují do app.locals.cendurSchemas – před obnovou se
-// tabulky založí, i kdyby databáze byla úplně nová.
+// Tabulky zakládají migrace (migrations/*.sql) při startu serveru, takže obnova funguje i do
+// úplně nové databáze. Tabulka schema_migrations se nezálohuje ani neobnovuje.
 // ---------------------------------------------------------------
 const zlib = require('zlib');
 const express = require('express');
 const { zipBuild, zipRead, xlsxBuild } = require('./export-zip');
 
 const FORMAT = 1;
-const SKIP = new Set(['region_cache', 'route_terrain', 'osm_cell', 'route_osm', 'osm_roads']);   // mezipaměti z OpenStreetMap – server si je stáhne sám znovu
+const SKIP = new Set(['region_cache', 'route_terrain', 'osm_cell', 'route_osm', 'osm_roads',   // mezipaměti z OpenStreetMap – server si je stáhne sám znovu
+  'schema_migrations']);   // v5.185: záznam o migracích patří ke struktuře databáze, ne k datům – obnova ho nesmí přepsat
 const qi = n => '"' + String(n).replace(/"/g, '""') + '"';
 
 async function tableList(db){
@@ -194,8 +195,7 @@ function mount(app, { pool, requireAuth, isAdmin }){
       }catch(e){ return res.status(400).json({ error: 'Soubor není záloha CendurOFF (nejde přečíst).' }); }
       if(!data || data.app !== 'CendurOFF' || data.format !== FORMAT || !data.tables) return res.status(400).json({ error: 'Soubor není záloha CendurOFF.' });
 
-      // tabulky modulů (roadbooky, profil, admin…) založit, kdyby databáze byla nová
-      for(const ens of (app.locals.cendurSchemas || [])){ try{ await ens(); }catch(e){} }
+      // v5.185: všechny tabulky už založily migrace při startu serveru (db/migrate.js)
 
       const db = await pool.connect();
       const counts = {}, skipped = [];

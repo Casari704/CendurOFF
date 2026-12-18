@@ -10,27 +10,12 @@ const KEEP = 3000;                 // starší zprávy se občas mažou
 const PER_MIN = 15;                // nejvýš zpráv za minutu od jednoho člena
 
 function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = pool.query(`
-        CREATE TABLE IF NOT EXISTS chat_messages (
-          id SERIAL PRIMARY KEY,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          text TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`).catch(err => { ready = null; console.error('Chat: tabulku se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Chat není připravený.' }));
 
   const hits = new Map();   // user_id -> [časy]
   const SELECT = `SELECT m.id, m.user_id, m.text, m.created_at, u.display_name AS nick, u.role
                   FROM chat_messages m LEFT JOIN users u ON u.id = m.user_id`;
 
-  app.get('/api/chat', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/chat', requireAuth, async (req, res) => {
     try {
       const after = Number(req.query.after);
       const r = Number.isFinite(after) && after > 0
@@ -40,7 +25,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chat se nepodařilo načíst.' }); }
   });
 
-  app.post('/api/chat', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/chat', requireAuth, async (req, res) => {
     try {
       const text = String((req.body && req.body.text) || '').replace(/\r\n/g, '\n').trim();
       if (!text) return res.status(400).json({ error: 'Napiš nějakou zprávu.' });
@@ -57,7 +42,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Zprávu se nepodařilo odeslat.' }); }
   });
 
-  app.delete('/api/chat/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/chat/:id', requireAuth, async (req, res) => {
     try {
       const id = Number(req.params.id);
       const r = atLeast(req, 'moderator')

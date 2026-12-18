@@ -6,7 +6,6 @@
 const REGION = { s:47.65, w:10.70, n:51.96, e:20.26 };
 const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const MAX_AGE_MS = 7 * 86400000;
-const SCHEMA = `CREATE TABLE IF NOT EXISTS region_cache (kind TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`;
 
 function bboxStr(b){ return `${b.s.toFixed(3)},${b.w.toFixed(3)},${b.n.toFixed(3)},${b.e.toFixed(3)}`; }
 function stripes(n){
@@ -130,8 +129,6 @@ async function buildFuel(){
 const BUILDERS = { chko: buildChko, fuel: buildFuel };
 
 function mount(app, { pool }){
-  let ready = null;
-  const ensure = () => ready || (ready = pool.query(SCHEMA).catch(e => { ready = null; throw e; }));
   const building = {};
   function rebuild(kind){
     if(building[kind]) return building[kind];
@@ -149,7 +146,6 @@ function mount(app, { pool }){
     const kind = req.params.kind;
     if(!BUILDERS[kind]) return res.status(404).json({ error: 'Neznámá data.' });
     try{
-      await ensure();
       const r = await pool.query('SELECT data, updated_at FROM region_cache WHERE kind = $1', [kind]);
       const row = r.rows[0];
       if(row){
@@ -169,7 +165,7 @@ function mount(app, { pool }){
   // po startu serveru je připravit předem (ať první uživatel nečeká)
   setTimeout(async ()=>{
     try{
-      await ensure();
+      await app.locals.dbReady;   // v5.185: až po migracích
       for(const kind of Object.keys(BUILDERS)){
         const r = await pool.query('SELECT updated_at FROM region_cache WHERE kind = $1', [kind]);
         if(!r.rows[0] || Date.now() - new Date(r.rows[0].updated_at).getTime() > MAX_AGE_MS)

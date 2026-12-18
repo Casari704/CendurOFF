@@ -6,6 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "migrate": "node db/migrate.js",
+    "migrate:status": "node db/migrate.js status",
     "test": "node --test tests/*.test.js"
   },
   "engines": {

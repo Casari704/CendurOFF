@@ -56,11 +56,6 @@ async function overpassFast(query){
 const HIGH = 10;     // vyžádal uživatel (kousek mapy s brody a závorami)
 const TOP = 20;      // povrch trasy, kterou má uživatel otevřenou – před vším ostatním
 
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS route_terrain (route_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS osm_cell (cell TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS route_osm (route_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, gz BYTEA NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS osm_roads (tile TEXT PRIMARY KEY, gz BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`;
 const TERRAIN_MAX_AGE_MS = 60 * 86400000;   // OSM se mění – jednou za 2 měsíce přepočítat na pozadí
 const CELL_MAX_AGE_MS = 30 * 86400000;
 const CELL = 0.1;
@@ -339,9 +334,6 @@ function regionBlocks(){
 }
 
 function mount(app, { pool }){
-  let ready = null;
-  const ensure = () => ready || (ready = pool.query(SCHEMA).catch(e => { ready = null; throw e; }));
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => pool.query(SCHEMA));
 
   // ---- terén trasy ----
   const building = new Map();   // route_id:hash -> Promise
@@ -384,7 +376,6 @@ function mount(app, { pool }){
   }
   // v5.10: povrch trasy pro jiné moduly (novinka o nové trase) – vezme uložený výpočet, nebo ho spočítá na pozadí
   app.locals.routeTerrain = async (id, points) => {
-    await ensure();
     const hash = crypto.createHash('md5').update(JSON.stringify(points)).digest('hex');
     const c = await pool.query('SELECT hash, data FROM route_terrain WHERE route_id = $1', [id]);
     if(c.rows[0] && c.rows[0].hash === hash) return JSON.parse(c.rows[0].data);
@@ -395,7 +386,6 @@ function mount(app, { pool }){
     const id = parseInt(req.params.id, 10);
     if(!id) return res.status(400).json({ error: 'Neplatná trasa.' });
     try{
-      await ensure();
       const r = await pool.query('SELECT points FROM routes WHERE id = $1 AND deleted_at IS NULL', [id]);
       if(!r.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
       const points = r.rows[0].points;
@@ -420,7 +410,6 @@ function mount(app, { pool }){
     const ids = String(req.query.ids || '').split(',').filter(c => /^-?\d{1,3}_-?\d{1,3}$/.test(c)).slice(0, 16);
     if(!ids.length) return res.status(400).json({ error: 'Chybí bloky.' });
     try{
-      await ensure();
       const out = [], pending = [], t0 = Date.now();
       for(const id of ids){
         const cells = blockCells(blockBox(id));
@@ -473,7 +462,6 @@ function mount(app, { pool }){
     const tile = String(req.params.tile);
     if(!/^-?\d{1,5}_-?\d{1,5}$/.test(tile)) return res.status(400).json({ error: 'Neplatná dlaždice.' });
     try{
-      await ensure();
       const r = await pool.query('SELECT gz, updated_at FROM osm_roads WHERE tile = $1', [tile]);
       let gz = r.rows[0] && r.rows[0].gz;
       if(gz && Date.now() - new Date(r.rows[0].updated_at).getTime() > 90 * 86400000) roadTile(tile).catch(() => {});
@@ -497,7 +485,6 @@ function mount(app, { pool }){
   app.get('/api/osm/status', async (req, res) => {
     let routes = null, ready = null, cells = null, rbReady = null;
     try{
-      await ensure();
       routes = (await pool.query('SELECT count(*)::int n FROM routes WHERE deleted_at IS NULL')).rows[0].n;
       ready = (await pool.query('SELECT count(*)::int n FROM route_terrain')).rows[0].n;
       rbReady = (await pool.query('SELECT count(*)::int n FROM route_osm')).rows[0].n;
@@ -530,7 +517,6 @@ function mount(app, { pool }){
     const id = parseInt(req.params.id, 10);
     if(!id) return res.status(400).json({ error: 'Neplatná trasa.' });
     try{
-      await ensure();
       const r = await pool.query('SELECT points FROM routes WHERE id = $1 AND deleted_at IS NULL', [id]);
       if(!r.rows[0]) return res.status(404).json({ error: 'Trasa nenalezena.' });
       const points = r.rows[0].points;
@@ -572,7 +558,6 @@ function mount(app, { pool }){
     const cells = String(req.query.cells || '').split(',').filter(c => /^-?\d{1,4}_-?\d{1,4}$/.test(c)).slice(0, 12);
     if(!cells.length) return res.status(400).json({ error: 'Chybí buňky.' });
     try{
-      await ensure();
       const r = await pool.query('SELECT cell, data, updated_at FROM osm_cell WHERE cell = ANY($1)', [cells]);
       const have = new Map(r.rows.map(x => [x.cell, x]));
       const parts = [], pending = [];
@@ -649,7 +634,7 @@ function mount(app, { pool }){
     }
   }
   setTimeout(async () => {
-    try{ await ensure(); await prebuildTerrain(); console.log('OSM povrch tras: hotovo'); await prebuildRegion(); }
+    try{ await app.locals.dbReady; await prebuildTerrain(); console.log('OSM povrch tras: hotovo'); await prebuildRegion(); }
     catch(e){ console.error('osm init', e.message); }
   }, 20000);
   // jednou denně zkontrolovat, jestli není co obnovit (nové trasy, data starší než 30 dní)

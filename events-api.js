@@ -17,53 +17,6 @@ const MAX_PHOTOS = 3;
 const PAGE = 10;
 
 function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) {
-      ready = (async () => {
-        await pool.query(`CREATE TABLE IF NOT EXISTS events (
-          id SERIAL PRIMARY KEY,
-          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          title TEXT NOT NULL,
-          starts_at TIMESTAMPTZ NOT NULL,
-          place TEXT NOT NULL,
-          description TEXT NOT NULL DEFAULT '',
-          url TEXT,
-          photo_mime TEXT,
-          photo BYTEA,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`);
-        // v4.71: akce má termín od–do (jen dny, bez času); starts_at zůstává jen u starších záznamů
-        await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_from DATE`);
-        await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_to DATE`);
-        await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS photo_at TIMESTAMPTZ`);   // kvůli výměně fotky (cache prohlížeče)
-        await pool.query(`ALTER TABLE events ALTER COLUMN starts_at DROP NOT NULL`);
-        await pool.query(`UPDATE events SET date_from = (starts_at AT TIME ZONE 'Europe/Prague')::date, date_to = (starts_at AT TIME ZONE 'Europe/Prague')::date WHERE date_from IS NULL AND starts_at IS NOT NULL`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_events_from ON events(date_from)`);
-        // v4.77: až 3 fotky u akce; dřívější jediná fotka se jednorázově přesune do event_photos
-        await pool.query(`CREATE TABLE IF NOT EXISTS event_photos (
-          id SERIAL PRIMARY KEY,
-          event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-          pos INTEGER NOT NULL DEFAULT 0,
-          mime TEXT NOT NULL,
-          data BYTEA NOT NULL
-        )`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_event_photos_event ON event_photos(event_id)`);
-        await pool.query(`WITH old AS (SELECT id, photo_mime, photo FROM events WHERE photo IS NOT NULL),
-          ins AS (INSERT INTO event_photos (event_id, pos, mime, data) SELECT id, 0, photo_mime, photo FROM old)
-          UPDATE events SET photo = NULL, photo_mime = NULL WHERE id IN (SELECT id FROM old)`);
-        await pool.query(`CREATE TABLE IF NOT EXISTS event_rsvps (
-          event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          PRIMARY KEY (event_id, user_id)
-        )`);
-      })().catch(err => { ready = null; console.error('Akce: tabulky se nepodařilo založit:', err); throw err; });
-    }
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Akce nejsou připravené.' }));
 
   const clean = (s, n) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim().slice(0, n);
   const SELECT = `SELECT e.id, e.title, e.date_from::text AS date_from, e.date_to::text AS date_to, e.place, e.description, e.url, e.user_id, ARRAY(SELECT p.id FROM event_photos p WHERE p.event_id = e.id ORDER BY p.pos, p.id) AS photos,
@@ -92,7 +45,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     return { v: { title, place, description, url: url || null, dateFrom: from.s, dateTo: to.s } };
   }
 
-  app.get('/api/events', whenReady, optionalAuth, async (req, res) => {
+  app.get('/api/events', optionalAuth, async (req, res) => {
     try {
       const uid = req.user ? req.user.id : 0;
       if (req.query.past) {
@@ -105,7 +58,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Akce se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/events/photo/:id', whenReady, async (req, res) => {
+  app.get('/api/events/photo/:id', async (req, res) => {
     try {
       const r = await pool.query('SELECT mime, data FROM event_photos WHERE id = $1', [Number(req.params.id)]);
       if (!r.rows[0]) return res.status(404).end();
@@ -114,7 +67,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     } catch (e) { console.error(e); res.status(500).end(); }
   });
 
-  app.get('/api/events/:id/going', whenReady, async (req, res) => {
+  app.get('/api/events/:id/going', async (req, res) => {
     try {
       const r = await pool.query(`SELECT u.display_name AS nick FROM event_rsvps r JOIN users u ON u.id = r.user_id WHERE r.event_id = $1 ORDER BY r.created_at LIMIT 200`, [Number(req.params.id)]);
       res.json(r.rows.map(x => x.nick));
@@ -122,7 +75,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
   });
 
   const hits = new Map();   // user_id -> časy vytvoření srazů (omezení: 5 za hodinu)
-  app.post('/api/events', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/events', requireAuth, async (req, res) => {
     try {
       const p = parse(req.body || {}); if (p.error) return res.status(400).json({ error: p.error });
       const list0 = Array.isArray(req.body.photos) ? req.body.photos : [];
@@ -150,7 +103,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     if (!atLeast(req, 'moderator') && ev.user_id !== req.user.id) { res.status(403).json({ error: 'Cizí akci může upravit jen moderátor nebo admin.' }); return null; }
     return ev;
   }
-  app.put('/api/events/:id', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/events/:id', requireAuth, async (req, res) => {
     try {
       const ev = await own(req, res); if (!ev) return;
       const b = req.body || {};
@@ -161,7 +114,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Akci se nepodařilo upravit.' }); }
   });
-  app.delete('/api/events/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/events/:id', requireAuth, async (req, res) => {
     try {
       const ev = await own(req, res); if (!ev) return;
       await pool.query('DELETE FROM events WHERE id = $1', [ev.id]);
@@ -169,7 +122,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Akci se nepodařilo smazat.' }); }
   });
 
-  app.post('/api/events/:id/join', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/events/:id/join', requireAuth, async (req, res) => {
     try {
       const ev = await pool.query('SELECT id FROM events WHERE id = $1', [Number(req.params.id)]);
       if (!ev.rows[0]) return res.status(404).json({ error: 'Akce nenalezena.' });
@@ -178,7 +131,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
       res.json({ ok: true, going: c.rows[0].n, joined: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Účast se nepodařilo potvrdit.' }); }
   });
-  app.delete('/api/events/:id/join', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/events/:id/join', requireAuth, async (req, res) => {
     try {
       const id = Number(req.params.id);
       await pool.query('DELETE FROM event_rsvps WHERE event_id = $1 AND user_id = $2', [id, req.user.id]);

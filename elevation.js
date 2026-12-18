@@ -71,6 +71,7 @@ function gainOf(points){
 function mount(app, { pool }){
   setTimeout(async () => {
     try{
+      await app.locals.dbReady;   // v5.185: až po migracích
       const r = await pool.query("SELECT id, points FROM routes WHERE deleted_at IS NULL");
       for(const row of r.rows){
         const pts = row.points;

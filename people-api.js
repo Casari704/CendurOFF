@@ -8,22 +8,6 @@
 // ---------------------------------------------------------------
 const MAX_AREAS = 3, MIN_R = 5, MAX_R = 50, GRID = 0.05, MAX_BIO = 140;
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS user_people (
-  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  visible BOOLEAN NOT NULL DEFAULT false,
-  bio TEXT NOT NULL DEFAULT '',
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS user_areas (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  idx SMALLINT NOT NULL,
-  label TEXT NOT NULL DEFAULT '',
-  lat DOUBLE PRECISION NOT NULL,
-  lng DOUBLE PRECISION NOT NULL,
-  radius_km INTEGER NOT NULL,
-  PRIMARY KEY (user_id, idx)
-);`;
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
 const snap = v => Math.round(v / GRID) * GRID;
@@ -41,10 +25,6 @@ const maxRFor = n => (n <= 1 ? 40 : n === 2 ? 30 : 20);
 const capRadius = list => { const m = maxRFor(list.length); list.forEach(a => { if (a.radius_km > m) a.radius_km = m; }); return list; };
 
 function mount(app, { pool, requireAuth }) {
-  let ready = null;
-  const ensure = () => ready || (ready = pool.query(SCHEMA_SQL).catch(e => { ready = null; console.error('Lidé: tabulky se nepodařilo založit:', e); throw e; }));
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Lidé nejsou připravení.' }));
 
   async function mine(userId) {
     const p = (await pool.query('SELECT visible, bio FROM user_people WHERE user_id = $1', [userId])).rows[0];
@@ -52,12 +32,12 @@ function mount(app, { pool, requireAuth }) {
     return { visible: !!(p && p.visible), bio: p ? p.bio : '', areas: capRadius(a) };
   }
 
-  app.get('/api/people/me', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/people/me', requireAuth, async (req, res) => {
     try { res.set('Cache-Control', 'no-store'); res.json(await mine(req.user.id)); }
     catch (e) { console.error(e); res.status(500).json({ error: 'Nastavení se nepodařilo načíst.' }); }
   });
 
-  app.put('/api/people/me', whenReady, requireAuth, async (req, res) => {
+  app.put('/api/people/me', requireAuth, async (req, res) => {
     const client = await pool.connect();
     try {
       const b = req.body || {};
@@ -81,7 +61,7 @@ function mount(app, { pool, requireAuth }) {
     } finally { client.release(); }
   });
 
-  app.get('/api/people', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/people', requireAuth, async (req, res) => {
     try {
       const r = await pool.query(`SELECT u.id, u.display_name AS nick, u.role, u.bike, p.bio, a.idx, a.label, a.lat, a.lng, a.radius_km
         FROM user_people p JOIN users u ON u.id = p.user_id AND u.is_approved = true

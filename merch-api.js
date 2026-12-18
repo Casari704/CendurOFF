@@ -5,7 +5,6 @@
 // Kategorie jsou pevné (CATS), produkty v nich si admin přidává, upravuje, řadí a maže.
 // ---------------------------------------------------------------
 const CATS = ['mikiny', 'cenduroff', 'ochranari', 'nightride', 'samolepky'];
-const SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS merch_store (key TEXT PRIMARY KEY, value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`;
 
 const str = (v, max) => String(v == null ? '' : v).replace(/\r/g, '').trim().slice(0, max);
 const IMG_PATH = /^public\/img\/merch\/[^<>"'\\]+$/;
@@ -52,14 +51,9 @@ function sanitizeCats(c) {
 }
 
 function mount(app, { pool, requireAuth, isAdmin }) {
-  let ready = null;
-  const whenReady = (req, res, next) => {
-    if (!ready) ready = pool.query(SCHEMA_SQL).catch(err => { ready = null; throw err; });
-    ready.then(() => next(), err => { console.error('Merch:', err); res.status(500).json({ error: 'Merch se nepodařilo načíst.' }); });
-  };
   const adminOnly = (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' });
 
-  app.get('/api/merch', whenReady, async (req, res) => {
+  app.get('/api/merch', async (req, res) => {
     try {
       const r = await pool.query(`SELECT key, value FROM merch_store WHERE key IN ('products','cats')`);
       const m = {}; r.rows.forEach(x => { m[x.key] = x.value; });
@@ -68,7 +62,7 @@ function mount(app, { pool, requireAuth, isAdmin }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
   });
 
-  app.put('/api/admin/merch', whenReady, requireAuth, adminOnly, async (req, res) => {
+  app.put('/api/admin/merch', requireAuth, adminOnly, async (req, res) => {
     let clean, cats;
     try { clean = sanitize(req.body && req.body.products); cats = sanitizeCats(req.body && req.body.cats); } catch (e) { return res.status(400).json({ error: e.message }); }
     try {

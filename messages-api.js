@@ -12,56 +12,15 @@
 // ---------------------------------------------------------------
 const MAX_LEN = 2000;
 const PER_MIN = 20;
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS dm_messages (
-  id SERIAL PRIMARY KEY,
-  from_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  text TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  read_at TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS dm_to_unread_idx ON dm_messages (to_id, read_at);
-CREATE INDEX IF NOT EXISTS dm_pair_idx ON dm_messages (from_id, to_id, id);
-CREATE TABLE IF NOT EXISTS notifications (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type TEXT NOT NULL,
-  text TEXT NOT NULL,
-  link TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  read_at TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS notif_user_idx ON notifications (user_id, id);
-CREATE TABLE IF NOT EXISTS dm_clears (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  peer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  cleared_id INTEGER NOT NULL,
-  PRIMARY KEY (user_id, peer_id)
-);
-CREATE TABLE IF NOT EXISTS user_blocks (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, blocked_id)
-);`;
 
 function cleanText(v, max) { return String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().slice(0, max); }
 function safeLink(l) { l = cleanText(l, 300); return /^[\w./?=&#%-]+$/.test(l) && !/^(https?:|\/\/|javascript:)/i.test(l) ? l : null; }
 
 function mount(app, { pool, requireAuth }) {
-  let ready = null;
-  function ensure() {
-    if (!ready) ready = pool.query(SCHEMA_SQL).catch(err => { ready = null; console.error('Zprávy: tabulky se nepodařilo založit:', err); throw err; });
-    return ready;
-  }
-  (app.locals.cendurSchemas = app.locals.cendurSchemas || []).push(() => ensure());
-  const whenReady = (req, res, next) => ensure().then(() => next(), () => res.status(500).json({ error: 'Zprávy nejsou připravené.' }));
 
   // upozornění od systému (nikdy nepadá – nesmí rozbít akci, ze které vzniká)
   app.locals.notify = async (userId, type, text, link) => {
     try {
-      await ensure();
       await pool.query('INSERT INTO notifications (user_id, type, text, link) VALUES ($1,$2,$3,$4)', [userId, String(type).slice(0, 40), cleanText(text, 500), safeLink(link)]);
       if (Math.random() < 0.02) pool.query(`DELETE FROM notifications WHERE read_at IS NOT NULL AND created_at < now() - interval '90 days'`).catch(() => {});
     } catch (e) { console.error('Zprávy: upozornění se nepodařilo uložit:', e.message); }
@@ -72,7 +31,7 @@ function mount(app, { pool, requireAuth }) {
   const isBlocked = async (a, b) => (await pool.query(`SELECT 1 FROM user_blocks k JOIN users bu ON bu.id = k.blocked_id
     WHERE bu.role <> 'admin' AND ((k.user_id = $1 AND k.blocked_id = $2) OR (k.user_id = $2 AND k.blocked_id = $1)) LIMIT 1`, [a, b])).rows.length > 0;
 
-  app.get('/api/messages/unread', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/messages/unread', requireAuth, async (req, res) => {
     try {
       const r = await pool.query(`SELECT
         (SELECT COUNT(*) FROM dm_messages WHERE to_id = $1 AND read_at IS NULL)::int AS dm,
@@ -83,7 +42,7 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba serveru.' }); }
   });
 
-  app.get('/api/messages/conversations', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/messages/conversations', requireAuth, async (req, res) => {
     try {
       const uid = req.user.id;
       const dm = await pool.query(`
@@ -106,7 +65,7 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Zprávy se nepodařilo načíst.' }); }
   });
 
-  app.get('/api/messages/users', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/messages/users', requireAuth, async (req, res) => {
     try {
       const q = cleanText(req.query.q, 40).replace(/[%_\\]/g, m => '\\' + m);
       // kdo napíše „admin“ nebo „moderátor“ (stačí začátek, od 3 znaků), najde i členy s touto rolí bez ohledu na přezdívku
@@ -119,7 +78,7 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hledání se nepovedlo.' }); }
   });
 
-  app.get('/api/messages/with/:id', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/messages/with/:id', requireAuth, async (req, res) => {
     try {
       const peer = Number(req.params.id), uid = req.user.id;
       if (!Number.isInteger(peer) || peer === uid) return res.status(400).json({ error: 'Neplatný uživatel.' });
@@ -137,7 +96,7 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Konverzaci se nepodařilo načíst.' }); }
   });
 
-  app.post('/api/messages/with/:id', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/messages/with/:id', requireAuth, async (req, res) => {
     try {
       const peer = Number(req.params.id), uid = req.user.id;
       if (!Number.isInteger(peer) || peer === uid) return res.status(400).json({ error: 'Neplatný uživatel.' });
@@ -156,7 +115,7 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Zprávu se nepodařilo odeslat.' }); }
   });
 
-  app.get('/api/messages/notifications', whenReady, requireAuth, async (req, res) => {
+  app.get('/api/messages/notifications', requireAuth, async (req, res) => {
     try {
       const after = Number(req.query.after);
       const r = Number.isFinite(after) && after > 0
@@ -169,7 +128,7 @@ function mount(app, { pool, requireAuth }) {
   });
 
   // smazání celé konverzace: jen u toho, kdo ji maže (druhý ji vidí dál); smazaná je trvale, až když ji smažou oba
-  app.delete('/api/messages/with/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/messages/with/:id', requireAuth, async (req, res) => {
     try {
       const peer = Number(req.params.id), uid = req.user.id;
       if (!Number.isInteger(peer) || peer === uid) return res.status(400).json({ error: 'Neplatný uživatel.' });
@@ -185,12 +144,12 @@ function mount(app, { pool, requireAuth }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Konverzaci se nepodařilo smazat.' }); }
   });
 
-  app.delete('/api/messages/notifications', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/messages/notifications', requireAuth, async (req, res) => {
     try { await pool.query('DELETE FROM notifications WHERE user_id = $1', [req.user.id]); res.json({ ok: true }); }
     catch (e) { console.error(e); res.status(500).json({ error: 'Upozornění se nepodařilo smazat.' }); }
   });
 
-  app.post('/api/messages/block/:id', whenReady, requireAuth, async (req, res) => {
+  app.post('/api/messages/block/:id', requireAuth, async (req, res) => {
     try {
       const peer = Number(req.params.id);
       if (!Number.isInteger(peer) || peer === req.user.id) return res.status(400).json({ error: 'Neplatný uživatel.' });
@@ -200,7 +159,7 @@ function mount(app, { pool, requireAuth }) {
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se uložit.' }); }
   });
-  app.delete('/api/messages/block/:id', whenReady, requireAuth, async (req, res) => {
+  app.delete('/api/messages/block/:id', requireAuth, async (req, res) => {
     try { await pool.query('DELETE FROM user_blocks WHERE user_id = $1 AND blocked_id = $2', [req.user.id, Number(req.params.id)]); res.json({ ok: true }); }
     catch (e) { console.error(e); res.status(500).json({ error: 'Nepodařilo se uložit.' }); }
   });
