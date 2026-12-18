@@ -35,7 +35,7 @@ body.kom-page,body.settings-page,body.faq-page{background:var(--g-page);backgrou
 .tr-card,.k-post,.k-review,.k-rlink,.k-todo-i,.m-card:not(.m-dark),.f-wrap details,.zp-item,.k-person{transition:border-color .15s,box-shadow .15s;}
 .tr-card:hover,.k-post:hover,.k-review:hover,.k-rlink:hover,.k-todo-i:hover,.m-card:not(.m-dark):hover,.f-wrap details:hover,.zp-item:hover,.k-person:hover{border-color:#D9B45F;box-shadow:inset 0 1px 0 #fff,0 0 0 1px #D9B45F,0 4px 12px rgba(60,50,20,.11);}
 .k-tn tbody tr:hover td{background:rgba(224,194,122,.22);}
-.k-review.mine,.pm-cta,.zp-item.on{background:var(--g-gold);}
+.pm-cta,.zp-item.on{background:var(--g-gold);}   /* v5.186: vlastní recenze bez zlatého podkladu – karty jako v Místech */
 .tr-c-img{background:linear-gradient(145deg,#EEE8D3 0%,#DDD4B6 100%);}
 .login-side,#route-list,#detail-panel,#pl-panel,#layer-menu{background:var(--g-panel);}
 /* tlačítka */
