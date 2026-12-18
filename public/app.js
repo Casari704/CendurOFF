@@ -2117,6 +2117,7 @@ function onPosition(pos){
     ? CendurRoadSnap.snap(latlng, gpsCourse ? pos.coords.heading : null, pos.coords.accuracy) : null;
   const shown = (navOn && freeSnapLL) ? freeSnapLL : (snapAny || latlng);
   shownLatLng = shown;
+  posStale = false;
   if(posCenterPending){ posCenterPending = false; map.setView(shown, Math.max(map.getZoom(), 15), { animate:true }); }
   if(navOn) navZoomTick(shown);
   // v4.31: za jízdy v navigaci šipka i mapa plynule „dojíždějí“ mezi polohami (jako Mapy.com),
@@ -2864,12 +2865,14 @@ function endRideSession(){
 //  - při navigaci tlačítko vrátí mapu na sledování polohy (jako po 4 s bez dotyku)
 //  - GPS pro tečku se pozastaví, když se aplikace schová (a bez navigace a záznamu), a po návratu se obnoví
 // ---------------------------------------------------------------
-let posDot = false, posCenterPending = false, posPaused = false;
+let posDot = false, posCenterPending = false, posPaused = false, posStale = false;
 const posBtn = document.getElementById('pos-btn');
 function posBtnSync(){ if(posBtn){ posBtn.classList.toggle('on', posDot); posBtn.setAttribute('aria-pressed', posDot ? 'true' : 'false'); } }
 function gpsRelease(){ if(posDot){ stopOrientation(); } else stopGpsWatch(); }   // GPS se nevypne, když se pořád ukazuje tečka
 function posCenter(){
   const ll = shownLatLng || lastLatLng; if(!ll) return false;
+  ensureGpsMarker(ll);   // tečka je vidět hned, i když se poloha po pauze ještě neobnovila
+  if(posStale && !navOn) posCenterPending = true;   // a mapa se po první čerstvé poloze vycentruje znovu
   if(navOn){ navManualUntil = 0; clearTimeout(navBackTimer); navManualBack(); }
   else map.setView(ll, Math.max(map.getZoom(), 15), { animate:true });
   return true;
@@ -2878,7 +2881,7 @@ function onPosTap(){
   if(!map) return;
   if(navOn){ if(!posCenter()) toast('Hledám polohu…', 1500); return; }
   const ll = shownLatLng || lastLatLng;
-  if(posDot && ll && map.distance(map.getCenter(), ll) < 25 && map.getZoom() >= 15){
+  if(posDot && !posStale && ll && map.distance(map.getCenter(), ll) < 25 && map.getZoom() >= 15){
     posDot = false; posBtnSync();
     if(rec.state !== 'recording') stopGpsWatch();
     toast('Zobrazení polohy vypnuto.', 1800);
@@ -2891,8 +2894,12 @@ function onPosTap(){
 if(posBtn) window.CendurZoom.tap(posBtn, onPosTap);
 document.addEventListener('visibilitychange', () => {
   if(!posDot) return;
-  if(document.hidden){ if(!navOn && rec.state !== 'recording'){ stopGpsWatch(); posPaused = true; } }
-  else if(posPaused){ posPaused = false; startGpsWatch(); }
+  // pauza jen zastaví odběr polohy; tečka na mapě zůstane (poslední známá poloha), po návratu se obnoví novým fixem
+  if(document.hidden){ if(!navOn && rec.state !== 'recording' && gpsW){ try{ gpsW.stop(); }catch(e){} gpsW = null; watchId = null; stopOrientation(); posPaused = true; } }
+  else if(posPaused){
+    posPaused = false; posStale = true;
+    if(startGpsWatch() && lastLatLng && map) ensureGpsMarker(shownLatLng || lastLatLng);
+  }
 });
 
 // ---------------------------------------------------------------
