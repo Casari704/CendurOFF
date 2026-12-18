@@ -1,3 +1,21 @@
+// v5.191: výběr GPX přímo po klepnutí na „+ Nahrát trasu“ (mimo plánovač); soubor se předá plánovači přes sessionStorage
+window.CendurPickGpx = function(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.gpx'; inp.style.display = 'none';
+  document.body.appendChild(inp);
+  inp.addEventListener('change', async ()=>{
+    const f = inp.files && inp.files[0];
+    inp.remove();
+    if(!f) return;
+    try{
+      const text = await f.text();
+      try{ sessionStorage.setItem('cenduroff.pendingGpx', JSON.stringify({ name: f.name, text })); }
+      catch(e){ sessionStorage.removeItem('cenduroff.pendingGpx'); }   // moc velký soubor – plánovač si o něj řekne sám
+    }catch(e){}
+    location.href = 'planovac.html?nahrat=1';
+  });
+  inp.click();
+};
 // ---------------------------------------------------------------
 // Společná hlavička pro Atlas (index.html), Plánovač (planovac.html), Merch (komunita.html #merch)
 // a od v2.0 i Roadbook editor / Roadbook NAVI. Stránky jsou v dlaždicovém menu přes celou obrazovku.
@@ -229,7 +247,7 @@
     const up = document.getElementById('open-upload');
     if(up) up.addEventListener('click', ()=>{
       const f = page === 'planovac' && document.getElementById('pl-gpx-file');
-      if(f) f.click(); else location.href = 'planovac.html?nahrat=1';
+      if(f) f.click(); else window.CendurPickGpx();
     });
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html

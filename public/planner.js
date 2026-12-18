@@ -1347,7 +1347,8 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       tracks.map((t, i)=>{ const st = computeStats(t.points);
         return '<label class="pl-gpx-it"><input type="checkbox" data-k="trk" data-i="' + i + '" checked><span><b>' + escapeHtml(t.name) + '</b><small>' + st.distanceKm.toFixed(1).replace('.', ',') + ' km · ' + t.points.length + ' bodů</small></span></label>'; }).join('') +
       (hasW ? '<label class="pl-gpx-it"><input type="checkbox" data-k="wpt"' + (tracks.length ? '' : ' checked') + '><span><b>Body (waypointy)</b><small>' + wptPoints.length + ' bodů – spojí se po cestách v pořadí ze souboru</small></span></label>' : '') +
-      '</div><div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-ok style="margin-top:0;"></button></div></div>';
+      '</div>' + (tracks.length > 1 ? '<button class="ghost-btn pl-full" type="button" data-map style="margin-bottom:8px;">Vybrat z mapy</button>' : '') +
+      '<div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-ok style="margin-top:0;"></button></div></div>';
     document.body.appendChild(ov);
     const boxes = Array.from(ov.querySelectorAll('input[type=checkbox]')), ok = ov.querySelector('[data-ok]');
     const sync = ()=>{
@@ -1359,7 +1360,44 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       if(b.checked) boxes.forEach(o=>{ if(o !== b && (o.dataset.k !== b.dataset.k)) o.checked = false; });   // body a trasy se nemíchají
       sync();
     }));
-    const done = v=>{ ov.remove(); resolve(v); };
+    // v5.191: výběr kliknutím na trasy přímo v mapě
+    const PAL = ['#D9382B','#2F7FE8','#2E8B57','#E08A00','#8A3FC2','#0A8FA3','#C2185B','#6D4C41'];
+    let mapLayer = null, bar = null;
+    const closeMapMode = ()=>{
+      if(mapLayer){ map.removeLayer(mapLayer); mapLayer = null; }
+      if(bar){ bar.remove(); bar = null; }
+    };
+    const styleOf = (i, on)=> on ? { color: PAL[i % PAL.length], weight: 6, opacity: 0.95, dashArray: null } : { color: '#7a7a7a', weight: 3, opacity: 0.7, dashArray: '6 6' };
+    const openMapMode = ()=>{
+      ov.style.display = 'none';
+      mapLayer = L.layerGroup().addTo(map);
+      const lines = [];
+      const refresh = ()=>{
+        const n = boxes.filter(b=>b.checked && b.dataset.k === 'trk').length;
+        lines.forEach((l, i)=>{ const on = boxes.find(b=>b.dataset.k === 'trk' && Number(b.dataset.i) === i).checked; l.setStyle(styleOf(i, on)); if(on) l.bringToFront(); });
+        bar.querySelector('[data-n]').textContent = n ? ('Vybráno ' + n + ' z ' + tracks.length) : 'Klikni na trasy v mapě';
+        bar.querySelector('[data-go]').disabled = n === 0;
+      };
+      tracks.forEach((t, i)=>{
+        const l = L.polyline(t.points.map(p=>[p[0], p[1]]), styleOf(i, true)).addTo(mapLayer);
+        l.bindTooltip(t.name, { sticky:true });
+        l.on('click', ()=>{ const b = boxes.find(x=>x.dataset.k === 'trk' && Number(x.dataset.i) === i); b.checked = !b.checked; if(b.checked) boxes.forEach(o=>{ if(o.dataset.k === 'wpt') o.checked = false; }); sync(); refresh(); });
+        lines.push(l);
+      });
+      try{ map.fitBounds(L.featureGroup(lines).getBounds(), { padding:[40, 40] }); }catch(e){}
+      bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fffaf0;border:1px solid #D9B45F;border-radius:12px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:94vw;';
+      bar.innerHTML = '<span data-n style="font-weight:600;"></span><button class="ghost-btn" type="button" data-all>Vše</button><button class="ghost-btn" type="button" data-none>Nic</button><button class="ghost-btn" type="button" data-back>Seznam</button><button class="primary-btn" type="button" data-go style="margin-top:0;">Načíst</button>';
+      document.body.appendChild(bar);
+      bar.querySelector('[data-all]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = b.dataset.k === 'trk'; }); sync(); refresh(); };
+      bar.querySelector('[data-none]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = false; }); sync(); refresh(); };
+      bar.querySelector('[data-back]').onclick = ()=>{ closeMapMode(); ov.style.display = ''; };
+      bar.querySelector('[data-go]').onclick = ()=>{ closeMapMode(); ov.style.display = ''; ok.click(); };
+      refresh();
+    };
+    const mapBtn = ov.querySelector('[data-map]');
+    if(mapBtn) mapBtn.addEventListener('click', openMapMode);
+    const done = v=>{ closeMapMode(); ov.remove(); resolve(v); };
     ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>done(null)));
     ov.addEventListener('click', e=>{ if(e.target === ov) done(null); });
     ok.addEventListener('click', ()=>{
@@ -1373,8 +1411,14 @@ document.getElementById('pl-gpx-file').addEventListener('change', async e=>{
   const f = e.target.files[0];
   e.target.value = '';
   if(!f) return;
+  let text;
+  try{ text = await f.text(); }catch(err){ toast('GPX se nepodařilo načíst.'); return; }
+  importGpxText(text, f.name);
+});
+async function importGpxText(text, fileName){
+  const f = { name: fileName };
   try{
-    const { points, suggestedName, wptPoints, tracks } = parseGPX(await f.text());
+    const { points, suggestedName, wptPoints, tracks } = parseGPX(text);
     const baseName = f.name.replace(/\.gpx$/i, '');
     let useWpt = false, usePts = points, name = suggestedName || baseName;
     const parts = tracks.length + (wptPoints.length >= 2 ? 1 : 0);
@@ -1400,7 +1444,7 @@ document.getElementById('pl-gpx-file').addEventListener('change', async e=>{
       toast('GPX načteno – body můžeš tahat, mazat a doplňovat.', 4000);
     }
   }catch(err){ toast(err.message || 'GPX se nepodařilo načíst.'); }
-});
+}
 
 // ---------------------------------------------------------------
 // Uložení
@@ -1571,17 +1615,20 @@ function restoreDraft(){
   } else if(hadDraft){
     toast('Obnovena rozpracovaná trasa z minula.', 3500);
   }
-  // v5.190: „+ Nahrát trasu“ z Atlasu → planovac.html?nahrat=1 – výběr souboru potřebuje klepnutí, proto malé okno s tlačítkem
+  // v5.191: „+ Nahrát trasu“ z Atlasu – soubor se vybral už tam a čeká v sessionStorage; jinak (bez uloženého souboru) malé okno s tlačítkem
   if(params.get('nahrat')){
-    const ov = document.createElement('div');
-    ov.className = 'modal-overlay open';
-    ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button><h2>Nahrát trasu</h2>' +
-      '<p class="sub">Vyber GPX soubor. Když obsahuje víc tras nebo bodů, nabídnu ti je spojit nebo vybrat jen některé. Potom trasu upravíš a uložíš do veřejných nebo soukromých tras.</p>' +
-      '<div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-pick style="margin-top:0;">Vybrat GPX soubor</button></div></div>';
-    document.body.appendChild(ov);
-    ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>ov.remove()));
-    ov.addEventListener('click', e=>{ if(e.target === ov) ov.remove(); });
-    ov.querySelector('[data-pick]').addEventListener('click', ()=>{ ov.remove(); document.getElementById('pl-gpx-file').click(); });
+    let pend = null;
+    try{ pend = JSON.parse(sessionStorage.getItem('cenduroff.pendingGpx') || 'null'); sessionStorage.removeItem('cenduroff.pendingGpx'); }catch(e){}
+    if(pend && pend.text) importGpxText(pend.text, pend.name || 'trasa.gpx');
+    else if(navigator.userActivation && navigator.userActivation.isActive) document.getElementById('pl-gpx-file').click();
+    else{
+      const ov = document.createElement('div');
+      ov.className = 'modal-overlay open';
+      ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button><h2>Nahrát trasu</h2><div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-pick style="margin-top:0;">Vybrat GPX soubor</button></div></div>';
+      document.body.appendChild(ov);
+      ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>ov.remove()));
+      ov.querySelector('[data-pick]').addEventListener('click', ()=>{ ov.remove(); document.getElementById('pl-gpx-file').click(); });
+    }
   }
   // adresu uklidíme, ať obnovení stránky neotevírá trasu znovu přes rozpracovaný plán
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
