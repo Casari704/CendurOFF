@@ -197,18 +197,20 @@
   }
 
   // společná šipka polohy (stejná jako v Atlas NAVI) – pro stránky bez vlastní navigace (Planner)
-  function arrow(map){
-    let m = null, circle = null;
+  function arrow(map, opt){
+    let m = null, circle = null;   // opt.dot = true: místo šipky modrá tečka (stránky bez navigace – Planner)
     return {
       set(latlng, acc, heading){
         if(!m){
-          const icon = L.divIcon({ className:'gps-marker-icon', html:'<div class="gps-heading-icon"><img src="public/img/gps-arrow.png" alt="Moje poloha"></div>', iconSize:[34,34], iconAnchor:[17,17] });
+          const icon = L.divIcon({ className:'gps-marker-icon', html:'<div class="gps-heading-icon"><img src="public/img/gps-arrow.png" alt="Moje poloha"><span class="gps-dot"></span></div>', iconSize:[34,34], iconAnchor:[17,17] });
           circle = L.circle(latlng, { radius:acc || 20, color:'#4F7048', fillColor:'#4F7048', fillOpacity:0.15, weight:1, interactive:false }).addTo(map);
           m = L.marker(latlng, { icon, zIndexOffset:1000, interactive:false }).addTo(map);
+          if(opt && opt.dot && m.getElement()) m.getElement().classList.add('gps-as-dot');
         } else { m.setLatLng(latlng); circle.setLatLng(latlng); circle.setRadius(acc || 20); }
         const el = m.getElement() && m.getElement().querySelector('.gps-heading-icon');
         if(el && heading != null) el.style.transform = 'rotate(' + heading + 'deg)';
       },
+      remove(){ if(m){ m.remove(); m = null; } if(circle){ circle.remove(); circle = null; } },
       get latlng(){ return m ? m.getLatLng() : null; }
     };
   }

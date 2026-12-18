@@ -1184,21 +1184,35 @@ syncPrefSeg();
 // poloha – v4.0.2: stejná šipka a stejný zdroj polohy jako Atlas NAVI (public/gps.js);
 // první klepnutí zapne sledování polohy a vycentruje mapu, další klepnutí mapu znovu vycentruje
 let meArrow = null, meWatch = null, meCenterNext = false;
-window.CendurZoom.tap(document.getElementById('pl-locate'), ()=>{
+const meBtn = document.getElementById('pl-locate');
+const meSync = () => { meBtn.classList.toggle('on', !!meWatch); meBtn.setAttribute('aria-pressed', meWatch ? 'true' : 'false'); };
+// v5.182: stejné tlačítko a modrá tečka jako v Atlasu; klepnutí, když už je mapa na mně, tečku vypne a GPS usne
+window.CendurZoom.tap(meBtn, ()=>{
   if(!window.CendurGPS){ toast('Prohlížeč nepodporuje GPS polohu.'); return; }
-  if(meArrow && meArrow.latlng){ map.setView(meArrow.latlng, Math.max(map.getZoom(), 14)); return; }
+  if(meArrow && meArrow.latlng){
+    if(meWatch && map.distance(map.getCenter(), meArrow.latlng) < 25 && map.getZoom() >= 14){
+      meWatch.stop(); meWatch = null; meArrow.remove(); meArrow = null; meSync(); toast('Zobrazení polohy vypnuto.', 1800); return;
+    }
+    map.setView(meArrow.latlng, Math.max(map.getZoom(), 14));
+    if(!meWatch){ meStart(); }
+    return;
+  }
   meCenterNext = true;
   if(meWatch) return;
   toast('Zjišťuji polohu…', 2000);
-  if(!meArrow) meArrow = window.CendurGPS.arrow(map);
+  meStart();
+});
+function meStart(){
+  if(!meArrow) meArrow = window.CendurGPS.arrow(map, { dot:true });
   meWatch = window.CendurGPS.watch(pos=>{
     const c = pos.coords, ll = [c.latitude, c.longitude];
     meArrow.set(ll, c.accuracy, (c.speed > 1.5 && c.heading != null) ? c.heading : null);
     if(meCenterNext){ meCenterNext = false; map.setView(ll, Math.max(map.getZoom(), 14)); }
   }, err=>{
-    if(err && err.code === 1){ toast('Bez povolení polohy to nejde.', 4000); if(meWatch){ meWatch.stop(); meWatch = null; } }
+    if(err && err.code === 1){ toast('Bez povolení polohy to nejde.', 4000); if(meWatch){ meWatch.stop(); meWatch = null; } meSync(); }
   });
-});
+  meSync();
+}
 
 // ---------------------------------------------------------------
 // v5.09: hledání míst – společný modul public/placesearch.js (Mapy.com + OpenStreetMap), stejný jako v Atlasu

@@ -255,3 +255,7 @@ body.pl-cross-mode #map{cursor:crosshair;}
 #c-search{left:160px;}
 @media (max-height:520px) and (orientation:landscape){ #c-search{left:116px;} }
 @media (max-width:760px){ #c-search{left:calc(env(safe-area-inset-left,0px) + 8px);} }
+
+/* v5.182: tlačítko Moje poloha jako v Atlasu (modrá tečka, při zapnutí modrý obrys) */
+#pl-locate svg{width:56%;height:56%;display:block;}
+#pl-locate.on{box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3);}
