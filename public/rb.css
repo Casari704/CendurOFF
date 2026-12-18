@@ -297,3 +297,23 @@ body.rb-mobile-blocked #rb-main{align-items:center;justify-content:center;paddin
 #nv-alerts #nv-off.keep,#nv-alerts #nv-off.open{display:flex;}
 #nv-next{position:relative;z-index:6;}
 
+
+/* v5.184 – sjednocené ovládání mapy Roadbook editoru */
+#rb-maps-btn{position:absolute;top:12px;left:12px;z-index:900;font-size:1.6rem}
+#rb-mapctl{position:absolute;right:12px;bottom:44px;z-index:900;display:flex;flex-direction:column;gap:8px}
+#rb-mapctl .map-btn-square{font-size:1.6rem}
+#rb-locate{position:absolute;left:12px;bottom:44px;z-index:900;font-size:1.6rem}
+#rb-locate svg{width:56%;height:56%;display:block}
+#rb-locate.on{box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3)}
+@media(max-width:760px){
+ #rb-maps-btn{top:8px;left:8px;width:52px;height:52px;border-radius:8px;font-size:1.4rem}
+ #rb-mapctl{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);gap:6px}
+ #rb-mapctl .map-btn-square{width:52px;height:52px;border-radius:8px;font-size:1.4rem}
+ #rb-locate{width:52px;height:52px;border-radius:8px;font-size:1.4rem;left:calc(env(safe-area-inset-left,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
+ #rb-map-tools{left:68px;top:8px;max-width:calc(100% - 130px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #rb-mapctl,#rb-locate{bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
+ #rb-locate{width:44px;height:44px}
+ #rb-maps-btn{width:44px;height:44px}
+}
