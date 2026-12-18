@@ -84,23 +84,57 @@ const DRAFT_PREFIX = 'cenduroff.rb.draft.';
 // Mapa
 // ---------------------------------------------------------------
 const map = L.map('rb-map', { zoomControl:false }).setView([49.8711, 17.8756], 12);
-// v3.9.1: stejná tlačítka přiblížení jako na ostatních stránkách (+ / −, indikátor úrovně, public/zoom.js)
-(function(){
-  const Z = L.Control.extend({ options:{ position:'topleft' }, onAdd(){
-    const d = L.DomUtil.create('div', 'leaflet-bar rb-zoom');
-    d.innerHTML = '<a href="#" role="button" id="rb-zi" title="Přiblížit">+</a><a href="#" role="button" id="rb-zo" title="Oddálit">−</a>';
-    L.DomEvent.disableClickPropagation(d);
-    return d;
-  }});
-  new Z().addTo(map);
-  window.CendurZoom.bind(map, { in1:'rb-zi', out1:'rb-zo' }, { min:3, max:19 });
-  window.CendurZoom.indicator(map, 'rb-zi');
-})();
-// v3.8: podkladové mapy – turistická Mapy.com a satelit (public/basemaps.js), společné s Atlasem
+// Společné mapové ovládání – zoom vpravo dole, nabídka vrstev vlevo nahoře.
+window.CendurZoom.bind(map, { in1:'rb-zoom-in', out1:'rb-zoom-out' }, { min:3, max:19 });
+window.CendurZoom.indicator(map, 'rb-zoom-in');
 const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 2500) });
-$('rb-base').value = baseCtl.current;
-$('rb-base').addEventListener('change', e => baseCtl.set(e.target.value));
-if(window.CendurHeader && CendurHeader.bindScopeSelect) CendurHeader.bindScopeSelect($('rb-scope'));   // v5.154
+const mapsBtn = $('rb-maps-btn');
+document.body.insertAdjacentHTML('beforeend', '<div id="layer-menu" role="menu"><div class="layer-menu-title">Změnit mapu</div></div>');
+const layerMenu = $('layer-menu');
+function placeLayerMenu(){
+  const r = mapsBtn.getBoundingClientRect(), w = layerMenu.offsetWidth || 290;
+  layerMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth-w-8)) + 'px';
+  layerMenu.style.right = 'auto'; layerMenu.style.top = (r.bottom+8) + 'px';
+  layerMenu.style.maxHeight = Math.max(160, window.innerHeight-r.bottom-16) + 'px';
+  layerMenu.style.overflowY = 'auto';
+}
+baseCtl.renderMenu(layerMenu);
+if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(layerMenu);
+mapsBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open');
+  else { placeLayerMenu(); layerMenu.classList.add('open'); }
+});
+document.addEventListener('click', e => {
+  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && !mapsBtn.contains(e.target)) layerMenu.classList.remove('open');
+});
+window.addEventListener('resize', () => { if(layerMenu.classList.contains('open')) placeLayerMenu(); });
+
+// Sdílená GPS služba – modrá tečka a vycentrování aktuální polohy.
+let meArrow=null, meWatch=null, meCenterNext=false;
+const meBtn=$('rb-locate');
+const meSync=()=>{meBtn.classList.toggle('on',!!meWatch);meBtn.setAttribute('aria-pressed',meWatch?'true':'false');};
+window.CendurZoom.tap(meBtn,()=>{
+  if(!window.CendurGPS){toast('GPS poloha není dostupná.');return;}
+  if(meArrow && meArrow.latlng){
+    if(meWatch && map.distance(map.getCenter(),meArrow.latlng)<25 && map.getZoom()>=14){
+      meWatch.stop();meWatch=null;meArrow.remove();meArrow=null;meSync();toast('Zobrazení polohy vypnuto.',1800);return;
+    }
+    map.setView(meArrow.latlng,Math.max(map.getZoom(),14));if(!meWatch)meStart();return;
+  }
+  meCenterNext=true;if(meWatch)return;toast('Zjišťuji polohu…',2000);meStart();
+});
+function meStart(){
+  if(!meArrow)meArrow=window.CendurGPS.arrow(map,{dot:true});
+  meWatch=window.CendurGPS.watch(pos=>{
+    const q=pos.coords,ll=[q.latitude,q.longitude];
+    meArrow.set(ll,q.accuracy,(q.speed>1.5&&q.heading!=null)?q.heading:null);
+    if(meCenterNext){meCenterNext=false;map.setView(ll,Math.max(map.getZoom(),14));}
+  },err=>{
+    if(err&&err.code===1){toast('Bez povolení polohy to nejde.',4000);if(meWatch){meWatch.stop();meWatch=null;}meSync();}
+  });
+  meSync();
+}
 
 let routeLine = null, routeHit = null;
 const markerLayer = L.layerGroup().addTo(map);
