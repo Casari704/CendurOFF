@@ -87,6 +87,20 @@
   }));
   showEngine();
 
+  // ---------- přiblížení při navigaci (v5.179) ----------
+  const NAVZ = { '18':['Blíž (18)', 'asi 230 m před šipkou, pro pomalý technický terén'], '17':['Střední (17)', 'asi 450 m před šipkou'], '16':['Dál (16)', 'asi 900 m před šipkou, malé odbočky splývají'], 'auto':['Automaticky', 'Střední, nad 55 km/h o úroveň dál'] };
+  function navzGet(){ let v = null; try{ v = localStorage.getItem('cenduroff.navzoom'); }catch(e){} return NAVZ[v] ? v : '17'; }
+  function showNavz(){
+    const v = navzGet();
+    document.querySelectorAll('[data-navz]').forEach(b => { const on = b.dataset.navz === v; b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $('s-navz-note').textContent = NAVZ[v][0] + ' – ' + NAVZ[v][1];
+  }
+  document.querySelectorAll('[data-navz]').forEach(b => b.addEventListener('click', () => {
+    try{ localStorage.setItem('cenduroff.navzoom', b.dataset.navz); }catch(e){}
+    showNavz();
+  }));
+  showNavz();
+
   // ---------- profil jezdce (v4.3) ----------
   const R = window.CendurRider;
   function showProfile(p){

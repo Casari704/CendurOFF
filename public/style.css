@@ -1377,3 +1377,22 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
   font:800 0.64rem/1.55 'Exo 2',sans-serif;letter-spacing:.06em;vertical-align:1px;}
 .rr-tag[hidden]{display:none;}
 .master-txt .rr-tag{margin-left:3px;}
+
+/* v5.179: tlačítko „Moje poloha“ (tečka) nad tlačítkem Navigovat a modrá tečka polohy mimo navigaci */
+.gps-heading-icon .gps-dot{display:none;width:18px;height:18px;border-radius:50%;background:#2F7FE8;border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 6px rgba(0,0,0,.5);}
+.gps-as-dot .gps-dot{display:block;}
+.gps-as-dot .gps-heading-icon img{display:none;}
+.nav-pos svg{width:56%;height:56%;display:block;}
+.nav-pos.on{box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3);}
+/* počítač: nad NAVIGOVAT vlevo dole */
+@media (min-width:761px){
+  body:not(.ride-ui) .nav-grid .nav-pos{ position:fixed; left:calc(var(--m) + var(--ps-l)); bottom:calc(var(--mb) + 64px + var(--g)); right:auto; top:auto; width:64px; height:64px; z-index:950; }
+}
+/* telefon v prohlížeči (spodní lišta): nad zoomem vpravo */
+@media (max-width:760px){
+  body:not(.ride-ui) .nav-grid{position:relative;}
+  body:not(.ride-ui) .nav-grid .nav-pos{ position:absolute; right:0; bottom:calc(100% + 5px); width:50px; height:50px; border-radius:7px; }
+}
+/* jízdní režim: nad tlačítkem NAVIGOVAT vlevo dole */
+body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); height:var(--rb); min-width:0; padding:0; border-radius:8px; left:var(--rl); right:auto; top:auto; bottom:calc(var(--rbm) + var(--step)); display:flex; align-items:center; justify-content:center; }
+@media (orientation:landscape){ body.ride-ui .nav-grid .nav-pos{ width:var(--rz); height:var(--rz); border-radius:11px; bottom:calc(var(--rbm) + var(--rz) + var(--rzg)); } }

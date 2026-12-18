@@ -16,9 +16,9 @@
 <title>CendurOFF Atlas NAVI — offroad pro cestovní endura</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.178">
-<link rel="stylesheet" href="public/rb.css?v=5.178">
-<link rel="stylesheet" href="public/theme.css?v=5.178">
+<link rel="stylesheet" href="public/style.css?v=5.179">
+<link rel="stylesheet" href="public/rb.css?v=5.179">
+<link rel="stylesheet" href="public/theme.css?v=5.179">
 </head>
 <body class="auth-pending">
 <!-- v3.0.4: než se ověří přihlášení, přihlašovací obrazovka se neukazuje (jinak by při přechodu z jiné stránky problikla) -->
@@ -113,6 +113,7 @@
           <span class="map-btn-icon"><img src="public/img/gps-arrow.png" alt=""></span>
           <span class="map-btn-label" id="locate-btn-label">NAVIGOVAT</span>
         </button>
+        <button class="map-btn map-btn-square nav-pos" id="pos-btn" type="button" aria-pressed="false" title="Moje poloha – vycentrovat mapu na mě" aria-label="Moje poloha"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/><circle cx="12" cy="12" r="5.2" fill="#2F7FE8" stroke="#fff" stroke-width="2"/></svg></button>
         <button class="map-btn map-btn-square nav-zoom" id="zoom-in-btn" title="Přiblížit">+</button>
         <button class="map-btn map-btn-square nav-zoom" id="zoom-out-btn" title="Oddálit">−</button>
         <button class="map-btn nav-issue" id="issue-btn" type="button" title="Nahlásit problém na trase" aria-label="Nahlásit problém na trase" hidden>!</button>
@@ -229,34 +230,34 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.178"></script>
-<script src="public/errors.js?v=5.178"></script>
-<script src="public/rider.js?v=5.178"></script>
-<script src="public/header.js?v=5.178"></script>
-<script src="public/pwa.js?v=5.178"></script>
-<script src="public/regiondata.js?v=5.178"></script>
-<script src="public/fuel.js?v=5.178"></script>
-<script src="public/osmpoints.js?v=5.178"></script>
-<script src="public/chko.js?v=5.178"></script>
-<script src="public/issues.js?v=5.178"></script>
-<script src="public/places-layer.js?v=5.178"></script>
-<script src="public/thumb.js?v=5.178"></script>
-<script src="public/exif-gps.js?v=5.178"></script>
-<script src="public/ride-stats.js?v=5.178"></script>
-<script src="public/rb-core.js?v=5.178"></script>
-<script src="public/sound.js?v=5.178"></script>
-<script src="public/zoom.js?v=5.178"></script>
-<script src="public/basemaps.js?v=5.178"></script>
-<script src="public/placesearch.js?v=5.178"></script>
-<script src="public/route-alpha.js?v=5.178"></script>
-<script src="public/roadsnap.js?v=5.178"></script>
-<script src="public/status.js?v=5.178"></script>
-<script src="public/gps.js?v=5.178"></script>
-<script src="public/route-arrows.js?v=5.178"></script>
-<script src="public/rb-ride.js?v=5.178"></script>
-<script src="public/planner-profile.js?v=5.178"></script>
-<script src="public/routing.js?v=5.178"></script>
-<script src="public/route-utils.js?v=5.178"></script>
-<script src="public/app.js?v=5.178"></script>
+<script src="public/config.js?v=5.179"></script>
+<script src="public/errors.js?v=5.179"></script>
+<script src="public/rider.js?v=5.179"></script>
+<script src="public/header.js?v=5.179"></script>
+<script src="public/pwa.js?v=5.179"></script>
+<script src="public/regiondata.js?v=5.179"></script>
+<script src="public/fuel.js?v=5.179"></script>
+<script src="public/osmpoints.js?v=5.179"></script>
+<script src="public/chko.js?v=5.179"></script>
+<script src="public/issues.js?v=5.179"></script>
+<script src="public/places-layer.js?v=5.179"></script>
+<script src="public/thumb.js?v=5.179"></script>
+<script src="public/exif-gps.js?v=5.179"></script>
+<script src="public/ride-stats.js?v=5.179"></script>
+<script src="public/rb-core.js?v=5.179"></script>
+<script src="public/sound.js?v=5.179"></script>
+<script src="public/zoom.js?v=5.179"></script>
+<script src="public/basemaps.js?v=5.179"></script>
+<script src="public/placesearch.js?v=5.179"></script>
+<script src="public/route-alpha.js?v=5.179"></script>
+<script src="public/roadsnap.js?v=5.179"></script>
+<script src="public/status.js?v=5.179"></script>
+<script src="public/gps.js?v=5.179"></script>
+<script src="public/route-arrows.js?v=5.179"></script>
+<script src="public/rb-ride.js?v=5.179"></script>
+<script src="public/planner-profile.js?v=5.179"></script>
+<script src="public/routing.js?v=5.179"></script>
+<script src="public/route-utils.js?v=5.179"></script>
+<script src="public/app.js?v=5.179"></script>
 </body>
 </html>

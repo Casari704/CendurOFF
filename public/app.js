@@ -620,6 +620,7 @@ window.addEventListener('resize', syncMobilePanelTabs);
 function initMap(){
   if(map) return;
   map = L.map('map', { zoomControl:false }).setView([49.8711, 17.8756], 11); // výchozí pohled: Hradec nad Moravicí
+  map.on('zoomend', () => navZoomEnd());   // v5.179: ruční změna přiblížení při navigaci se zapamatuje
   window.CendurZoom.indicator(map, 'zoom-in-btn');   // v5.153: indikátor úrovně přiblížení (mapa vzniká až po přihlášení, proto tady)
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
   baseCtl.bindButton(document.getElementById('satellite-btn'), openLayerMenu);
@@ -2024,7 +2025,7 @@ function ensureGpsMarker(latlng, accuracy){
   if(!gpsMarker){
     const icon = L.divIcon({
       className:'gps-marker-icon',
-      html:`<div class="gps-heading-icon" id="gps-arrow"><img src="public/img/gps-arrow.png" alt="Směr"></div>`,
+      html:`<div class="gps-heading-icon" id="gps-arrow"><img src="public/img/gps-arrow.png" alt="Směr"><span class="gps-dot"></span></div>`,
       iconSize:[34,34], iconAnchor:[17,17]
     });
     gpsMarker = L.marker(latlng, { icon, zIndexOffset:1000 }).addTo(map);
@@ -2034,6 +2035,13 @@ function ensureGpsMarker(latlng, accuracy){
     gpsAccuracyCircle.setLatLng(latlng);
     gpsAccuracyCircle.setRadius(accuracy||20);
   }
+  syncGpsMarkerKind();
+}
+// v5.179: mimo navigaci je poloha modrá tečka, při navigaci šipka ve směru jízdy
+function syncGpsMarkerKind(){
+  if(!gpsMarker) return;
+  const el = gpsMarker.getElement();
+  if(el) el.classList.toggle('gps-as-dot', !navOn);
 }
 let arrowShownDeg = null;   // v4.27: „rozbalený“ úhel – CSS přechod se točí kratší cestou
 function updateArrowRotation(deg){
@@ -2109,6 +2117,8 @@ function onPosition(pos){
     ? CendurRoadSnap.snap(latlng, gpsCourse ? pos.coords.heading : null, pos.coords.accuracy) : null;
   const shown = (navOn && freeSnapLL) ? freeSnapLL : (snapAny || latlng);
   shownLatLng = shown;
+  if(posCenterPending){ posCenterPending = false; map.setView(shown, Math.max(map.getZoom(), 15), { animate:true }); }
+  if(navOn) navZoomTick(shown);
   // v4.31: za jízdy v navigaci šipka i mapa plynule „dojíždějí“ mezi polohami (jako Mapy.com),
   // cíl je kousek dopředu podle rychlosti a kurzu, ať šipka nezaostává za skutečnou polohou
   if(navOn && gpsMarker && currentSpeedKmh > GLIDE_MIN_KMH){
@@ -2196,6 +2206,7 @@ function onPositionError(err){
     return;   // stav „Hledám GPS“ ukazuje pruh nahoře (public/gps.js), hláška navíc není potřeba
   }
   // zamítnuté oprávnění: odběr zrušíme, ať další klik na tlačítko polohy požádá znovu
+  posDot = false; posCenterPending = false; posBtnSync();
   if(err && err.code === 1 && watchId != null){
     if(gpsW){ gpsW.stop(); gpsW = null; }
     watchId = null;
@@ -2813,6 +2824,7 @@ function setNavMode(on, opts){
     enableCompass();
     requestWakeLock();
     headingMode = 'heading';
+    navZoomStart();
   } else {
     navOn = false;
     followMode = false;
@@ -2825,6 +2837,7 @@ function setNavMode(on, opts){
   setMapRotation(headingMode === 'heading');
   if(followMode && lastLatLng) setFollowView(shownLatLng || lastLatLng, false);
   if(navOn) freeStart(); else freeStop();
+  syncGpsMarkerKind();
   locateBtn.classList.toggle('active', navOn);
   locateBtnLabel.textContent = navOn ? 'Ukončit navigaci' : 'NAVIGOVAT';
   locateBtn.setAttribute('aria-pressed', navOn ? 'true' : 'false');
@@ -2841,7 +2854,85 @@ function endRideSession(){
   if(rec.state !== 'idle'){
     if(rec.points.length < 2) recClear(); else openRideDialog();
   }
-  if(rec.state !== 'recording'){ stopGpsWatch(); releaseWakeLock(); }
+  if(rec.state !== 'recording'){ gpsRelease(); releaseWakeLock(); }
+}
+
+// ---------------------------------------------------------------
+// v5.179: tlačítko „Moje poloha“ (tečka) nad tlačítkem Navigovat
+//  - 1. klepnutí zapne GPS, ukáže modrou tečku a vycentruje mapu; dál se s mapou volně hýbe
+//  - klepnutí, když mapa už je na mně, tečku zase vypne (šetří baterku)
+//  - při navigaci tlačítko vrátí mapu na sledování polohy (jako po 4 s bez dotyku)
+//  - GPS pro tečku se pozastaví, když se aplikace schová (a bez navigace a záznamu), a po návratu se obnoví
+// ---------------------------------------------------------------
+let posDot = false, posCenterPending = false, posPaused = false;
+const posBtn = document.getElementById('pos-btn');
+function posBtnSync(){ if(posBtn){ posBtn.classList.toggle('on', posDot); posBtn.setAttribute('aria-pressed', posDot ? 'true' : 'false'); } }
+function gpsRelease(){ if(posDot){ stopOrientation(); } else stopGpsWatch(); }   // GPS se nevypne, když se pořád ukazuje tečka
+function posCenter(){
+  const ll = shownLatLng || lastLatLng; if(!ll) return false;
+  if(navOn){ navManualUntil = 0; clearTimeout(navBackTimer); navManualBack(); }
+  else map.setView(ll, Math.max(map.getZoom(), 15), { animate:true });
+  return true;
+}
+function onPosTap(){
+  if(!map) return;
+  if(navOn){ if(!posCenter()) toast('Hledám polohu…', 1500); return; }
+  const ll = shownLatLng || lastLatLng;
+  if(posDot && ll && map.distance(map.getCenter(), ll) < 25 && map.getZoom() >= 15){
+    posDot = false; posBtnSync();
+    if(rec.state !== 'recording') stopGpsWatch();
+    toast('Zobrazení polohy vypnuto.', 1800);
+    return;
+  }
+  posDot = true; posPaused = false; posBtnSync();
+  if(!startGpsWatch()){ posDot = false; posBtnSync(); return; }
+  if(ll) posCenter(); else { posCenterPending = true; toast('Hledám polohu…', 1800); }
+}
+if(posBtn) window.CendurZoom.tap(posBtn, onPosTap);
+document.addEventListener('visibilitychange', () => {
+  if(!posDot) return;
+  if(document.hidden){ if(!navOn && rec.state !== 'recording'){ stopGpsWatch(); posPaused = true; } }
+  else if(posPaused){ posPaused = false; startGpsWatch(); }
+});
+
+// ---------------------------------------------------------------
+// v5.179: přiblížení při navigaci. Při zapnutí se mapa přiblíží na výchozí úroveň (Nastavení: 18 / 17 / 16 / automaticky,
+// výchozí 17 – při 50 km/h je před šipkou vidět asi 450 m a šotolinové odbočky jsou ještě čitelné).
+// Automaticky: nad 55 km/h o úroveň dál, pod 35 km/h zpátky (až po 6 s, ať mapa nepumpuje).
+// Ruční změna (+/−, štípnutí) se zapamatuje jako posun od výchozí úrovně do konce navigace.
+// ---------------------------------------------------------------
+const NAVZ_KEY = 'cenduroff.navzoom';
+function navZoomSetting(){ let v = null; try{ v = localStorage.getItem(NAVZ_KEY); }catch(e){} return ['16','17','18','auto'].includes(v) ? v : '17'; }
+let navZoomOffset = 0, navFast = false, navBandSince = 0, navZoomPending = false, navZoomSelf = false;
+function navZoomBase(){ const s = navZoomSetting(); return s === 'auto' ? 17 : Number(s); }
+function navZoomAuto(){ return navZoomSetting() === 'auto' && navFast ? -1 : 0; }
+function navZoomWanted(){ return Math.max(10, Math.min(map.getMaxZoom() || 19, navZoomBase() + navZoomAuto() + navZoomOffset)); }
+function navSetZoom(ll, z, animate){
+  if(!map || map.getZoom() === z) return;
+  navZoomSelf = true;
+  map.setView(ll, z, { animate: !!animate });
+}
+function navZoomStart(){
+  navZoomOffset = 0; navFast = false; navBandSince = 0;
+  const ll = shownLatLng || lastLatLng;
+  if(ll){ navZoomPending = false; navSetZoom(ll, navZoomWanted(), false); } else navZoomPending = true;
+}
+function navZoomEnd(){
+  if(navZoomSelf){ navZoomSelf = false; return; }
+  if(!navOn) return;
+  navZoomOffset = Math.round(map.getZoom() - (navZoomBase() + navZoomAuto()));
+}
+function navZoomTick(ll){
+  if(navManualActive()) return;
+  if(navZoomPending){ navZoomPending = false; navSetZoom(ll, navZoomWanted(), false); return; }
+  if(navZoomSetting() !== 'auto') return;
+  const change = navFast ? currentSpeedKmh < 35 : currentSpeedKmh > 55;
+  if(!change){ navBandSince = 0; return; }
+  const now = Date.now();
+  if(!navBandSince){ navBandSince = now; return; }
+  if(now - navBandSince < 6000) return;
+  navBandSince = 0; navFast = !navFast;
+  navSetZoom(ll, navZoomWanted(), true);
 }
 
 // v3.9.1: společné klepnutí (public/zoom.js) – spolehlivé i v rukavicích
@@ -3293,7 +3384,7 @@ function recPause(){
   stopRecTimer();
   recPersist();
   updateRecUi();
-  if(!navOn){ stopGpsWatch(); releaseWakeLock(); }
+  if(!navOn){ gpsRelease(); releaseWakeLock(); }
 }
 function recResume(){
   if(rec.state!=='paused') return;
@@ -3319,7 +3410,7 @@ function recClear(){
   recLine = null;
   try{ localStorage.removeItem(REC_STORAGE_KEY); }catch(e){}
   updateRecUi();
-  if(!navOn){ stopGpsWatch(); releaseWakeLock(); }
+  if(!navOn){ gpsRelease(); releaseWakeLock(); }
 }
 
 // voláno z onPosition() při každé nové GPS poloze
