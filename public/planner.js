@@ -1627,14 +1627,7 @@ function restoreDraft(){
     try{ pend = JSON.parse(sessionStorage.getItem('cenduroff.pendingGpx') || 'null'); sessionStorage.removeItem('cenduroff.pendingGpx'); }catch(e){}
     if(pend && pend.text) importGpxText(pend.text, pend.name || 'trasa.gpx');
     else if(navigator.userActivation && navigator.userActivation.isActive) document.getElementById('pl-gpx-file').click();
-    else{
-      const ov = document.createElement('div');
-      ov.className = 'modal-overlay open';
-      ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button><h2>Nahrát trasu</h2><div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-pick style="margin-top:0;">Vybrat GPX soubor</button></div></div>';
-      document.body.appendChild(ov);
-      ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>ov.remove()));
-      ov.querySelector('[data-pick]').addEventListener('click', ()=>{ ov.remove(); document.getElementById('pl-gpx-file').click(); });
-    }
+    else toast('Soubor vyber tlačítkem „+ Nahrát GPX“ nahoře.', 5000);   // bez klepnutí prohlížeč výběr souboru nepovolí
   }
   // adresu uklidíme, ať obnovení stránky neotevírá trasu znovu přes rozpracovaný plán
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
