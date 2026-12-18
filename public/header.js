@@ -223,13 +223,13 @@
   tiles.querySelectorAll('a.tm-s').forEach(a=> a.addEventListener('click', e=>{
     if(a.classList.contains('cur')){ e.preventDefault(); closeTiles(); }
   }));
-  // v4.18: „+ Nahrát trasu“ v GPX planneru otevře nahrání v Atlasu (stejné okno jako v Atlasu)
+  // v5.190: „+ Nahrát trasu“ vede do plánovače (nahrává se tam)
   // v4.92: v plánovači „+ Nahrát GPX“ otevře soubor z zařízení do plánovače (neukládá se, dokud neklepneš na Uložit)
   if(page !== 'atlas'){
     const up = document.getElementById('open-upload');
     if(up) up.addEventListener('click', ()=>{
       const f = page === 'planovac' && document.getElementById('pl-gpx-file');
-      if(f) f.click(); else location.href = 'index.html?nahrat=1';
+      if(f) f.click(); else location.href = 'planovac.html?nahrat=1';
     });
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html

@@ -1752,6 +1752,9 @@ const overlay = document.getElementById('upload-overlay');
 // v4.18: totéž tlačítko i v seznamu tras (na mobilu, kde hlavička není)
 document.getElementById('list-upload')?.addEventListener('click', ()=> document.getElementById('open-upload')?.click());
 document.getElementById('open-upload')?.addEventListener('click', ()=>{
+  // v5.190: trasy se nahrávají přes plánovač (výběr z více tras v souboru, úpravy, uložení veřejně / soukromě)
+  location.href = 'planovac.html?nahrat=1';
+  return;
   if(!requireLogin('nahrání trasy')) return;
   document.getElementById('gpx-file').value='';
   document.getElementById('route-name').value='';

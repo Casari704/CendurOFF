@@ -259,3 +259,11 @@ body.pl-cross-mode #map{cursor:crosshair;}
 /* v5.182: tlačítko Moje poloha jako v Atlasu (modrá tečka, při zapnutí modrý obrys) */
 #pl-locate svg{width:56%;height:56%;display:block;}
 #pl-locate.on{box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3);}
+
+/* v5.190: výběr obsahu GPX s více trasami */
+.pl-gpx-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:46vh;overflow:auto;}
+.pl-gpx-it{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line,#e5dcc0);border-radius:8px;cursor:pointer;margin:0;}
+.pl-gpx-it input{width:18px;height:18px;flex:none;margin:0;}
+.pl-gpx-it span{display:flex;flex-direction:column;min-width:0;}
+.pl-gpx-it small{color:var(--ink-soft,#5a6a5a);font-size:0.78rem;}
+.pl-gpx-it:hover{border-color:#D9B45F;}

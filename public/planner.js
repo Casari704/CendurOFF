@@ -79,7 +79,18 @@ function parseGPX(text){
     return [lat, lon, (ele==null || isNaN(ele)) ? null : ele];
   }).filter(p=>!isNaN(p[0]) && !isNaN(p[1]));
   const nameEl = doc.querySelector('metadata > name, trk > name, rte > name');
-  return { points, suggestedName: nameEl ? nameEl.textContent.trim() : '', wptPoints };
+  // v5.190: jednotlivé trasy v souboru (trk, případně rte) – plánovač nabídne spojit je nebo vybrat jen některé
+  const ptsOf = el => Array.from(el.getElementsByTagName(el.localName === 'rte' ? 'rtept' : 'trkpt')).map(p=>{
+    const eleEl = p.getElementsByTagName('ele')[0], ele = eleEl ? parseFloat(eleEl.textContent) : null;
+    return [parseFloat(p.getAttribute('lat')), parseFloat(p.getAttribute('lon')), (ele==null || isNaN(ele)) ? null : ele];
+  }).filter(p=>!isNaN(p[0]) && !isNaN(p[1]));
+  let tEls = Array.from(doc.getElementsByTagName('trk'));
+  if(!tEls.length) tEls = Array.from(doc.getElementsByTagName('rte'));
+  const tracks = tEls.map((el, i)=>{
+    const n = Array.from(el.children).find(c=>c.localName === 'name');
+    return { name: (n && n.textContent.trim()) || ('Trasa ' + (i + 1)), points: ptsOf(el) };
+  }).filter(t=>t.points.length >= 2);
+  return { points, suggestedName: nameEl ? nameEl.textContent.trim() : '', wptPoints, tracks };
 }
 function pointsToGPX(points, name){
   const trkpts = points.map(p=>{
@@ -1324,24 +1335,67 @@ async function openRouteById(id, askFirst){
   toast(own ? 'Trasa otevřena – můžeš ji upravit a uložit změny.' : 'Trasa otevřena jako admin (patří uživateli ' + (r.owner_display || '?') + ').', 5000);
   return true;
 }
+// v5.190: GPX s více trasami nebo body – nabídka, co načíst (jedna trasa / spojit vybrané za sebou / body spojené po cestách)
+function chooseGpxContent(tracks, wptPoints, fileName){
+  return new Promise(resolve=>{
+    const hasW = wptPoints.length >= 2;
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay open';
+    ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button>' +
+      '<h2>Co z GPX načíst?</h2><p class="sub">Soubor ' + escapeHtml(fileName) + ' obsahuje víc částí. Vyber jednu, nebo víc – víc tras se spojí za sebou v pořadí ze souboru.</p>' +
+      '<div class="pl-gpx-list">' +
+      tracks.map((t, i)=>{ const st = computeStats(t.points);
+        return '<label class="pl-gpx-it"><input type="checkbox" data-k="trk" data-i="' + i + '" checked><span><b>' + escapeHtml(t.name) + '</b><small>' + st.distanceKm.toFixed(1).replace('.', ',') + ' km · ' + t.points.length + ' bodů</small></span></label>'; }).join('') +
+      (hasW ? '<label class="pl-gpx-it"><input type="checkbox" data-k="wpt"' + (tracks.length ? '' : ' checked') + '><span><b>Body (waypointy)</b><small>' + wptPoints.length + ' bodů – spojí se po cestách v pořadí ze souboru</small></span></label>' : '') +
+      '</div><div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-ok style="margin-top:0;"></button></div></div>';
+    document.body.appendChild(ov);
+    const boxes = Array.from(ov.querySelectorAll('input[type=checkbox]')), ok = ov.querySelector('[data-ok]');
+    const sync = ()=>{
+      const n = boxes.filter(b=>b.checked).length, w = boxes.some(b=>b.checked && b.dataset.k === 'wpt');
+      ok.disabled = n === 0;
+      ok.textContent = w ? 'Načíst body' : n > 1 ? 'Spojit vybrané trasy (' + n + ')' : 'Načíst vybranou trasu';
+    };
+    boxes.forEach(b=>b.addEventListener('change', ()=>{
+      if(b.checked) boxes.forEach(o=>{ if(o !== b && (o.dataset.k !== b.dataset.k)) o.checked = false; });   // body a trasy se nemíchají
+      sync();
+    }));
+    const done = v=>{ ov.remove(); resolve(v); };
+    ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>done(null)));
+    ov.addEventListener('click', e=>{ if(e.target === ov) done(null); });
+    ok.addEventListener('click', ()=>{
+      if(boxes.some(b=>b.checked && b.dataset.k === 'wpt')) return done({ wpt:true });
+      done({ tracks: boxes.filter(b=>b.checked).map(b=>tracks[Number(b.dataset.i)]) });
+    });
+    sync();
+  });
+}
 document.getElementById('pl-gpx-file').addEventListener('change', async e=>{
   const f = e.target.files[0];
   e.target.value = '';
   if(!f) return;
   try{
-    const { points, suggestedName, wptPoints } = parseGPX(await f.text());
-    // v4.6: soubor s body (wpt) – spojit je po cestách; když má i trasu, zeptat se, co načíst
-    const useWpt = wptPoints.length >= 2 && (!points.length ||
-      confirm('Soubor obsahuje ' + wptPoints.length + ' bodů i nakreslenou trasu.\n\nOK = načíst body a spojit je po cestách (v pořadí ze souboru)\nZrušit = načíst nakreslenou trasu'));
+    const { points, suggestedName, wptPoints, tracks } = parseGPX(await f.text());
+    const baseName = f.name.replace(/\.gpx$/i, '');
+    let useWpt = false, usePts = points, name = suggestedName || baseName;
+    const parts = tracks.length + (wptPoints.length >= 2 ? 1 : 0);
+    if(parts > 1){
+      const pick = await chooseGpxContent(tracks, wptPoints, f.name);
+      if(!pick) return;
+      if(pick.wpt) useWpt = true;
+      else{
+        usePts = [].concat.apply([], pick.tracks.map(t=>t.points));
+        name = pick.tracks.length === 1 ? pick.tracks[0].name : (suggestedName || baseName);
+      }
+    } else if(!points.length) useWpt = true;
     if(!confirmReplace('souborem ' + f.name)) return;
     closeSheet();
-    const meta = { id:null, name: suggestedName || f.name.replace(/\.gpx$/i,''), description:'', route_type:'' };
+    const meta = { id:null, name, description:'', route_type:'' };
     if(useWpt){
       loadWaypoints(wptPoints, meta);
       drawOthers();
       toast('Načteno ' + wptPoints.length + ' bodů – úseky mezi nimi se plánují po cestách (chvíli to potrvá).', 5000);
     } else {
-      loadPoints(points, meta);
+      loadPoints(usePts, meta);
       drawOthers();
       toast('GPX načteno – body můžeš tahat, mazat a doplňovat.', 4000);
     }
@@ -1516,6 +1570,18 @@ function restoreDraft(){
     else await openRouteById(routeId, hadDraft);
   } else if(hadDraft){
     toast('Obnovena rozpracovaná trasa z minula.', 3500);
+  }
+  // v5.190: „+ Nahrát trasu“ z Atlasu → planovac.html?nahrat=1 – výběr souboru potřebuje klepnutí, proto malé okno s tlačítkem
+  if(params.get('nahrat')){
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay open';
+    ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button><h2>Nahrát trasu</h2>' +
+      '<p class="sub">Vyber GPX soubor. Když obsahuje víc tras nebo bodů, nabídnu ti je spojit nebo vybrat jen některé. Potom trasu upravíš a uložíš do veřejných nebo soukromých tras.</p>' +
+      '<div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-pick style="margin-top:0;">Vybrat GPX soubor</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>ov.remove()));
+    ov.addEventListener('click', e=>{ if(e.target === ov) ov.remove(); });
+    ov.querySelector('[data-pick]').addEventListener('click', ()=>{ ov.remove(); document.getElementById('pl-gpx-file').click(); });
   }
   // adresu uklidíme, ať obnovení stránky neotevírá trasu znovu přes rozpracovaný plán
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
