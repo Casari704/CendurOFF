@@ -267,7 +267,7 @@ function runLinkAction(act, id){
 // Povolené jsou jen naše vlastní stránky, ať se odkaz nedá zneužít k přesměrování jinam.
 function nextPageAfterLogin(){
   const n = new URLSearchParams(location.search).get('next');
-  return (n && /^(planovac|merch|faq|komunita|admin|nastaveni|roadbook-planner)\.html(\?[^#]*)?$/.test(n)) ? n : null;
+  return (n && /^(planovac|nahrat|merch|faq|komunita|admin|nastaveni|roadbook-planner)\.html(\?[^#]*)?$/.test(n)) ? n : null;
 }
 // ---------------------------------------------------------------
 // v4.2: Atlas bez přihlášení – host vidí mapu a trasy; navigace, záznam jízdy, nahrávání,
@@ -1753,7 +1753,7 @@ const overlay = document.getElementById('upload-overlay');
 document.getElementById('list-upload')?.addEventListener('click', ()=> document.getElementById('open-upload')?.click());
 document.getElementById('open-upload')?.addEventListener('click', ()=>{
   // v5.190: trasy se nahrávají přes plánovač (výběr z více tras v souboru, úpravy, uložení veřejně / soukromě)
-  if(window.CendurPickGpx) window.CendurPickGpx(); else location.href = 'planovac.html?nahrat=1';
+  location.href = 'nahrat.html';
   return;
   if(!requireLogin('nahrání trasy')) return;
   document.getElementById('gpx-file').value='';

@@ -79,18 +79,7 @@ function parseGPX(text){
     return [lat, lon, (ele==null || isNaN(ele)) ? null : ele];
   }).filter(p=>!isNaN(p[0]) && !isNaN(p[1]));
   const nameEl = doc.querySelector('metadata > name, trk > name, rte > name');
-  // v5.190: jednotlivé trasy v souboru (trk, případně rte) – plánovač nabídne spojit je nebo vybrat jen některé
-  const ptsOf = el => Array.from(el.getElementsByTagName(el.localName === 'rte' ? 'rtept' : 'trkpt')).map(p=>{
-    const eleEl = p.getElementsByTagName('ele')[0], ele = eleEl ? parseFloat(eleEl.textContent) : null;
-    return [parseFloat(p.getAttribute('lat')), parseFloat(p.getAttribute('lon')), (ele==null || isNaN(ele)) ? null : ele];
-  }).filter(p=>!isNaN(p[0]) && !isNaN(p[1]));
-  let tEls = Array.from(doc.getElementsByTagName('trk'));
-  if(!tEls.length) tEls = Array.from(doc.getElementsByTagName('rte'));
-  const tracks = tEls.map((el, i)=>{
-    const n = Array.from(el.children).find(c=>c.localName === 'name');
-    return { name: (n && n.textContent.trim()) || ('Trasa ' + (i + 1)), points: ptsOf(el) };
-  }).filter(t=>t.points.length >= 2);
-  return { points, suggestedName: nameEl ? nameEl.textContent.trim() : '', wptPoints, tracks };
+  return { points, suggestedName: nameEl ? nameEl.textContent.trim() : '', wptPoints };
 }
 function pointsToGPX(points, name){
   const trkpts = points.map(p=>{
@@ -488,13 +477,11 @@ const othersLayer = L.layerGroup().addTo(map);
 const segLayer = L.layerGroup().addTo(map);
 const wpLayer = L.layerGroup().addTo(map);
 
-let gpxPickMode = false;   // v5.192: výběr tras z GPX v mapě – běžné klepání do mapy je vypnuté
 let popupOpen = false, lastPopupClose = 0;
 map.on('popupopen', ()=>{ popupOpen = true; });
 map.on('popupclose', ()=>{ popupOpen = false; lastPopupClose = Date.now(); });
 
 map.on('click', e=>{
-  if(gpxPickMode) return;
   if(joinMode) return;
   if(cutoutMode){ cutoutAt(e.latlng); return; }
   if(crossMode){ crossAt(e.latlng); return; }
@@ -1289,7 +1276,7 @@ function drawOthers(){
     const hit = L.polyline(ll, { pane:'pl-others', color:'#000', weight:18, opacity:0, bubblingMouseEvents:false }).addTo(othersLayer);
     hit.on('mouseover', ()=> line.setStyle({ weight:7, opacity:1 }));
     hit.on('mouseout', ()=> line.setStyle({ weight:4, opacity:0.7 }));
-    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(gpxPickMode) return; if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
+    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
   });
 }
 function openOtherPopup(r, latlng){
@@ -1337,132 +1324,6 @@ async function openRouteById(id, askFirst){
   toast(own ? 'Trasa otevřena – můžeš ji upravit a uložit změny.' : 'Trasa otevřena jako admin (patří uživateli ' + (r.owner_display || '?') + ').', 5000);
   return true;
 }
-// v5.190: GPX s více trasami nebo body – nabídka, co načíst (jedna trasa / spojit vybrané za sebou / body spojené po cestách)
-function chooseGpxContent(tracks, wptPoints, fileName){
-  return new Promise(resolve=>{
-    const hasW = wptPoints.length >= 2;
-    const ov = document.createElement('div');
-    ov.className = 'modal-overlay open';
-    ov.innerHTML = '<div class="modal"><button class="detail-close" type="button" data-x>×</button>' +
-      '<h2>Co z GPX načíst?</h2><p class="sub">Soubor ' + escapeHtml(fileName) + ' obsahuje víc částí. Vyber jednu, nebo víc – víc tras se spojí za sebou v pořadí ze souboru.</p>' +
-      '<div class="pl-gpx-list">' +
-      tracks.map((t, i)=>{ const st = computeStats(t.points);
-        return '<label class="pl-gpx-it"><input type="checkbox" data-k="trk" data-i="' + i + '"' + (tracks.length === 1 ? ' checked' : '') + '><span><b>' + escapeHtml(t.name) + '</b><small>' + st.distanceKm.toFixed(1).replace('.', ',') + ' km · ' + t.points.length + ' bodů</small></span></label>'; }).join('') +
-      (hasW ? '<label class="pl-gpx-it"><input type="checkbox" data-k="wpt"' + (tracks.length ? '' : ' checked') + '><span><b>Body (waypointy)</b><small>' + wptPoints.length + ' bodů – spojí se po cestách v pořadí ze souboru</small></span></label>' : '') +
-      '</div>' + (tracks.length > 1 ? '<button class="ghost-btn pl-full" type="button" data-map style="margin-bottom:8px;">Vybrat z mapy</button>' : '') +
-      '<div class="actions"><button class="ghost-btn" type="button" data-x>Zrušit</button><button class="primary-btn" type="button" data-ok style="margin-top:0;"></button></div></div>';
-    document.body.appendChild(ov);
-    const boxes = Array.from(ov.querySelectorAll('input[type=checkbox]')), ok = ov.querySelector('[data-ok]');
-    const sync = ()=>{
-      const n = boxes.filter(b=>b.checked).length, w = boxes.some(b=>b.checked && b.dataset.k === 'wpt');
-      ok.disabled = n === 0;
-      ok.textContent = w ? 'Načíst body' : n > 1 ? 'Spojit vybrané trasy (' + n + ')' : 'Načíst vybranou trasu';
-    };
-    boxes.forEach(b=>b.addEventListener('change', ()=>{
-      if(b.checked) boxes.forEach(o=>{ if(o !== b && (o.dataset.k !== b.dataset.k)) o.checked = false; });   // body a trasy se nemíchají
-      sync();
-    }));
-    // v5.191: výběr kliknutím na trasy přímo v mapě
-    const PAL = ['#D9382B','#2F7FE8','#2E8B57','#E08A00','#8A3FC2','#0A8FA3','#C2185B','#6D4C41'];
-    let mapLayer = null, bar = null, mapBlock = null;
-    const onKey = e=>{ if(e.key === 'Escape'){ e.stopPropagation(); e.preventDefault(); done(null); } else if((e.ctrlKey || e.metaKey) && /^[zyZY]$/.test(e.key)) { e.stopPropagation(); e.preventDefault(); } };
-    const closeMapMode = ()=>{
-      if(mapLayer){ map.removeLayer(mapLayer); mapLayer = null; }
-      document.removeEventListener('keydown', onKey, true);
-      document.body.classList.remove('pl-pickmode');
-      if(mapBlock){ map.getContainer().removeEventListener('click', mapBlock, true); map.getContainer().removeEventListener('dblclick', mapBlock, true); mapBlock = null; }
-      if(gpxPickMode){ gpxPickMode = false; lastPopupClose = Date.now(); if(!map.hasLayer(othersLayer)) othersLayer.addTo(map); }
-      if(bar){ bar.remove(); bar = null; }
-    };
-    const styleOf = (i, on)=> on ? { color: '#1E64D6', weight: 6, opacity: 1, dashArray: null } : { color: '#E08A00', weight: 4, opacity: 0.9, dashArray: '8 8' };
-    const openMapMode = ()=>{
-      ov.style.display = 'none';
-      gpxPickMode = true;
-      document.body.classList.add('pl-pickmode');
-      document.addEventListener('keydown', onKey, true);
-      // klepnutí do mapy mimo vybírané trasy (a dvojklik = přiblížení) se k plánovači vůbec nedostane
-      mapBlock = e=>{ if(!(e.target && e.target.closest && e.target.closest('path.pl-gpx-pick'))){ e.stopPropagation(); if(e.type === 'dblclick') e.preventDefault(); } };
-      map.getContainer().addEventListener('click', mapBlock, true);
-      map.getContainer().addEventListener('dblclick', mapBlock, true);
-      map.closePopup();
-      if(map.hasLayer(othersLayer)) map.removeLayer(othersLayer);
-      mapLayer = L.layerGroup().addTo(map);
-      const lines = [];
-      const refresh = ()=>{
-        const n = boxes.filter(b=>b.checked && b.dataset.k === 'trk').length;
-        lines.forEach((l, i)=>{ const on = boxes.find(b=>b.dataset.k === 'trk' && Number(b.dataset.i) === i).checked; l.setStyle(styleOf(i, on)); if(on) l.bringToFront(); });
-        bar.querySelector('[data-n]').textContent = n ? ('Vybráno ' + n + ' z ' + tracks.length) : 'Klikni na trasy v mapě';
-        bar.querySelector('[data-go]').disabled = n === 0;
-      };
-      tracks.forEach((t, i)=>{
-        const l = L.polyline(t.points.map(p=>[p[0], p[1]]), Object.assign({ className:'pl-gpx-pick', bubblingMouseEvents:false }, styleOf(i, false))).addTo(mapLayer);
-        l.bindTooltip(t.name, { sticky:true });
-        l.on('click', ()=>{ const b = boxes.find(x=>x.dataset.k === 'trk' && Number(x.dataset.i) === i); b.checked = !b.checked; if(b.checked) boxes.forEach(o=>{ if(o.dataset.k === 'wpt') o.checked = false; }); sync(); refresh(); });
-        lines.push(l);
-      });
-      try{ map.fitBounds(L.featureGroup(lines).getBounds(), { padding:[40, 40] }); }catch(e){}
-      bar = document.createElement('div');
-      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fffaf0;border:1px solid #D9B45F;border-radius:12px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:94vw;';
-      bar.innerHTML = '<span data-n style="font-weight:600;"></span><button class="ghost-btn" type="button" data-all>Vše</button><button class="ghost-btn" type="button" data-none>Nic</button><button class="ghost-btn" type="button" data-back>Seznam</button><button class="ghost-btn" type="button" data-cancel>Zrušit</button><button class="primary-btn" type="button" data-go style="margin-top:0;width:auto;padding-left:18px;padding-right:18px;">Načíst</button>';
-      document.body.appendChild(bar);
-      bar.querySelector('[data-all]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = b.dataset.k === 'trk'; }); sync(); refresh(); };
-      bar.querySelector('[data-none]').onclick = ()=>{ boxes.forEach(b=>{ b.checked = false; }); sync(); refresh(); };
-      bar.querySelector('[data-cancel]').onclick = ()=> done(null);
-      bar.querySelector('[data-back]').onclick = ()=>{ closeMapMode(); ov.style.display = ''; };
-      bar.querySelector('[data-go]').onclick = ()=>{ closeMapMode(); ov.style.display = ''; ok.click(); };
-      refresh();
-    };
-    const mapBtn = ov.querySelector('[data-map]');
-    if(mapBtn) mapBtn.addEventListener('click', openMapMode);
-    const done = v=>{ closeMapMode(); ov.remove(); resolve(v); };
-    ov.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click', ()=>done(null)));
-    ov.addEventListener('click', e=>{ if(e.target === ov) done(null); });
-    ok.addEventListener('click', ()=>{
-      if(boxes.some(b=>b.checked && b.dataset.k === 'wpt')) return done({ wpt:true });
-      done({ tracks: boxes.filter(b=>b.checked).map(b=>tracks[Number(b.dataset.i)]) });
-    });
-    sync();
-  });
-}
-document.getElementById('pl-gpx-file').addEventListener('change', async e=>{
-  const f = e.target.files[0];
-  e.target.value = '';
-  if(!f) return;
-  let text;
-  try{ text = await f.text(); }catch(err){ toast('GPX se nepodařilo načíst.'); return; }
-  importGpxText(text, f.name);
-});
-async function importGpxText(text, fileName){
-  const f = { name: fileName };
-  try{
-    const { points, suggestedName, wptPoints, tracks } = parseGPX(text);
-    const baseName = f.name.replace(/\.gpx$/i, '');
-    let useWpt = false, usePts = points, name = suggestedName || baseName;
-    const parts = tracks.length + (wptPoints.length >= 2 ? 1 : 0);
-    if(parts > 1){
-      const pick = await chooseGpxContent(tracks, wptPoints, f.name);
-      if(!pick) return;
-      if(pick.wpt) useWpt = true;
-      else{
-        usePts = [].concat.apply([], pick.tracks.map(t=>t.points));
-        name = pick.tracks.length === 1 ? pick.tracks[0].name : (suggestedName || baseName);
-      }
-    } else if(!points.length) useWpt = true;
-    if(!confirmReplace('souborem ' + f.name)) return;
-    closeSheet();
-    const meta = { id:null, name, description:'', route_type:'' };
-    if(useWpt){
-      loadWaypoints(wptPoints, meta);
-      drawOthers();
-      toast('Načteno ' + wptPoints.length + ' bodů – úseky mezi nimi se plánují po cestách (chvíli to potrvá).', 5000);
-    } else {
-      loadPoints(usePts, meta);
-      drawOthers();
-      toast('GPX načteno – body můžeš tahat, mazat a doplňovat.', 4000);
-    }
-  }catch(err){ toast(err.message || 'GPX se nepodařilo načíst.'); }
-}
-
 // ---------------------------------------------------------------
 // Uložení
 // ---------------------------------------------------------------
@@ -1581,6 +1442,37 @@ function restoreDraft(){
   return wps.length > 0;
 }
 
+// v5.196: trasa z nové stránky Nahrát GPX (nahrat.html) čeká v IndexedDB 'pending'
+async function importPending(hadDraft){
+    let pend = null;
+    try{
+      pend = await new Promise(res=>{
+        const rq = indexedDB.open('cenduroff-gpx', 1);
+        rq.onupgradeneeded = ()=> rq.result.createObjectStore('p');
+        rq.onerror = ()=> res(null);
+        rq.onsuccess = ()=>{
+          const db = rq.result, tx = db.transaction('p', 'readwrite'), st = tx.objectStore('p'), g = st.get('pending');
+          g.onsuccess = ()=>{ const v = g.result || null; st.delete('pending'); tx.oncomplete = ()=>{ db.close(); res(v); }; };
+          g.onerror = ()=>{ db.close(); res(null); };
+        };
+      });
+    }catch(e){}
+    if(!pend || !Array.isArray(pend.points) || Date.now() - (pend.t || 0) > 10 * 60 * 1000){ location.replace('nahrat.html'); return; }
+    const meta = { id:null, name: pend.name || '', description:'', route_type:'' };
+    try{
+      if(!hadDraft || confirmReplace('nahranou trasou')){
+        if(pend.wpt){
+          loadWaypoints(pend.points, meta);
+          toast('Načteno ' + pend.points.length + ' bodů – úseky mezi nimi se plánují po cestách (chvíli to potrvá).', 5000);
+        } else {
+          loadPoints(pend.points, meta);
+          toast('GPX je v plánovači – body můžeš tahat, mazat a doplňovat a pak trasu uložit.', 5000);
+        }
+        drawOthers();
+      }
+    }catch(e){ toast(e.message || 'GPX se nepodařilo načíst.'); }
+}
+
 (async function boot(){
   try{ currentUser = await api('/api/auth/me'); }catch(e){ currentUser = null; }
   if(!currentUser){
@@ -1629,28 +1521,10 @@ function restoreDraft(){
     const same = editing && Number(editing.id) === routeId && hadDraft;
     if(same) toast('Pokračuješ v rozpracované úpravě trasy „' + editing.name + '“.', 4000);
     else await openRouteById(routeId, hadDraft);
+  } else if(params.get('nahrat')){
+    await importPending(hadDraft);
   } else if(hadDraft){
     toast('Obnovena rozpracovaná trasa z minula.', 3500);
-  }
-  // v5.191: „+ Nahrát trasu“ z Atlasu – soubor se vybral už tam a čeká v sessionStorage; jinak (bez uloženého souboru) malé okno s tlačítkem
-  if(params.get('nahrat')){
-    let pend = null;
-    try{
-      pend = await new Promise(res=>{
-        const rq = indexedDB.open('cenduroff-gpx', 1);
-        rq.onupgradeneeded = ()=> rq.result.createObjectStore('p');
-        rq.onerror = ()=> res(null);
-        rq.onsuccess = ()=>{
-          const db = rq.result, tx = db.transaction('p', 'readwrite'), st = tx.objectStore('p'), g = st.get('pending');
-          g.onsuccess = ()=>{ const v = g.result || null; st.delete('pending'); tx.oncomplete = ()=>{ db.close(); res(v); }; };
-          g.onerror = ()=>{ db.close(); res(null); };
-        };
-      });
-      if(pend && Date.now() - (pend.t || 0) > 10 * 60 * 1000) pend = null;   // starý zapomenutý soubor
-    }catch(e){}
-    if(pend && pend.text) importGpxText(pend.text, pend.name || 'trasa.gpx');
-    else if(navigator.userActivation && navigator.userActivation.isActive) document.getElementById('pl-gpx-file').click();
-    else toast('Soubor vyber tlačítkem „+ Nahrát GPX“ nahoře.', 5000);   // bez klepnutí prohlížeč výběr souboru nepovolí
   }
   // adresu uklidíme, ať obnovení stránky neotevírá trasu znovu přes rozpracovaný plán
   try{ history.replaceState(null, '', location.pathname); }catch(e){}

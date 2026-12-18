@@ -1,0 +1,32 @@
+/* v5.196: samostatná stránka Nahrát GPX */
+body.up-page{margin:0;}
+body.auth-pending #app-screen{visibility:hidden;}
+#app-screen{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+.up-start{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;}
+.up-card{max-width:460px;width:100%;text-align:center;padding:28px 24px;border:2px dashed #D9B45F;border-radius:14px;background:#fffaf0;}
+.up-card.drag{background:#f6ecd0;border-color:#1E64D6;}
+.up-card h1{margin:0 0 8px;font-size:1.5rem;font-family:'Exo 2',sans-serif;}
+.up-card p{margin:0 0 16px;color:#4a5a4a;line-height:1.45;}
+.up-card small{display:block;margin-top:10px;color:#7a8a7a;}
+.up-err{margin-top:12px;color:#b3261e;font-weight:600;}
+.up-sel{flex:1;min-height:0;display:flex;}
+#up-map{flex:1;min-width:0;}
+.up-panel{width:340px;max-width:40vw;display:flex;flex-direction:column;background:#fffaf0;border-left:1px solid #D9B45F;min-height:0;}
+.up-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e5dcc0;}
+.up-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.up-hint{margin:8px 12px 0;color:#4a5a4a;font-size:.85rem;}
+.up-tools{display:flex;gap:6px;padding:8px 12px 0;}
+.up-list{flex:1;min-height:0;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;}
+.up-it{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5dcc0;border-radius:8px;cursor:pointer;margin:0;background:#fff;}
+.up-it.on{border-color:#1E64D6;background:#eef4ff;}
+.up-it input{width:18px;height:18px;flex:none;margin:0;}
+.up-it span{display:flex;flex-direction:column;min-width:0;}
+.up-it b{overflow:hidden;text-overflow:ellipsis;}
+.up-it small{color:#5a6a5a;font-size:.78rem;}
+.up-foot{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e5dcc0;}
+.up-foot .primary-btn{flex:1;margin:0;width:auto;}
+@media (max-width:760px){
+  .up-sel{flex-direction:column;}
+  .up-panel{width:auto;max-width:none;border-left:0;border-top:1px solid #D9B45F;max-height:46%;}
+  #up-map{min-height:0;}
+}

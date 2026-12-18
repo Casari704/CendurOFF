@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#172218">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="public/img/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="public/img/icon-192.png">
+<title>CendurOFF Nahrát GPX</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="public/style.css?v=5.196">
+<link rel="stylesheet" href="public/nahrat.css?v=5.196">
+<link rel="stylesheet" href="public/theme.css?v=5.196">
+</head>
+<body class="up-page auth-pending">
+<div id="app-screen">
+  <header class="topbar" data-page="nahrat"></header>
+
+  <!-- 1. výběr souboru -->
+  <main class="up-start" id="up-start">
+    <div class="up-card" id="up-drop">
+      <h1>Nahrát GPX</h1>
+      <p>Vyber soubor s trasou. Když obsahuje víc tras nebo bodů, vybereš na mapě, které chceš. Pak se trasa otevře v plánovači, kde ji můžeš upravit a uložit.</p>
+      <button class="primary-btn" id="up-pick" type="button">Vybrat GPX soubor</button>
+      <small>nebo ho přetáhni sem</small>
+      <div class="up-err" id="up-err" hidden></div>
+    </div>
+    <input type="file" id="up-file" accept=".gpx,application/gpx+xml,text/xml" hidden>
+  </main>
+
+  <!-- 2. výběr tras ze souboru -->
+  <main class="up-sel" id="up-sel" hidden>
+    <div id="up-map"></div>
+    <aside class="up-panel">
+      <div class="up-head"><b id="up-fname"></b><button class="ghost-btn" id="up-other" type="button">Jiný soubor</button></div>
+      <p class="up-hint" id="up-hint"></p>
+      <div class="up-tools" id="up-tools"><button class="ghost-btn" id="up-all" type="button">Vše</button><button class="ghost-btn" id="up-none" type="button">Nic</button></div>
+      <div class="up-list" id="up-list"></div>
+      <div class="up-foot">
+        <button class="ghost-btn" id="up-cancel" type="button">Zrušit</button>
+        <button class="primary-btn" id="up-go" type="button" disabled>Pokračovat do plánovače</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="public/config.js?v=5.196"></script>
+<script src="public/errors.js?v=5.196"></script>
+<script src="public/rider.js?v=5.196"></script>
+<script src="public/header.js?v=5.196"></script>
+<script src="public/pwa.js?v=5.196"></script>
+<script src="public/nahrat.js?v=5.196"></script>
+</body>
+</html>
