@@ -1450,7 +1450,7 @@ async function importGpxText(text, fileName){
     } else if(!points.length) useWpt = true;
     if(!confirmReplace('souborem ' + f.name)) return;
     closeSheet();
-    const meta = { id:null, name, description:'', route_type:'' };
+    const meta = { id:null, name, description:'', route_type:'', fromFile:true };   // v5.198: nahraný soubor není „odvozená“ trasa – body za něj patří
     if(useWpt){
       loadWaypoints(wptPoints, meta);
       drawOthers();
@@ -1521,7 +1521,7 @@ async function doSave(overwrite){
   const buttons = saveOverlay.querySelectorAll('button');
   buttons.forEach(b=>b.disabled = true);
   try{
-    const body = JSON.stringify({ name:v.name, description:v.description, routeType:v.routeType, points, scope: (document.getElementById('pl-scope')||{}).value === 'personal' ? 'personal' : 'online', derived: !overwrite && !!editing });
+    const body = JSON.stringify({ name:v.name, description:v.description, routeType:v.routeType, points, scope: (document.getElementById('pl-scope')||{}).value === 'personal' ? 'personal' : 'online', derived: !overwrite && !!editing && !editing.fromFile });
     const saved = overwrite
       ? await api('/api/routes/' + editing.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body })
       : await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body });
