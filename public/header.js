@@ -9,8 +9,18 @@ window.CendurPickGpx = function(){
     if(!f) return;
     try{
       const text = await f.text();
-      try{ sessionStorage.setItem('cenduroff.pendingGpx', JSON.stringify({ name: f.name, text })); }
-      catch(e){ sessionStorage.removeItem('cenduroff.pendingGpx'); }   // moc velký soubor – plánovač si o něj řekne sám
+      // IndexedDB (sessionStorage má limit ~5 MB a velké GPX se do něj nevejde)
+      await new Promise((res, rej)=>{
+        const rq = indexedDB.open('cenduroff-gpx', 1);
+        rq.onupgradeneeded = ()=> rq.result.createObjectStore('p');
+        rq.onerror = ()=> rej(rq.error);
+        rq.onsuccess = ()=>{
+          const tx = rq.result.transaction('p', 'readwrite');
+          tx.objectStore('p').put({ name: f.name, text, t: Date.now() }, 'pending');
+          tx.oncomplete = ()=>{ rq.result.close(); res(); };
+          tx.onerror = ()=> rej(tx.error);
+        };
+      });
     }catch(e){}
     location.href = 'planovac.html?nahrat=1';
   });

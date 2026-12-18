@@ -267,3 +267,7 @@ body.pl-cross-mode #map{cursor:crosshair;}
 .pl-gpx-it span{display:flex;flex-direction:column;min-width:0;}
 .pl-gpx-it small{color:var(--ink-soft,#5a6a5a);font-size:0.78rem;}
 .pl-gpx-it:hover{border-color:#D9B45F;}
+
+/* v5.195: při výběru tras z GPX je zbytek plánovače nepoužitelný (nic se nepřidává ani nemaže) */
+body.pl-pickmode #pl-head, body.pl-pickmode .pl-qb, body.pl-pickmode .pl-seg, body.pl-pickmode #pl-locate{pointer-events:none;opacity:.45;}
+body.pl-pickmode .leaflet-container{cursor:pointer;}
