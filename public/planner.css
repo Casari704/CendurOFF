@@ -275,3 +275,7 @@ body.pl-cross-mode #map{cursor:crosshair;}
 /* v5.195: při výběru tras z GPX je zbytek plánovače nepoužitelný (nic se nepřidává ani nemaže) */
 body.pl-pickmode #pl-head, body.pl-pickmode .pl-qb, body.pl-pickmode .pl-seg, body.pl-pickmode #pl-locate{pointer-events:none;opacity:.45;}
 body.pl-pickmode .leaflet-container{cursor:pointer;}
+
+/* v5.202: šipky směru trasy v plánovači */
+.pl-arrow{background:none;border:0;pointer-events:none;}
+.pl-arrow svg{display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.4));}

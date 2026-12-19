@@ -484,6 +484,8 @@ if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
 
 map.createPane('pl-others').style.zIndex = 405;
 map.createPane('pl-route').style.zIndex = 450;
+map.createPane('pl-arrows').style.zIndex = 455;   // v5.202: šipky směru nad trasou
+map.getPane('pl-arrows').style.pointerEvents = 'none';
 const othersLayer = L.layerGroup().addTo(map);
 const segLayer = L.layerGroup().addTo(map);
 const wpLayer = L.layerGroup().addTo(map);
@@ -936,7 +938,45 @@ function segStyle(s){
 }
 
 let segLines = [];
+// v5.202: šipky směru trasy ve velmi řídkém odstupu (~každých 350 px na obrazovce, jen od přiblížení 12, nejvýš 60 šipek)
+const arrowLayer = L.layerGroup().addTo(map);
+let arrowTimer = null;
+function scheduleArrows(){ clearTimeout(arrowTimer); arrowTimer = setTimeout(drawArrows, 120); }
+function drawArrows(){
+  arrowLayer.clearLayers();
+  const z = map.getZoom();
+  if(z < 12 || segs.length === 0) return;
+  const pts = [];
+  for(let i = 0; i < segs.length; i++){ const g = segGeometry(i); for(let k = (i ? 1 : 0); k < g.length; k++) pts.push(g[k]); }
+  if(pts.length < 2) return;
+  const step = Math.max(1, Math.floor(pts.length / 5000));
+  const px = [];
+  for(let k = 0; k < pts.length; k += step) px.push(map.project(L.latLng(pts[k][0], pts[k][1]), z));
+  const last = map.project(L.latLng(pts[pts.length - 1][0], pts[pts.length - 1][1]), z);
+  if(px[px.length - 1] !== last) px.push(last);
+  let total = 0;
+  for(let k = 1; k < px.length; k++) total += px[k].distanceTo(px[k - 1]);
+  let spacing = 350;
+  if(total / spacing > 60) spacing = total / 60;
+  if(total < spacing * 0.6) return;             // krátká trasa – šipka není potřeba
+  let next = spacing / 2, acc = 0;
+  for(let k = 1; k < px.length; k++){
+    const a = px[k - 1], b = px[k], d = b.distanceTo(a);
+    while(d > 0 && acc + d >= next){
+      const t = (next - acc) / d, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      L.marker(map.unproject(L.point(x, y), z), { pane:'pl-arrows', interactive:false, keyboard:false, icon: L.divIcon({
+        className:'pl-arrow', iconSize:[18, 18], iconAnchor:[9, 9],
+        html:'<svg viewBox="0 0 18 18" width="18" height="18" style="transform:rotate(' + ang.toFixed(1) + 'deg)"><path d="M3 3 L15 9 L3 15 L6.5 9 Z" fill="#fff" stroke="#14301f" stroke-width="1.6" stroke-linejoin="round"/></svg>' }) }).addTo(arrowLayer);
+      next += spacing;
+    }
+    acc += d;
+  }
+}
+map.on('zoomend', scheduleArrows);
+
 function renderSegs(){
+  scheduleArrows();
   segLayer.clearLayers();
   segLines = [];
   segs.forEach((s,i)=>{
