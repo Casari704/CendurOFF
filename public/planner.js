@@ -1252,6 +1252,15 @@ document.getElementById('pl-head').addEventListener('click', openSheet);
 document.getElementById('pl-sheet-close').addEventListener('click', closeSheet);
 sheet.addEventListener('click', e=>{ if(e.target === sheet) closeSheet(); });
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeSheet(); });
+// v5.206: Esc v klidovém stavu (nic otevřeného, žádný režim) = Zahodit trasu (se stejným potvrzením jako tlačítko; jde vrátit Zpět)
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Escape' || (!wps.length && !editing)) return;
+  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  const busy = typing || popupOpen || joinMode || cutoutMode || crossMode || sheet.classList.contains('open') ||
+    document.body.classList.contains('pl-pickmode') || document.querySelector('.modal-overlay.open');
+  if(busy) return;
+  clearAll();
+}, true);   // zachytávací fáze: stav se zjistí dřív, než ho ostatní Esc obsluhy změní
 function syncPrefSeg(){
   document.querySelectorAll('.pl-pref-seg button').forEach(b=> b.classList.toggle('active', b.dataset.pref === prefEl.value));
 }
