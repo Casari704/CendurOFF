@@ -110,3 +110,11 @@ a.tr-rb[href]:hover{background:#E4DCC6;}
 .tr-danger{color:#B3261E;border-color:#B3261E;}
 .tr-riders summary{cursor:pointer;font-weight:600;font-size:0.88rem;}
 .tr-riders ul{margin:6px 0 0;padding-left:18px;font-size:0.88rem;}
+
+/* v5.232: nižší dlaždice tras – text vlevo, náhled vpravo, statistiky v jednom řádku */
+.tr-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;}
+.tr-c-info{min-width:0;}
+.tr-c-name{margin:2px 0 6px;}
+.tr-c-stats{flex-direction:row;flex-wrap:wrap;gap:4px 22px;}
+.tr-c-img{width:170px;aspect-ratio:3/2;}
+@media(max-width:560px){ .tr-c-img{width:104px;} .tr-card{gap:10px;} .tr-c-stats{gap:4px 14px;} }
