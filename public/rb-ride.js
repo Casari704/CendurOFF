@@ -230,6 +230,7 @@ async function start(o){
 }
 
 function stop(fromHistory){
+  try{ if(window.CendurRider) window.CendurRider.flush(); }catch(e){}
   soundGuide = null;
   if(watchId != null){ watchId.stop(); watchId = null; }
   if(gpsBadge) gpsBadge.hide();

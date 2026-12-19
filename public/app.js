@@ -2819,6 +2819,7 @@ function freeRender(){
 // Jinak „Ukončit navigaci“ ukončí i Stopaře (záznam se nabídne k uložení) a vypne GPS i kompas.
 function setNavMode(on, opts){
   const fullEnd = !on && !(opts && opts.suspend);
+  if(!on) { try{ if(window.CendurRider) window.CendurRider.flush(); }catch(e){} }   // v5.254: dosud neodeslané metry do profilu
   setTimeout(placeRecPanel, 60); setTimeout(placeRecPanel, 400);   // v4.49: lišta Stopaře podle režimu
   if(on){
     if(!requireLogin('navigaci')) return;
@@ -3390,6 +3391,7 @@ function recPause(){
   if(rec.state!=='recording') return;
   rec.elapsedMs = recElapsed();
   rec.runStart = null;
+  try{ if(window.CendurRider) window.CendurRider.flush(); }catch(e){}
   rec.state = 'paused';
   stopRecTimer();
   recPersist();
@@ -3409,6 +3411,7 @@ function recResume(){
   updateRecUi();
 }
 function recClear(){
+  try{ if(window.CendurRider) window.CendurRider.flush(); }catch(e){}
   rec.state = 'idle';
   rec.points = [];
   rec.startedAt = null;
