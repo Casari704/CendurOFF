@@ -21,7 +21,7 @@
   #a-users thead th:first-child,#a-users thead th:last-child{z-index:4;top:0;}
   #a-users tbody tr.a-pend td:first-child,#a-users tbody tr.a-pend td:last-child{background:#FFF8E5;}
   /* v4.66: na telefonu jen jména; klepnutím na řádek se pod něj rozbalí údaje a tlačítka */
-  @media (max-width:700px){
+  @media all{
     .a-box:has(#a-users){max-height:none;overflow:visible;border:0;background:none;}
     #a-users,#a-users tbody{display:block;width:100%;}
     #a-users thead{display:none;}
@@ -77,3 +77,12 @@
   .a-err-msg{font-family:monospace;font-size:var(--fs-sm);word-break:break-word;}
   .a-err-stack{white-space:pre-wrap;font-family:monospace;font-size:var(--fs-xs);background:#F6F3EA;border-radius:4px;padding:8px;margin:6px 0;max-height:240px;overflow:auto;}
   .a-err-meta{font-size:var(--fs-sm);color:var(--ink-soft);}
+
+/* v5.239: Admin v záložce Můj účet – stejně úzký a karetní jako ostatní záložky */
+#a-main > .a-note{color:#C9D3C3;}
+#a-main > section{background:linear-gradient(145deg,#FFFEFA 0%,#FBF7EA 50%,#F1EAD4 100%);border:1px solid rgba(199,154,62,.4);border-radius:8px;padding:12px 14px;margin:0 0 8px;color:var(--ink);}
+#a-main > section h2{font-size:var(--fs-sm);letter-spacing:0.18em;text-transform:uppercase;color:#8A6A25;border:0;margin:0 0 8px;padding:0;display:block;}
+#a-main > section h2 small{display:block;text-transform:none;letter-spacing:0;font-size:var(--fs-xs);font-weight:400;color:var(--ink-soft);margin:3px 0 0;}
+#a-main .a-box{border:0;background:none;}
+#a-main .a-fold,#a-main .a-pfold > summary{color:#8A6A25;}
+#a-users-sec,#a-stats-sec{border-bottom:1px solid rgba(199,154,62,.4);padding-bottom:12px;margin-bottom:8px;}

@@ -160,5 +160,3 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-tab[hidden]{display:none;}
 .s-panel{display:flex;flex-direction:column;gap:var(--card-gap-lg,8px);}
 .s-panel[hidden]{display:none;}
-.s-wrap.s-wide{max-width:1800px;}
-.s-wide .s-panel .a-wrap{padding:0;}
