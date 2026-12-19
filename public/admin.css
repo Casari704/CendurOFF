@@ -89,3 +89,8 @@
 /* v5.245: rozbalený řádek uživatele na celou šířku karty */
 #a-users tbody tr.open td{max-width:none !important;min-width:0 !important;width:auto;box-sizing:border-box;}
 #a-users tbody tr.open td:last-child{width:100%;}
+/* v5.248: tlačítka a výběr role v rozbaleném řádku uživatele – stejná výška */
+#a-users tbody tr.open td:last-child{align-items:center;}
+#a-users tbody tr.open td:last-child .a-btn,#a-users tbody tr.open td:last-child .a-role select{height:32px;box-sizing:border-box;margin:0;}
+#a-users tbody tr.open td:last-child .a-btn{display:inline-flex;align-items:center;justify-content:center;padding:0 12px;}
+#a-users tbody tr.open td:last-child .a-role{margin:0;}
