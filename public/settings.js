@@ -210,7 +210,7 @@
     const on = S ? S.enabled() : true;
     $('s-snd').setAttribute('aria-checked', on ? 'true' : 'false');
     $('s-snd-note').textContent = !on ? 'vypnuto – navigace je potichu'
-      : (S && !S.hasVoice() ? 'gong a bzučák (tenhle telefon nemá český hlas)' : 'gong před instrukcí, bzučák u nebezpečí, hlas telefonu');
+      : (S && !S.hasVoice() ? 'jemný zvuk, gong a bzučák (tenhle telefon nemá český hlas)' : 'jemný zvuk před instrukcí, gong při vyjetí z trasy, bzučák u nebezpečí, hlas telefonu');
   }
   $('s-snd').addEventListener('click', () => {
     if(!S) return;
@@ -219,7 +219,7 @@
     renderSnd();
     if(on) S.announce('gong', 'Zvuky jsou zapnuté.');
   });
-  const TEST_TEXT = { gong: 'Za devadesát metrů ostře vpravo.', buzzer: 'Za sto metrů vlevo, nebezpečí.', gentle: 'Jsi mimo trasu.' };
+  const TEST_TEXT = { gentle: 'Za devadesát metrů ostře vpravo.', buzzer: 'Za sto metrů vlevo, nebezpečí.', gong: 'Jsi mimo trasu.' };
   document.querySelectorAll('[data-test]').forEach(b => b.addEventListener('click', () => {
     if(!S) return;
     if(!S.enabled()){ toast('Zvuky jsou vypnuté – zapni je přepínačem nahoře.'); return; }

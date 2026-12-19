@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------
 // CendurOFF – zvuky v navigaci (v3.1)
 //
-//  - instrukce:      Rally gong + hlas telefonu („Za 90 metrů ostře vpravo“)
-//  - nebezpečí:      místo gongu Rally buzzer (+ hlas „…, nebezpečí“)
+//  - instrukce:      jemná výstraha + hlas telefonu („Za 90 metrů ostře vpravo“)
+//  - nebezpečí:      místo jemné výstrahy Rally buzzer (+ hlas „…, nebezpečí“)
 //  - dvě instrukce blízko u sebe: jedna hláška „… a hned potom …“, u druhé už gong nezní
-//  - mimo trasu:     jemná výstraha + hlas „Jsi mimo trasu.“
+//  - mimo trasu:     Rally gong + hlas „Jsi mimo trasu.“
 //  - když telefon český hlas nemá, zazní jen tóny
 //  - zapnutí / vypnutí: Můj účet → Zvuky v navigaci (uloženo v telefonu)
 //
@@ -126,7 +126,7 @@
         const now = Date.now();
         // mimo trasu: jen při vyjetí (a nejvýš jednou za 30 s)
         if(offRoute){
-          if(!wasOff && now - lastOffAt > OFF_REPEAT_MS){ window.CendurSound.announce('gentle', 'Jsi mimo trasu.'); lastOffAt = now; }
+          if(!wasOff && now - lastOffAt > OFF_REPEAT_MS){ window.CendurSound.announce('gong', 'Jsi mimo trasu.'); lastOffAt = now; }
           wasOff = true;
           return;
         }
@@ -148,7 +148,7 @@
         if(d > warn || it.kind === 'start') return;
         done.add(i);
         let text = distWords(d) + ' ' + itemWords(it);
-        let sound = it.danger ? 'buzzer' : 'gong';
+        let sound = it.danger ? 'buzzer' : 'gentle';
         // další instrukce těsně za ní → jedna hláška „… a hned potom …“, u druhé už gong nezní
         const nx = vis[i + 1];
         if(nx && nx.s - it.s < warn){
@@ -172,12 +172,12 @@
   function previewText(vis, i){
     const it = vis[i];
     if(!it) return null;
-    if(it.kind === 'start') return { sound: 'gong', text: 'Start.' };
+    if(it.kind === 'start') return { sound: 'gentle', text: 'Start.' };
     const warn = Math.max(WARN_MIN, Math.min(WARN_MAX, PREVIEW_MS * WARN_SEC));
     const prev = vis[i - 1];
     const d = prev ? Math.min(warn, Math.max(10, it.s - prev.s)) : warn;
     let text = distWords(d) + ' ' + itemWords(it);
-    let sound = it.danger ? 'buzzer' : 'gong';
+    let sound = it.danger ? 'buzzer' : 'gentle';
     const nx = vis[i + 1];
     if(nx && nx.s - it.s < warn){
       text += ', a hned potom ' + itemWords(nx);
