@@ -310,9 +310,12 @@ app.post('/api/auth/forgot', async (req, res) => {
     if (forgotHits.size > 5000) { for (const [k, v] of forgotHits) if (now >= v.reset) forgotHits.delete(k); }
     const username = String(req.body.username || '').trim().toLowerCase();
     if (username) {
-      await pool.query(
+      const up = await pool.query(
         `UPDATE users SET reset_requested_at = now()
-         WHERE username = $1 AND is_approved = true AND (reset_requested_at IS NULL OR reset_requested_at < now() - interval '1 hour')`, [username]);
+         WHERE username = $1 AND is_approved = true AND (reset_requested_at IS NULL OR reset_requested_at < now() - interval '1 hour')
+         RETURNING id, display_name`, [username]);
+      // v5.252: admini dostanou upozornění do Zpráv (jen při nové žádosti, ne při opakovaném klikání v rámci hodiny)
+      if (up.rows[0]) notifyAdmins(null, 'reset', 'Uživatel „' + (up.rows[0].display_name || 'bez přezdívky') + '“ žádá o reset hesla.', 'nastaveni.html#admin');
     }
     res.json({ ok: true, message: 'Žádost je odeslána. Administrátor ti pošle dočasné heslo.' });
   } catch (e) {
