@@ -1,0 +1,56 @@
+  <p class="a-note" id="a-msg">Načítám…</p>
+  <p class="a-pending" id="a-pending" hidden></p>
+
+
+  <section id="a-users-sec" hidden>
+    <h2>Uživatelé <small>přihlášení = zadal jméno a heslo (počítá se od verze 2.9.2) · aktivní = naposledy použil web nebo aplikaci (přesnost ~10 min)</small></h2>
+    <div class="a-box"><table class="a-t" id="a-users"><thead><tr>
+      <th data-k="display_name">Přezdívka</th><th data-k="username">E-mail / login</th><th data-k="km">Hodnost</th><th class="num" data-k="km">Km</th><th class="num" data-k="routes">Tras</th><th class="num" data-k="rides">Projetí</th><th data-k="badges">Odznaky</th><th class="num" data-k="pts">Body</th><th class="num" data-k="slots">Sloty</th><th data-k="last_seen_at">Naposledy aktivní</th><th class="num" data-k="logins_30d">Přihlášení za 30 dní</th><th class="num" data-k="logins_total">Přihlášení celkem</th><th data-k="created_at">Registrace</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="a-stats-sec" hidden>
+    <h2>Trasy a projetí <small>projetí se počítá, když někdo při navigaci nebo záznamu jízdy projede aspoň 20 % trasy (max. 1× za 24 h) · klikni na trasu pro detail, GPX a změnu vlastníka</small></h2>
+    <div class="a-box"><table class="a-t" id="a-stats"><thead><tr>
+      <th data-k="name">Trasa</th><th data-k="owner_display">Vlastník</th><th class="num" data-k="distance_km">km</th><th class="num" data-k="rides_30d">Za 30 dní</th>
+      <th class="num" data-k="rides_total">Celkem</th><th class="num" data-k="riders">Jezdců</th><th data-k="last_ride">Naposledy</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section id="a-thumb-sec" hidden>
+    <h2>Náhledy fotek <small>malé náhledy pro záložku Trasy v Komunitě</small></h2>
+    <div class="a-box" style="padding:10px 12px">
+      <span id="a-th-info" style="margin-right:8px;color:var(--ink-soft,#5a6a5a)">starším fotkám chybí malý náhled; doplnění proběhne v tomto prohlížeči, stačí ho spustit jednou a nechat okno otevřené</span>
+      <button class="a-btn" type="button" id="a-th-run">Doplnit náhledy</button></div>
+  </section>
+
+
+  <section id="a-pts-sec" hidden>
+    <details class="a-pfold"><summary><h2>Body <small>ceny, odměny a limity; body a sloty členů se upravují v přehledu uživatelů (rozbalit řádek tlačítkem Body)</small></h2></summary>
+    <h3 class="a-sub">Příjmy <small>za co členové body dostávají</small></h3>
+    <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-in"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
+    <h3 class="a-sub">Výdaje <small>za co členové body utrácejí</small></h3>
+    <div class="a-box a-cfgbox"><table class="a-t a-cfg" id="a-pts-out"><thead><tr><th>Za co</th><th class="num">Body</th><th>Poznámka</th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:10px 0 14px"><button class="a-btn green" type="button" id="a-pts-save">Uložit nastavení</button> <span id="a-pts-sum" class="a-note"></span></p>
+    </details>
+  </section>
+
+  <section id="a-arch-sec" hidden>
+    <h2>Archiv smazaných tras <small>smazané trasy zůstávají tady, dokud je nesmažeš natrvalo</small></h2>
+    <div class="a-box"><table class="a-t" id="a-arch"><thead><tr>
+      <th>Trasa</th><th class="num">km</th><th>Autor</th><th>Smazal</th><th>Smazáno</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="a-err-sec" hidden>
+    <h2>Chyby z telefonů <small>chyby JavaScriptu, které se staly uživatelům (web i aplikace) za posledních 30 dní · stejné chyby jsou sloučené · klikni pro detail</small></h2>
+    <p style="margin:0 0 8px"><button class="a-btn" type="button" id="a-err-reload">↻ Obnovit</button><button class="a-btn red" type="button" id="a-err-clear">Smazat všechny</button></p>
+    <div class="a-box"><table class="a-t" id="a-err"><thead><tr>
+      <th>Chyba</th><th class="num">Výskyt</th><th class="num">Zařízení</th><th>Stránky</th><th>Naposledy</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="a-bak-sec" hidden>
+    <h2>Záloha <small>jeden ZIP k tobě do počítače: přehled v Excelu, všechny trasy jako GPX, fotky po trasách a celá databáze pro obnovu · obnova (vyber ten ZIP) přepíše všechno obsahem zálohy</small></h2>
+    <p style="margin:0 0 8px"><button class="a-btn green" type="button" id="a-bak-dl">⬇ Stáhnout zálohu</button><button class="a-btn red" type="button" id="a-bak-up">⟲ Obnovit ze zálohy…</button><input type="file" id="a-bak-file" accept=".zip,.gz,application/zip,application/gzip" hidden></p>
+    <p class="a-note" id="a-bak-msg"></p>
+  </section>

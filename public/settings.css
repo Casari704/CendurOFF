@@ -150,3 +150,15 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-ach-i.open small{white-space:normal;}
 .s-ach-i.open .s-ach-more{display:block;}
 @media (max-width:560px){ .s-ach-i{grid-template-columns:28px 1fr auto;} .s-ach-i small{display:none;} .s-ach-i.open small{display:block;grid-column:2 / -1;} }
+
+/* v5.236: záložky Můj účet */
+.s-tabs{display:flex;gap:6px;margin:0 0 4px;border-bottom:1px solid rgba(199,154,62,.45);flex-wrap:wrap;}
+.s-tab{font:inherit;font-size:var(--fs-md);font-weight:700;color:#d9e4d6;background:linear-gradient(180deg,rgba(120,170,135,.18),rgba(120,170,135,.06));border:1px solid rgba(160,200,170,.3);border-bottom:none;border-radius:6px 6px 0 0;padding:8px 16px;cursor:pointer;margin-bottom:-1px;}
+.s-tab:hover{background:rgba(120,170,135,.28);}
+.s-tab.on{color:#fff5d6;border-color:#E0C27A;background:linear-gradient(180deg,rgba(224,194,122,.3),rgba(224,194,122,.08));}
+.s-tab-adm{color:#E0C27A;}
+.s-tab[hidden]{display:none;}
+.s-panel{display:flex;flex-direction:column;gap:var(--card-gap-lg,8px);}
+.s-panel[hidden]{display:none;}
+.s-wrap.s-wide{max-width:1800px;}
+.s-wide .s-panel .a-wrap{padding:0;}

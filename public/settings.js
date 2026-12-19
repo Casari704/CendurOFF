@@ -71,6 +71,39 @@
     try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
   });
 
+  // ---------- záložky: Osobní informace / Nastavení / Admin (v5.236) ----------
+  let me = null, canAdmin = false, adminState = '';
+  const ALIAS = { odznaky:'s-ach-card', body:'s-body', sloty:'s-slots-card', 'osobni-informace':'osobni' };
+  function route(){
+    let h = decodeURIComponent((location.hash || '').replace(/^#/, '')); h = ALIAS[h] || h;
+    let tab = 'osobni', scrollId = '';
+    if(h === 'osobni' || h === 'nastaveni' || h === 'admin') tab = h;
+    else if(h){ const el = document.getElementById(h), p = el && el.closest('.s-panel'); if(p){ tab = p.id.slice(2); scrollId = h; } }
+    showTab(tab, scrollId);
+  }
+  function showTab(tab, scrollId){
+    if(tab === 'admin' && !canAdmin) tab = 'osobni';
+    document.querySelectorAll('.s-tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    document.querySelectorAll('.s-panel').forEach(p => { p.hidden = p.id !== 'p-' + tab; });
+    document.querySelector('.s-wrap').classList.toggle('s-wide', tab === 'admin');
+    if(tab === 'admin') loadAdmin();
+    if(scrollId) setTimeout(() => { const el = $(scrollId); if(el) el.scrollIntoView({ block:'start' }); }, 60);
+  }
+  function loadScript(src){ return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src + '?v=' + window.CENDUROFF_WEB_VERSION; s.onload = ok; s.onerror = () => fail(new Error('Nepodařilo se načíst ' + src)); document.head.appendChild(s); }); }
+  async function loadAdmin(){
+    if(adminState) return; adminState = 'loading';
+    try{
+      const v = '?v=' + window.CENDUROFF_WEB_VERSION;
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'public/admin.css' + v; document.head.appendChild(l);
+      const r = await fetch('public/admin-body.html' + v); if(!r.ok) throw new Error('Obsah Adminu se nepodařilo načíst.');
+      $('a-main').innerHTML = await r.text();
+      await loadScript('public/thumb.js'); await loadScript('public/admin.js');
+      adminState = 'ready'; window.CendurAdminInit(me);
+    }catch(e){ adminState = ''; $('a-msg').textContent = e.message || 'Admin se nepodařilo načíst.'; }
+  }
+  document.getElementById('s-tabs').addEventListener('click', e => { const b = e.target.closest && e.target.closest('.s-tab'); if(b && location.hash !== '#' + b.dataset.tab) location.hash = b.dataset.tab; else if(b) route(); });
+  window.addEventListener('hashchange', route);
+
   // ---------- účet ----------
   async function boot(){
     let user = null;
@@ -81,7 +114,9 @@
     loadPoints(); loadWays();
     $('s-name').textContent = user.displayName;
     $('s-role').textContent = ({ admin:'administrátor', moderator:'moderátor' }[user.role] || 'uživatel') + (user.username && user.username.toLowerCase() !== String(user.displayName).toLowerCase() ? ' · přihlašovací jméno ' + user.username : '');
-    $('s-admin-row').hidden = user.role !== 'admin' && user.role !== 'moderator';
+    me = user; canAdmin = user.role === 'admin' || user.role === 'moderator';
+    document.querySelector('.s-tab-adm').hidden = !canAdmin;
+    route();
     // v4.60: přihlášen dočasným heslem od admina → rovnou formulář pro nové heslo
     if(user.mustChangePassword){
       setPw(true);

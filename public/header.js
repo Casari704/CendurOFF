@@ -78,7 +78,7 @@ window.CendurPickGpx = function(){
     { id:'faq',   label:'Nápověda', href:'komunita.html#napoveda' }
   ];
   // v2.9: Admin sekce není v Menu – je v okně uživatele (vedle „Odhlásit se“), jen pro adminy
-  const ADMIN_PAGE = { id:'admin', label:'Admin sekce', href:'admin.html' };
+  const ADMIN_PAGE = { id:'admin', label:'Admin sekce', href:'nastaveni.html#admin' };
   const ALL_PAGES = PAGES
     .concat(MENU_PAGES.map((p, i)=>Object.assign({ sep: i === 0 }, p)))
     .concat(HELP_PAGES.map((p, i)=>Object.assign({ sep: i === 0 }, p)));
