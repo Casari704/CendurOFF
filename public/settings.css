@@ -62,10 +62,6 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .s-badges{padding:4px 0 12px;border-top:1px solid var(--line);}
 .s-badges summary{cursor:pointer;font-weight:700;padding:10px 0 4px;}
 .s-badges ul{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px;}
-.s-badges li{opacity:.45;}
-.s-badges li.got{opacity:1;}
-.s-badges li span{font-size:var(--fs-lg);}
-.s-badges li small{color:var(--ink-soft);margin-left:4px;}
 .s-hint{font-size:var(--fs-sm);color:var(--ink-soft);margin:8px 0 0;}
 
 /* v4.4: sběratelské odznaky */
@@ -160,3 +156,12 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-tab[hidden]{display:none;}
 .s-panel{display:flex;flex-direction:column;gap:var(--card-gap-lg,8px);}
 .s-panel[hidden]{display:none;}
+
+/* v5.241: hodnosti ve stejném provedení jako odznaky (řádky s rámečkem) */
+.s-badges ul{gap:4px;}
+.s-badges li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;column-gap:10px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fff;}
+.s-badges li.got{border-color:var(--moss);background:#F3F6EE;}
+.s-badges li span{font-size:1.25rem;line-height:1;text-align:center;}
+.s-badges li:not(.got) span{filter:grayscale(1);opacity:.45;}
+.s-badges li small{font-size:0.8rem;font-weight:700;color:#8A6A25;white-space:nowrap;}
+.s-badges li.got small{color:var(--moss);}
