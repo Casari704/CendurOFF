@@ -3546,6 +3546,14 @@ if(recBtn){
       openDetail(route.id);
     }catch(e){
       // záznam zůstává uložený v telefonu - jde to zkusit znovu (např. až bude signál)
+      if(e && e.data && e.data.slotsFull && window.CendurHeader && window.CendurHeader.ask){
+        // v5.230: záznam uložený do soukromých tras zabírá slot; když není místo, nabídne se koupě slotu nebo veřejné trasy
+        msg.textContent = 'V soukromých trasách není místo. Záznam zůstává v telefonu.';
+        window.CendurHeader.ask({ title:'V soukromých trasách není místo', msg:'Soukromé trasy jsou plné (' + e.data.slots.used + ' / ' + e.data.slots.limit + '). Můžeš koupit další slot, nebo jízdu uložit do veřejných tras.', choices:[
+          { label:'Koupit slot a uložit', fn: async ()=> { try{ await api('/api/points/slot', { method:'POST' }); document.getElementById('ride-save').click(); }catch(x){ msg.textContent = x.message; } } },
+          { label:'Uložit do veřejných tras', fn: ()=> { document.getElementById('ride-scope').value = 'online'; document.getElementById('ride-save').click(); } },
+          { label:'Zavřít' } ] });
+      } else
       msg.textContent = (e.message || 'Trasu se nepodařilo uložit.') + ' Záznam zůstává v telefonu, zkus to znovu.';
     }finally{
       btn.disabled = false;

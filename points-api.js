@@ -175,7 +175,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   // ---------------- uživatel ----------------
   async function slotInfo(userId, cfg) {
     const u = await userRow(userId);
-    const where = `owner_id=$1 AND scope='personal' AND deleted_at IS NULL AND COALESCE(source,'gpx')<>'record'`;
+    const where = `owner_id=$1 AND scope='personal' AND deleted_at IS NULL`;   // v5.230: slot zabírá každá uložená soukromá trasa, i záznam jízdy
     const rows = (await pool.query(`SELECT id, name, distance_km FROM routes WHERE ${where} ORDER BY created_at ASC, id ASC`, [userId])).rows;
     return { used: rows.length, limit: cfg.slots_free + (u ? u.extra_slots : 0), extra: u ? u.extra_slots : 0, routes: rows };
   }

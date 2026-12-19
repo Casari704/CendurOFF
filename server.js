@@ -451,7 +451,7 @@ app.post('/api/routes', requireAuth, async (req, res) => {
       .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
       .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
     const scope = req.body.scope === 'personal' ? 'personal' : 'online';
-    if (scope === 'personal' && req.body.fromRecording !== true && app.locals.slotInfo) {
+    if (scope === 'personal' && app.locals.slotInfo) {
       const sl = await app.locals.slotInfo(req.user.id);
       if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromé trasy jsou plné (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo trasu zveřejni ve veřejných trasách.', slotsFull: true, slots: sl });
     }
@@ -506,7 +506,7 @@ app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
     const owner = Number(r.owner_id) === Number(req.user.id);
     if (!owner && !isAdmin(req)) return res.status(403).json({ error: 'Trasu může vrátit jen majitel.' });
     if (r.scope === 'personal') return res.json({ scope: 'personal', pointsRevoked: 0 });
-    if (owner && r.source !== 'record' && app.locals.slotInfo) {
+    if (owner && app.locals.slotInfo) {
       const sl = await app.locals.slotInfo(req.user.id);
       if (sl.used >= sl.limit) return res.status(409).json({ error: 'Soukromé trasy jsou plné (' + sl.used + '/' + sl.limit + '). Kup další slot za body, nebo jinou soukromou trasu smaž.', slotsFull: true, slots: sl });
     }
