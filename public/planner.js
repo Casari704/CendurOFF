@@ -982,7 +982,7 @@ function drawArrows(){
   if(segs.length){
     const pts = [];
     for(let i = 0; i < segs.length; i++){ const g = segGeometry(i); for(let k = (i ? 1 : 0); k < g.length; k++) pts.push(g[k]); }
-    arrowsAlong(pts, z, 350, 13, 0.95, 60, null);
+    arrowsAlong(pts, z, 350, 26, 0.95, 60, null);
   }
   // ostatní (nevybrané) trasy – jen ty, které zasahují do zobrazené části mapy, nejvýš 150 šipek celkem
   if(settings.showRoutes || joinMode){
@@ -996,7 +996,7 @@ function drawArrows(){
       if(!p || p.length < 2) continue;
       if(!r._bb){ let a = 90, b = 90 * -1, c = 180, d = -180; for(let k = 0; k < p.length; k += Math.max(1, Math.floor(p.length / 300))){ a = Math.min(a, p[k][0]); b = Math.max(b, p[k][0]); c = Math.min(c, p[k][1]); d = Math.max(d, p[k][1]); } r._bb = L.latLngBounds([a, c], [b, d]); }
       if(!view.intersects(r._bb)) continue;
-      left -= arrowsAlong(p, z, 450, 11, 0.8, left, view);
+      left -= arrowsAlong(p, z, 450, 22, 0.8, left, view);
     }
   }
 }
