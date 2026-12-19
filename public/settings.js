@@ -75,6 +75,7 @@
   let me = null, canAdmin = false, adminState = '';
   const ALIAS = { odznaky:'s-ach-card', body:'s-body', sloty:'s-slots-card', 'osobni-informace':'osobni' };
   function route(){
+    if(me && me.mustChangePassword){ showTab('nastaveni'); return; }
     let h = decodeURIComponent((location.hash || '').replace(/^#/, '')); h = ALIAS[h] || h;
     let tab = 'osobni', scrollId = '';
     if(h === 'osobni' || h === 'nastaveni' || h === 'admin') tab = h;
@@ -118,9 +119,10 @@
     route();
     // v4.60: přihlášen dočasným heslem od admina → rovnou formulář pro nové heslo
     if(user.mustChangePassword){
+      showTab('nastaveni');   // v5.249: formulář hesla je v záložce Nastavení – bez přepnutí by zůstal skrytý
       setPw(true);
-      $('cp-msg').textContent = 'Přihlásil ses dočasným heslem. Do „Současné heslo“ napiš to dočasné a nastav si vlastní.';
-      $('s-pw').scrollIntoView({ block:'center' });
+      $('cp-msg').textContent = 'Přihlásil ses dočasným heslem. Do „Současné heslo“ napiš to dočasné a nastav si vlastní. Do té doby se ostatní stránky (i zprávy) neotevřou.';
+      setTimeout(() => $('s-pw').scrollIntoView({ block:'center' }), 60);
     }
     loadProfile();
   }
@@ -276,6 +278,7 @@
       await api('/api/auth/change-password', { method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ currentPassword: cur, newPassword: next }) });
       msg.className = 's-msg ok'; msg.textContent = 'Heslo bylo změněno.';
+      if(me) me.mustChangePassword = false;   // v5.249: dál už jde normálně přepínat záložky
       setTimeout(() => setPw(false), 1200);
     }catch(err){ msg.textContent = err.message || 'Heslo se nepodařilo změnit.'; }
   });
