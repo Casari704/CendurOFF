@@ -175,8 +175,9 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   // ---------------- uživatel ----------------
   async function slotInfo(userId, cfg) {
     const u = await userRow(userId);
-    const used = (await pool.query(`SELECT COUNT(*)::int n FROM routes WHERE owner_id=$1 AND scope='personal' AND deleted_at IS NULL AND COALESCE(source,'gpx')<>'record'`, [userId])).rows[0].n;
-    return { used, limit: cfg.slots_free + (u ? u.extra_slots : 0), extra: u ? u.extra_slots : 0 };
+    const where = `owner_id=$1 AND scope='personal' AND deleted_at IS NULL AND COALESCE(source,'gpx')<>'record'`;
+    const rows = (await pool.query(`SELECT id, name, distance_km FROM routes WHERE ${where} ORDER BY created_at ASC, id ASC`, [userId])).rows;
+    return { used: rows.length, limit: cfg.slots_free + (u ? u.extra_slots : 0), extra: u ? u.extra_slots : 0, routes: rows };
   }
   app.locals.slotInfo = async (userId) => { return slotInfo(userId, await config()); };
 

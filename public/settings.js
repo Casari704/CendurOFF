@@ -26,9 +26,8 @@
   const escH = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   async function renderSlots(sl, price){
     const box = $('s-slot-list'); if(!box) return;
-    let items = [];
-    try{ const r = await api('/api/trasy?scope=personal&limit=100&sort=new'); items = (r && r.items) || []; }catch(e){}
-    $('s-slots').textContent = sl.used + ' / ' + sl.limit;
+    let items = sl.routes;   // v5.227: seznam přichází z /api/points/me (jen trasy, které slot opravdu zabírají; záznamy jízd ne)
+    if(!items){ items = []; try{ const r = await api('/api/trasy?scope=personal&limit=100&sort=new'); items = (r && r.items) || []; }catch(e){} }
     const n = Math.max(sl.limit, items.length);
     let h = '';
     for(let i = 0; i < n; i++){
@@ -39,6 +38,8 @@
     }
     h += '<button class="s-slot buy" id="s-slot-buy" type="button"><i>+</i><span>Koupit další slot</span><small>' + price + ' b.</small></button>';
     box.innerHTML = h;
+    const det = $('s-slots-det');
+    if(det && !det.dataset.init){ det.dataset.init = '1'; det.open = n <= 4; }   // víc než 4 položky → zabalené
   }
   async function loadPoints(){
     if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body
