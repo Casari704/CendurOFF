@@ -115,3 +115,7 @@ body.kom-page::after,body.settings-page::after,body.faq-page::after{content:'';p
 /* v5.212: jméno uživatele = odkaz na konverzaci ve Zprávách */
 a.u-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;text-decoration-color:rgba(199,154,62,.8);cursor:pointer;}
 a.u-link:hover{color:var(--rust,#A8572E);text-decoration-style:solid;}
+
+/* v5.231: ovládací prvky na Webu (rozbalovací nabídky, vyhledávání, pole formulářů) – menší než nadpisy; na iPhonu 16 px kvůli přiblížení při psaní */
+.k-in{font-size:0.9rem;}
+@supports (-webkit-touch-callout:none){ .k-in{font-size:16px;} }
