@@ -86,3 +86,6 @@
 #a-main .a-box{border:0;background:none;}
 #a-main .a-fold,#a-main .a-pfold > summary{color:#8A6A25;}
 #a-users-sec,#a-stats-sec{border-bottom:1px solid rgba(199,154,62,.4);padding-bottom:12px;margin-bottom:8px;}
+/* v5.245: rozbalený řádek uživatele na celou šířku karty */
+#a-users tbody tr.open td{max-width:none !important;min-width:0 !important;width:auto;box-sizing:border-box;}
+#a-users tbody tr.open td:last-child{width:100%;}

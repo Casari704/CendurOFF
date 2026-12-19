@@ -305,8 +305,8 @@
     tb.querySelectorAll('tr[data-uid] td').forEach(td => { const l = heads[td.cellIndex]; if(l && td.cellIndex > 0 && td.cellIndex < heads.length - 1) td.dataset.l = l; });
   }
   $('a-users').addEventListener('click', ev => {
-    if(!window.matchMedia('(max-width:700px)').matches) return;
-    const td = ev.target.closest('td.name'); if(!td) return;
+    const td = ev.target.closest('td.name');   // v5.245: karetní zobrazení platí na všech šířkách
+ if(!td) return;
     const tr = td.parentNode, id = Number(tr.dataset.uid);
     if(openIds.has(id)) openIds.delete(id); else openIds.add(id);
     tr.classList.toggle('open');
