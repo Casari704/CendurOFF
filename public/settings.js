@@ -51,7 +51,7 @@
       $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
       renderSlots(d.slots, d.slotPrice);
       const ul = $('s-pts-hist'); ul.innerHTML = '';
-      d.history.forEach(h => { const li = document.createElement('li'); li.className = 's-row'; li.innerHTML = '<span></span><b></b>'; li.firstChild.textContent = (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); li.lastChild.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b.'; ul.appendChild(li); });
+      d.history.slice(0, 15).forEach(h => { const li = document.createElement('li'); li.className = 's-row'; li.innerHTML = '<span></span><b></b>'; li.firstChild.textContent = (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); li.lastChild.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b.'; ul.appendChild(li); });
       if(!d.history.length){ const li = document.createElement('li'); li.className = 's-row'; li.innerHTML = '<span>Zatím nic.</span>'; ul.appendChild(li); }
     }catch(e){ $('s-pts').textContent = '—'; }
   }
