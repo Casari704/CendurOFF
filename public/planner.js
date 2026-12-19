@@ -938,42 +938,69 @@ function segStyle(s){
 }
 
 let segLines = [];
-// v5.202: šipky směru trasy ve velmi řídkém odstupu (~každých 350 px na obrazovce, jen od přiblížení 12, nejvýš 60 šipek)
+// v5.202/5.204: šipky směru – decentní, v řídkém odstupu, jen od přiblížení 12. Vlastní trasa (~350 px) i ostatní trasy na mapě (~450 px, jen v zobrazené části)
 const arrowLayer = L.layerGroup().addTo(map);
 let arrowTimer = null;
 function scheduleArrows(){ clearTimeout(arrowTimer); arrowTimer = setTimeout(drawArrows, 120); }
-function drawArrows(){
-  arrowLayer.clearLayers();
-  const z = map.getZoom();
-  if(z < 12 || segs.length === 0) return;
-  const pts = [];
-  for(let i = 0; i < segs.length; i++){ const g = segGeometry(i); for(let k = (i ? 1 : 0); k < g.length; k++) pts.push(g[k]); }
-  if(pts.length < 2) return;
-  const step = Math.max(1, Math.floor(pts.length / 5000));
+function arrowIcon(ang, size, op){
+  return L.divIcon({ className:'pl-arrow', iconSize:[size, size], iconAnchor:[size/2, size/2],
+    html:'<svg viewBox="0 0 18 18" width="' + size + '" height="' + size + '" style="opacity:' + op + ';transform:rotate(' + ang.toFixed(1) + 'deg)"><path d="M4 4 L14.5 9 L4 14 L7 9 Z" fill="#fff" stroke="#14301f" stroke-width="0.7" stroke-linejoin="round"/></svg>' });
+}
+// šipky podél bodů [lat, lon, …]; vrací počet šipek (maxN = strop, area = jen šipky uvnitř zobrazené oblasti)
+function arrowsAlong(pts, z, spacing, size, op, maxN, area){
+  if(!pts || pts.length < 2 || maxN <= 0) return 0;
+  const step = Math.max(1, Math.floor(pts.length / 1500));
   const px = [];
   for(let k = 0; k < pts.length; k += step) px.push(map.project(L.latLng(pts[k][0], pts[k][1]), z));
-  const last = map.project(L.latLng(pts[pts.length - 1][0], pts[pts.length - 1][1]), z);
-  if(px[px.length - 1] !== last) px.push(last);
+  const lp = pts[pts.length - 1];
+  px.push(map.project(L.latLng(lp[0], lp[1]), z));
   let total = 0;
   for(let k = 1; k < px.length; k++) total += px[k].distanceTo(px[k - 1]);
-  let spacing = 350;
-  if(total / spacing > 60) spacing = total / 60;
-  if(total < spacing * 0.6) return;             // krátká trasa – šipka není potřeba
-  let next = spacing / 2, acc = 0;
-  for(let k = 1; k < px.length; k++){
+  if(total < spacing * 0.6) return 0;
+  let sp = spacing;
+  if(!area && total / sp > maxN) sp = total / maxN;
+  let next = sp / 2, acc = 0, n = 0;
+  for(let k = 1; k < px.length && n < maxN; k++){
     const a = px[k - 1], b = px[k], d = b.distanceTo(a);
-    while(d > 0 && acc + d >= next){
+    while(d > 0 && acc + d >= next && n < maxN){
       const t = (next - acc) / d, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      next += sp;
+      const ll = map.unproject(L.point(x, y), z);
+      if(area && !area.contains(ll)) continue;
       const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-      L.marker(map.unproject(L.point(x, y), z), { pane:'pl-arrows', interactive:false, keyboard:false, icon: L.divIcon({
-        className:'pl-arrow', iconSize:[18, 18], iconAnchor:[9, 9],
-        html:'<svg viewBox="0 0 18 18" width="18" height="18" style="transform:rotate(' + ang.toFixed(1) + 'deg)"><path d="M3 3 L15 9 L3 15 L6.5 9 Z" fill="#fff" stroke="#14301f" stroke-width="1.6" stroke-linejoin="round"/></svg>' }) }).addTo(arrowLayer);
-      next += spacing;
+      L.marker(ll, { pane:'pl-arrows', interactive:false, keyboard:false, icon: arrowIcon(ang, size, op) }).addTo(arrowLayer);
+      n++;
     }
     acc += d;
   }
+  return n;
 }
-map.on('zoomend', scheduleArrows);
+function drawArrows(){
+  arrowLayer.clearLayers();
+  const z = map.getZoom();
+  if(z < 12) return;
+  if(segs.length){
+    const pts = [];
+    for(let i = 0; i < segs.length; i++){ const g = segGeometry(i); for(let k = (i ? 1 : 0); k < g.length; k++) pts.push(g[k]); }
+    arrowsAlong(pts, z, 350, 14, 0.95, 60, null);
+  }
+  // ostatní (nevybrané) trasy – jen ty, které zasahují do zobrazené části mapy, nejvýš 150 šipek celkem
+  if(settings.showRoutes || joinMode){
+    const view = map.getBounds().pad(0.1);
+    let left = 150;
+    for(const r of allRoutes){
+      if(left <= 0) break;
+      if(editing && Number(editing.id) === Number(r.id)) continue;
+      if(joinedHidden.has(Number(r.id))) continue;
+      const p = r.points;
+      if(!p || p.length < 2) continue;
+      if(!r._bb){ let a = 90, b = 90 * -1, c = 180, d = -180; for(let k = 0; k < p.length; k += Math.max(1, Math.floor(p.length / 300))){ a = Math.min(a, p[k][0]); b = Math.max(b, p[k][0]); c = Math.min(c, p[k][1]); d = Math.max(d, p[k][1]); } r._bb = L.latLngBounds([a, c], [b, d]); }
+      if(!view.intersects(r._bb)) continue;
+      left -= arrowsAlong(p, z, 450, 12, 0.75, left, view);
+    }
+  }
+}
+map.on('moveend', scheduleArrows);
 
 function renderSegs(){
   scheduleArrows();
@@ -1316,6 +1343,7 @@ async function loadRouteList(){
 }
 window.addEventListener('cendur:scope', () => { loadRouteList(); });   // v5.15: přepnutí Atlas / Moje trasy v menu
 function drawOthers(){
+  scheduleArrows();
   othersLayer.clearLayers();
   if(!settings.showRoutes && !joinMode) return;
   allRoutes.forEach(r=>{
