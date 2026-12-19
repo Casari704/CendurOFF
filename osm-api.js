@@ -249,7 +249,6 @@ function terrainFromOsm(points, osm){
   (osm.pois || []).forEach(p => {
     const t = p.tags || {};
     if(t.ford && t.ford !== 'no') items.push([p.lat, p.lon, 'f']);
-    else if(t.barrier) items.push([p.lat, p.lon, 'b', t.barrier]);
   });
   // brody zakreslené jen na cestě (ford=yes na úseku cesty)
   (osm.ways || []).forEach(w => { if(w.tags && w.tags.ford && w.tags.ford !== 'no'){ const g = w.nodes.map(id => nodeMap.get(id)).filter(Boolean); if(g.length) items.push([g[Math.floor(g.length / 2)][0], g[Math.floor(g.length / 2)][1], 'f']); } });
@@ -281,7 +280,7 @@ function terrainFromOsm(points, osm){
   const n = samples.length || 1;
   const surface = {}; Object.keys(cnt).forEach(k => surface[k] = +(cnt[k] / n).toFixed(4));
   const its = cluster(items.filter(i => i[2] === 'f'), 40).concat(cluster(items.filter(i => i[2] === 'b'), 15));
-  return { v: 1, surface, items: its, fords: its.filter(i => i[2] === 'f').length, barriers: its.filter(i => i[2] === 'b').length };
+  return { v: 1, surface, items: its, fords: its.filter(i => i[2] === 'f').length, barriers: 0 };
 }
 
 // ---------- brody a závory v buňce mřížky (vrstvy v mapě) ----------
@@ -289,19 +288,13 @@ function cellBox(cell){
   const [x, y] = cell.split('_').map(Number);
   return { s: y * CELL, w: x * CELL, n: (y + 1) * CELL, e: (x + 1) * CELL };
 }
-// brody a závory v obdélníku → seznam [id, lat, lon, 'f'|'b', a, b]
+// brody v obdélníku → seznam [id, lat, lon, 'f', a, b] (závory se od v5.217 nestahují)
 async function buildBox(b, ctx){
   const bb = `${b.s.toFixed(3)},${b.w.toFixed(3)},${b.n.toFixed(3)},${b.e.toFixed(3)}`;
-  // závory jen na cestách, kudy se dá jet (ne u vjezdů k domům a na parkovištích)
-  // v4.38: nejdřív jen závory (málo bodů), pak cesty, na kterých leží, a z nich jen ty závory –
-  // o řád rychlejší než procházet všechny body všech cest v oblasti
+  // v5.217: stahují se už jen brody (závory se na mapě nezobrazují – OSM jich hlásí příliš mnoho)
   const q = `[out:json][timeout:120];
-node["barrier"~"${BARRIER_RE}"](${bb})->.b;
-way(bn.b)["highway"~"^(track|path|bridleway|unclassified|service|tertiary|byway|cycleway)$"]["service"!~"driveway|parking_aisle|drive-through"]->.w;
-node.b(w.w)->.ok;
 (node["ford"]["ford"!="no"](${bb});
- way["ford"]["ford"!="no"](${bb});
- node.ok;);
+ way["ford"]["ford"!="no"](${bb}););
 out center tags qt;`;
   const d = await overpass(q, ctx);
   const out = [];
@@ -310,7 +303,6 @@ out center tags qt;`;
     const lat = el.lat != null ? el.lat : el.center && el.center.lat, lon = el.lon != null ? el.lon : el.center && el.center.lon;
     if(lat == null) return;
     if(t.ford && t.ford !== 'no') out.push([el.type[0] + el.id, +lat.toFixed(6), +lon.toFixed(6), 'f', t.name || '', '']);
-    else if(t.barrier) out.push([el.type[0] + el.id, +lat.toFixed(6), +lon.toFixed(6), 'b', t.barrier, t.access || t.motor_vehicle || '']);
   });
   return out;
 }
