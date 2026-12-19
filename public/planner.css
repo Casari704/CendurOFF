@@ -86,7 +86,7 @@
 
 /* ovládání mapy vpravo nahoře (v1.47 - stejné jako v Atlasu) */
 #pl-mapctl{
-  position:absolute;top:12px;right:16px;z-index:900;
+  position:absolute;bottom:30px;right:16px;z-index:900;   /* v5.203: vpravo dole jako v Atlasu */
   display:flex;flex-direction:column;gap:5px;
 }
 #pl-mapctl .map-btn-square{font-size:1.6rem;}
@@ -102,7 +102,7 @@
   .pl-qb{height:50px;border-radius:7px;}
   .map-btn-square.pl-qb{width:50px;}
   .pl-qb-save{padding:0 12px;font-size:0.85rem;}
-  #pl-mapctl{top:8px;right:8px;}
+  #pl-mapctl{bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);right:8px;}
 }
 
 /* toast nad spodní lištou plánovače */
@@ -201,7 +201,7 @@ body.pl-cross-mode #map{cursor:crosshair;}
   #pl-quickbar .pl-seg button{flex:none;width:84px;height:46px;padding:0 4px;}
   #pl-quickbar .pl-qb{height:46px;}
   #pl-quickbar .map-btn-square.pl-qb,#pl-quickbar .pl-qb-save{width:46px;min-width:46px;}
-  #pl-mapctl{top:6px;right:8px;gap:4px;}
+  #pl-mapctl{bottom:calc(env(safe-area-inset-bottom, 0px) + 30px);right:8px;gap:4px;}
   #pl-mapctl .map-btn-square{width:46px;height:46px;font-size:1.3rem;}
 }
 
@@ -218,12 +218,12 @@ body.pl-cross-mode #map{cursor:crosshair;}
 /* v4.96: boční tlačítka plánovače stejně jako v Atlasu – velikost 52 px (na šířku 44 px), zaoblené ze všech stran
    (mobilní pravidlo .map-btn dřív zaoblovalo jen horní rohy, spodek vypadal useknutý) */
 @media (max-width:760px){
-  #pl-mapctl{top:8px;right:calc(env(safe-area-inset-right, 0px) + 8px);gap:8px;}
+  #pl-mapctl{bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);right:calc(env(safe-area-inset-right, 0px) + 8px);gap:8px;}
   #pl-mapctl .map-btn-square{width:52px;height:52px;border-radius:8px;font-size:1.4rem;flex:none;}
   #pl-quickbar .map-btn{border-radius:8px;}
 }
 @media (max-height:520px) and (orientation:landscape){
-  #pl-mapctl{top:6px;gap:6px;}
+  #pl-mapctl{bottom:calc(env(safe-area-inset-bottom, 0px) + 30px);gap:6px;}
   #pl-mapctl .map-btn-square{width:44px;height:44px;border-radius:8px;font-size:1.3rem;}
 }
 
