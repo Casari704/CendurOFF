@@ -119,3 +119,19 @@ body.settings-page header.topbar{position:sticky;top:0;}
 .ob-tip{background:transparent;border:0;box-shadow:none;font-weight:800;color:#222;padding:0;}
 .ob-tip::before{display:none;}
 .s-switch.on{}
+
+/* v5.226: skupiny + sloty soukromých tras */
+.s-wrap h2.s-grp{font-size:1.15rem;margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid rgba(199,154,62,.5);color:#E9DDB8;font-family:'Exo 2','Roboto',sans-serif;}
+.s-wrap h2.s-grp:first-of-type{margin-top:6px;}
+.s-card h2 small{letter-spacing:0;text-transform:none;font-size:.85rem;color:var(--ink-soft);margin-left:6px;}
+.s-slotlist{display:flex;flex-direction:column;gap:6px;padding:10px 0 8px;}
+.s-slot{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.5);color:inherit;text-decoration:none;font:inherit;text-align:left;}
+.s-slot i{font-style:normal;font-weight:700;width:22px;text-align:center;color:#8A6A25;}
+.s-slot span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;}
+.s-slot small{color:var(--ink-soft);}
+a.s-slot:hover{background:rgba(199,154,62,.15);}
+.s-slot.empty{border-style:dashed;opacity:.6;}
+.s-slot.empty span{font-weight:400;}
+.s-slot.buy{border:1px dashed rgba(199,154,62,.8);cursor:pointer;background:transparent;}
+.s-slot.buy:hover{background:var(--moss-dark);color:#fff;border-color:var(--moss-dark);}
+.s-slot.buy:hover i,.s-slot.buy:hover small{color:#fff;}

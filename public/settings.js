@@ -22,6 +22,24 @@
   // ---------- body (v5.12) ----------
   const SRC = { start:'Startovní kredit', backfill:'Zpětně za aktivity', download:'Stažení tras', slot:'Slot soukromých tras', admin:'Úprava adminem', clawback:'Vrácená odměna',
     earn_route:'Nová trasa', earn_photo:'Fotka', earn_review:'Recenze', earn_place:'Místo', earn_event:'Akce', bonus_rank:'Nová hodnost', bonus_badge:'Nový odznak' };
+  // ---------- sloty soukromých tras ----------
+  const escH = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  async function renderSlots(sl, price){
+    const box = $('s-slot-list'); if(!box) return;
+    let items = [];
+    try{ const r = await api('/api/trasy?scope=personal&limit=100&sort=new'); items = (r && r.items) || []; }catch(e){}
+    $('s-slots').textContent = sl.used + ' / ' + sl.limit;
+    const n = Math.max(sl.limit, items.length);
+    let h = '';
+    for(let i = 0; i < n; i++){
+      const r = items[i];
+      h += r
+        ? '<a class="s-slot" href="komunita.html#trasy/' + r.id + '"><i>' + (i + 1) + '</i><span>' + escH(r.name) + '</span>' + (r.distance_km ? '<small>' + Math.round(r.distance_km) + ' km</small>' : '') + '</a>'
+        : '<div class="s-slot empty"><i>' + (i + 1) + '</i><span>Volný slot</span></div>';
+    }
+    h += '<button class="s-slot buy" id="s-slot-buy" type="button"><i>+</i><span>Koupit další slot</span><small>' + price + ' b.</small></button>';
+    box.innerHTML = h;
+  }
   async function loadPoints(){
     if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body
     try{
@@ -29,9 +47,7 @@
       if(window.CendurHeader) window.CendurHeader.setPoints(d.balance, d.unlimited);
       $('s-pts').textContent = d.unlimited ? 'Neomezeně' : d.balance + ' b.';
       $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
-      $('s-slots').textContent = 'Soukromé trasy: ' + d.slots.used + ' / ' + d.slots.limit;
-      $('s-slots-note').textContent = 'Další slot ' + d.slotPrice + ' b.';
-      $('s-slot-buy').hidden = false; $('s-slot-buy').textContent = 'Koupit slot (' + d.slotPrice + ' b.)';
+      renderSlots(d.slots, d.slotPrice);
       const ul = $('s-pts-hist'); ul.innerHTML = '';
       d.history.forEach(h => { const li = document.createElement('li'); li.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b. · ' + (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); ul.appendChild(li); });
       if(!d.history.length){ const li = document.createElement('li'); li.textContent = 'Zatím nic.'; ul.appendChild(li); }
@@ -48,7 +64,7 @@
       '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromých tras: {p}') + (c.slots_free ? '<li>Tras v soukromých trasách zdarma: ' + c.slots_free + '.</li>' : '');
   }
   document.addEventListener('click', async e => {
-    if(!e.target || e.target.id !== 's-slot-buy') return;
+    if(!e.target || !e.target.closest || !e.target.closest('#s-slot-buy')) return;
     try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
   });
 

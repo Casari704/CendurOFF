@@ -10,10 +10,10 @@
 <title>CendurOFF Můj účet</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.225">
-<link rel="stylesheet" href="public/settings.css?v=5.225">
+<link rel="stylesheet" href="public/style.css?v=5.226">
+<link rel="stylesheet" href="public/settings.css?v=5.226">
 <style>body.auth-pending .s-wrap{visibility:hidden;}</style>
-<link rel="stylesheet" href="public/theme.css?v=5.225">
+<link rel="stylesheet" href="public/theme.css?v=5.226">
 </head>
 <body class="settings-page auth-pending">
 <header class="topbar" data-page="nastaveni"></header>
@@ -21,48 +21,7 @@
 <main class="s-wrap">
   <h1>Můj účet</h1>
 
-  <!-- ===== ÚČET ===== -->
-  <section class="s-card" aria-labelledby="s-ucet">
-    <h2 id="s-ucet">Účet</h2>
-    <div class="s-row">
-      <div class="s-txt"><b id="s-name">—</b><small id="s-role"></small></div>
-      <button class="s-btn danger" id="s-logout" type="button">Odhlásit se</button>
-    </div>
-    <div class="s-row" id="s-admin-row" hidden>
-      <div class="s-txt"><b>Admin sekce</b><small>uživatelé, projetí tras, archiv smazaných tras</small></div>
-      <a class="s-btn" href="admin.html">Otevřít</a>
-    </div>
-    <div class="s-row">
-      <div class="s-txt"><b>Přezdívka</b><small>jméno, pod kterým tě vidí ostatní</small></div>
-      <button class="s-btn" id="s-nick-open" type="button" aria-expanded="false" aria-controls="s-nick">Změnit</button>
-    </div>
-    <form class="s-form" id="s-nick" hidden>
-      <label for="cn-nick">Nová přezdívka</label>
-      <input type="text" id="cn-nick" autocomplete="nickname" required minlength="2" maxlength="40">
-      <div class="s-msg" id="cn-msg" aria-live="polite"></div>
-      <div class="s-form-btns">
-        <button class="s-btn" type="button" id="s-nick-cancel">Zrušit</button>
-        <button class="s-btn primary" type="submit">Uložit přezdívku</button>
-      </div>
-    </form>
-    <div class="s-row">
-      <div class="s-txt"><b>Heslo</b><small>změna hesla k účtu</small></div>
-      <button class="s-btn" id="s-pw-open" type="button" aria-expanded="false" aria-controls="s-pw">Změnit</button>
-    </div>
-    <form class="s-form" id="s-pw" hidden>
-      <label for="cp-current">Současné heslo</label>
-      <input type="password" id="cp-current" autocomplete="current-password" required minlength="4">
-      <label for="cp-new">Nové heslo</label>
-      <input type="password" id="cp-new" autocomplete="new-password" required minlength="4">
-      <label for="cp-confirm">Nové heslo znovu</label>
-      <input type="password" id="cp-confirm" autocomplete="new-password" required minlength="4">
-      <div class="s-msg" id="cp-msg" aria-live="polite"></div>
-      <div class="s-form-btns">
-        <button class="s-btn" type="button" id="s-pw-cancel">Zrušit</button>
-        <button class="s-btn primary" type="submit">Uložit nové heslo</button>
-      </div>
-    </form>
-  </section>
+  <h2 class="s-grp">Osobní informace</h2>
 
   <!-- ===== BODY (v5.12) ===== -->
   <section class="s-card" aria-labelledby="s-body-h" id="s-body">
@@ -70,12 +29,14 @@
     <div class="s-row">
       <div class="s-txt"><b id="s-pts">—</b><small id="s-pts-note"></small></div>
     </div>
-    <div class="s-row">
-      <div class="s-txt"><b id="s-slots">—</b><small id="s-slots-note"></small></div>
-      <button class="s-btn" id="s-slot-buy" type="button" hidden>Koupit slot</button>
-    </div>
     <details class="s-badges"><summary>Jak získat a utratit body</summary><ul id="s-pts-ways"></ul></details>
     <details class="s-badges"><summary>Poslední pohyby</summary><ul id="s-pts-hist"></ul></details>
+  </section>
+
+  <!-- ===== SLOTY SOUKROMÝCH TRAS ===== -->
+  <section class="s-card" aria-labelledby="s-slots-h" id="s-slots-card">
+    <h2 id="s-slots-h">Soukromé trasy <small id="s-slots">—</small></h2>
+    <div class="s-slotlist" id="s-slot-list"><p class="s-hint">Načítám…</p></div>
   </section>
 
   <!-- ===== PROFIL JEZDCE (v4.3) ===== -->
@@ -123,6 +84,51 @@
     <p class="s-hint s-ach-intro">Odznaky získáváš za jízdy podle našich navigací a za aktivitu na webu. Projetí trasy se počítá od 20 % její délky.</p>
     <p class="s-hint s-bonus" data-pts="reward_badge" data-pts-tpl="Za získání každého nového odznaku získáš {p}." hidden></p>
     <div class="s-ach" id="s-ach"></div>
+  </section>
+
+  <h2 class="s-grp">Nastavení</h2>
+
+  <!-- ===== ÚČET ===== -->
+  <section class="s-card" aria-labelledby="s-ucet">
+    <h2 id="s-ucet">Účet</h2>
+    <div class="s-row">
+      <div class="s-txt"><b id="s-name">—</b><small id="s-role"></small></div>
+      <button class="s-btn danger" id="s-logout" type="button">Odhlásit se</button>
+    </div>
+    <div class="s-row" id="s-admin-row" hidden>
+      <div class="s-txt"><b>Admin sekce</b><small>uživatelé, projetí tras, archiv smazaných tras</small></div>
+      <a class="s-btn" href="admin.html">Otevřít</a>
+    </div>
+    <div class="s-row">
+      <div class="s-txt"><b>Přezdívka</b><small>jméno, pod kterým tě vidí ostatní</small></div>
+      <button class="s-btn" id="s-nick-open" type="button" aria-expanded="false" aria-controls="s-nick">Změnit</button>
+    </div>
+    <form class="s-form" id="s-nick" hidden>
+      <label for="cn-nick">Nová přezdívka</label>
+      <input type="text" id="cn-nick" autocomplete="nickname" required minlength="2" maxlength="40">
+      <div class="s-msg" id="cn-msg" aria-live="polite"></div>
+      <div class="s-form-btns">
+        <button class="s-btn" type="button" id="s-nick-cancel">Zrušit</button>
+        <button class="s-btn primary" type="submit">Uložit přezdívku</button>
+      </div>
+    </form>
+    <div class="s-row">
+      <div class="s-txt"><b>Heslo</b><small>změna hesla k účtu</small></div>
+      <button class="s-btn" id="s-pw-open" type="button" aria-expanded="false" aria-controls="s-pw">Změnit</button>
+    </div>
+    <form class="s-form" id="s-pw" hidden>
+      <label for="cp-current">Současné heslo</label>
+      <input type="password" id="cp-current" autocomplete="current-password" required minlength="4">
+      <label for="cp-new">Nové heslo</label>
+      <input type="password" id="cp-new" autocomplete="new-password" required minlength="4">
+      <label for="cp-confirm">Nové heslo znovu</label>
+      <input type="password" id="cp-confirm" autocomplete="new-password" required minlength="4">
+      <div class="s-msg" id="cp-msg" aria-live="polite"></div>
+      <div class="s-form-btns">
+        <button class="s-btn" type="button" id="s-pw-cancel">Zrušit</button>
+        <button class="s-btn primary" type="submit">Uložit nové heslo</button>
+      </div>
+    </form>
   </section>
 
   <!-- ===== NAVIGACE ===== -->
@@ -176,14 +182,14 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.225"></script>
-<script src="public/errors.js?v=5.225"></script>
-<script src="public/rider.js?v=5.225"></script>
-<script src="public/header.js?v=5.225"></script>
-<script src="public/pwa.js?v=5.225"></script>
-<script src="public/sound.js?v=5.225"></script>
-<script src="public/people.js?v=5.225"></script>
-<script src="public/areas-editor.js?v=5.225"></script>
-<script src="public/settings.js?v=5.225"></script>
+<script src="public/config.js?v=5.226"></script>
+<script src="public/errors.js?v=5.226"></script>
+<script src="public/rider.js?v=5.226"></script>
+<script src="public/header.js?v=5.226"></script>
+<script src="public/pwa.js?v=5.226"></script>
+<script src="public/sound.js?v=5.226"></script>
+<script src="public/people.js?v=5.226"></script>
+<script src="public/areas-editor.js?v=5.226"></script>
+<script src="public/settings.js?v=5.226"></script>
 </body>
 </html>
