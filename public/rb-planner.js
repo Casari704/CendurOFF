@@ -292,9 +292,9 @@ function renderEditor(){
   h += '<fieldset' + (canEdit ? '' : ' disabled') + '>';
   if(!it.kind){
     h += '<div class="rb-tulip-box">' + tulipEditorSVG(it) + '<div style="display:flex;flex-direction:column;gap:8px">' +
-      '<div style="font-size:0.78rem;font-weight:600;color:#444;line-height:1.3">Táhni žlutý konec šipky (výjezd) nebo šedé konce odboček.</div>' +
+      '<div style="font-size:var(--fs-xs);font-weight:600;color:#444;line-height:1.3">Táhni žlutý konec šipky (výjezd) nebo šedé konce odboček.</div>' +
       '<div class="rb-angle"><button class="rb-sm" type="button" data-a="-5" aria-label="Výjezd o 5° vlevo">−5°</button><output>' + (it.exit > 0 ? '+' : it.exit < 0 ? '−' : '') + Math.abs(it.exit) + '°</output><button class="rb-sm" type="button" data-a="5" aria-label="Výjezd o 5° vpravo">+5°</button></div>' +
-      '<b style="text-transform:uppercase;font-size:0.9rem">' + esc(RB.dirName(it.exit, it.round)) + '</b></div></div>';
+      '<b style="text-transform:uppercase;font-size:var(--fs-sm)">' + esc(RB.dirName(it.exit, it.round)) + '</b></div></div>';
     h += '<div class="rb-sec"><div class="t">ODBOČKY <small>(ostatní cesty v křižovatce)</small></div><div class="rb-sides">' +
       (it.sides || []).map((a, k) => '<button type="button" data-rs="' + k + '" title="Odebrat">' + (a > 0 ? '+' : '') + a + '° ×</button>').join('') +
       '<button type="button" id="rb-add-side">+ odbočka</button></div></div>';
@@ -313,7 +313,7 @@ function renderEditor(){
     '<label for="rb-sub">DOPLŇUJÍCÍ POZNÁMKA</label><input type="text" id="rb-sub" maxlength="120" value="' + esc(it.sub || '') + '" placeholder="' + esc(RB.subLabel(Object.assign({}, it, { sub:'' })) || 'např. kamenitý sjezd, držet se vlevo') + '"></div>';
   h += '<label class="rb-check"><input type="checkbox" id="rb-review"' + (it.review ? ' checked' : '') + '> Ke kontrole</label>';
   h += '<div class="rb-ed-foot">' + (it.kind ? '<span></span>' : '<button class="btn-rb warn" id="rb-del" type="button">Smazat instrukci</button>') +
-    '<span style="font-size:0.78rem;color:#555;align-self:center">' + (it.src === 'manual' ? 'přidáno ručně' : it.edited ? 'automaticky, upraveno' : 'automaticky') + '</span></div>';
+    '<span style="font-size:var(--fs-xs);color:#555;align-self:center">' + (it.src === 'manual' ? 'přidáno ručně' : it.edited ? 'automaticky, upraveno' : 'automaticky') + '</span></div>';
   h += '</fieldset>';
   $('rb-ed').innerHTML = h;
   bindEditor(it);

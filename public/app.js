@@ -1215,7 +1215,7 @@ function renderElevationProfile(points){
       <path d="${areaD}" fill="#4F7048" fill-opacity="0.18" stroke="none"></path>
       <path d="${pathD}" fill="none" stroke="#4F7048" stroke-width="2"></path>
     </svg>
-    <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--ink-soft);margin-top:4px;">
+    <div style="display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--ink-soft);margin-top:4px;">
       <span>${Math.round(minEle)} m</span><span>${Math.round(maxEle)} m</span>
     </div>`;
 }

@@ -9,7 +9,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .btn{border-color:var(--gold-line);transition:border-color .15s,background-color .15s;} .btn:hover{border-color:var(--gold-line-hi);}
 
 /* v5.30: nápověda k bodům (plní header.js z pravidel v adminu) */
-.pts-hint{display:block;font-size:0.82rem;color:#8A6B1F;margin:4px 0;}
+.pts-hint{display:block;font-size:var(--fs-sm);color:#8A6B1F;margin:4px 0;}
 .pts-hint[hidden]{display:none !important;}
 .k-form.k-editing .pts-hint{display:none !important;}
 
@@ -81,8 +81,8 @@ body.kom-page::after,body.settings-page::after,body.faq-page::after{content:'';p
 .k-apps,.k-tabs{background:linear-gradient(145deg,#2B3F33 0%,#1E2D24 55%,#18231C 100%);border:1px solid rgba(199,154,62,.55);padding:8px 12px;gap:6px;align-items:center;}
 .k-apps{margin:0;border-bottom:0;border-radius:10px 10px 0 0;padding-bottom:4px;}
 .k-tabs{margin:0 0 20px;border-top:0;border-radius:0 0 10px 10px;padding-top:4px;background:linear-gradient(145deg,#203026 0%,#1A271F 55%,#151F19 100%);}
-.k-apps span,.k-tabs .k-nav-l{flex:none;width:78px;margin:0;padding:0;font:700 0.72rem 'Roboto',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#D9B45F;}
-.k-apps a,.k-tab{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 13px;box-sizing:border-box;border-radius:7px;font:700 0.88rem 'Exo 2',sans-serif;letter-spacing:.02em;text-transform:none;box-shadow:none;}
+.k-apps span,.k-tabs .k-nav-l{flex:none;width:78px;margin:0;padding:0;font:700 var(--fs-xs) 'Roboto',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#D9B45F;}
+.k-apps a,.k-tab{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 13px;box-sizing:border-box;border-radius:7px;font:700 var(--fs-sm) 'Exo 2',sans-serif;letter-spacing:.02em;text-transform:none;box-shadow:none;}
 .k-tab{background:rgba(255,255,255,.045);border:1px solid #3A5041;color:#D8DECF;}
 .k-tab:hover{background:rgba(255,255,255,.09);border-color:#D9BC74;color:#fff;}
 .k-tab.active{background:linear-gradient(135deg,#427653 0%,#2D563C 100%);border-color:#9DB58A;color:#F6F3E8;}
@@ -117,5 +117,18 @@ a.u-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;te
 a.u-link:hover{color:var(--rust,#A8572E);text-decoration-style:solid;}
 
 /* v5.231: ovládací prvky na Webu (rozbalovací nabídky, vyhledávání, pole formulářů) – menší než nadpisy; na iPhonu 16 px kvůli přiblížení při psaní */
-.k-in{font-size:0.9rem;}
-@supports (-webkit-touch-callout:none){ .k-in{font-size:16px;} }
+.k-in{font-size:var(--fs-sm);}
+@supports (-webkit-touch-callout:none){ .k-in{font-size:var(--fs-md);} }
+
+/* v5.233: jednotná typografická škála pro celý web (Atlas, Plánovač, Web, Můj účet, Admin).
+   Velikosti písma se berou jen z těchto 7 stupňů – žádné další hodnoty v kódu nepřidávat. */
+:root{
+  --fs-xs:0.75rem;   /* drobné popisky, štítky, nápovědy */
+  --fs-sm:0.85rem;   /* sekundární text, pole, tlačítka, tabulky */
+  --fs-md:1rem;      /* běžný text */
+  --fs-lg:1.15rem;   /* malý nadpis, název položky */
+  --fs-xl:1.35rem;   /* nadpis sekce */
+  --fs-2xl:1.6rem;   /* nadpis stránky */
+  --fs-3xl:2rem;     /* velký titulek, velká čísla */
+}
+h1{font-size:var(--fs-2xl);} h2{font-size:var(--fs-xl);} h3{font-size:var(--fs-lg);} h4{font-size:var(--fs-md);}

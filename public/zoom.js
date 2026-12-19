@@ -88,7 +88,7 @@
   // v5.153: drobný indikátor úrovně přiblížení (x10, x14 …) v rohu tlačítka „+“; CendurZoom.indicator(map, tlačítko nebo id)
   (function(){
     const st = document.createElement('style');
-    st.textContent = '.zoom-ind-host{position:relative;}.zoom-ind{position:absolute;top:3px;left:0;right:0;text-align:center;font:700 0.62rem/1 system-ui,sans-serif;letter-spacing:0;opacity:.7;pointer-events:none;}';
+    st.textContent = '.zoom-ind-host{position:relative;}.zoom-ind{position:absolute;top:3px;left:0;right:0;text-align:center;font:700 var(--fs-xs)/1 system-ui,sans-serif;letter-spacing:0;opacity:.7;pointer-events:none;}';
     document.head.appendChild(st);
   })();
   function indicator(map, host){
