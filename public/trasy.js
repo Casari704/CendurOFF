@@ -363,8 +363,16 @@
       const t = (await res.json()).data || {}, sf = t.surface || {}, pct = k => Math.round((sf[k] || 0) * 100);
       const bar = SURF.filter(x => (sf[x[0]] || 0) > 0.004).map(x => '<i class="' + x[2] + '" style="width:' + ((sf[x[0]] || 0) * 100).toFixed(1) + '%" title="' + x[1] + ' ' + pct(x[0]) + ' %"></i>').join('');
       const leg = SURF.filter(x => x[0] !== 'nezname' || pct('nezname') > 0).map(x => '<span><i class="' + x[2] + '"></i>' + x[1] + ' <b>' + pct(x[0]) + ' %</b></span>').join('');
-      const ob = []; if(t.fords) ob.push(t.fords + ' ' + (t.fords === 1 ? 'brod' : t.fords < 5 ? 'brody' : 'brodů')); if(t.barriers) ob.push(t.barriers + ' ' + (t.barriers === 1 ? 'závora' : t.barriers < 5 ? 'závory' : 'závor'));
-      box.innerHTML = '<div class="surf-bar">' + bar + '</div><div class="surf-legend">' + leg + '</div>' + (ob.length ? '<p class="surf-obst">Na trase: ' + ob.join(' · ') + '</p>' : '');
+      box.innerHTML = '<div class="surf-bar">' + bar + '</div><div class="surf-legend">' + leg + '</div>';
+      // v5.214: brody a závory v přehledu nahoře mezi ostatními čísly (před Hodnocením)
+      const stats = root.querySelector('.tr-d-stats'), rate = stats && stats.querySelector('.tr-d-rate');
+      if(stats && !stats.querySelector('.tr-st-obst')){
+        [['Brody', t.fords], ['Závory', t.barriers]].forEach(x => {
+          const d = document.createElement('div'); d.className = 'tr-st-obst';
+          d.innerHTML = '<span>' + x[0] + '</span><b>' + (Number(x[1]) || 0) + '</b>';
+          stats.insertBefore(d, rate || null);
+        });
+      }
     }catch(e){ if(my === seq && box) box.innerHTML = '<p class="tr-msg">Povrch teď nejde zjistit.</p>'; }
   }
 
