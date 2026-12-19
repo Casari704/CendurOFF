@@ -83,7 +83,7 @@
   }
   function showTab(tab, scrollId){
     if(tab === 'admin' && !canAdmin) tab = 'osobni';
-    document.querySelectorAll('.s-tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    document.querySelectorAll('.s-tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
     document.querySelectorAll('.s-panel').forEach(p => { p.hidden = p.id !== 'p-' + tab; });
     if(tab === 'admin') loadAdmin();
     if(scrollId) setTimeout(() => { const el = $(scrollId); if(el) el.scrollIntoView({ block:'start' }); }, 60);
