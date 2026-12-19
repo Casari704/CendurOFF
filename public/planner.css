@@ -278,4 +278,4 @@ body.pl-pickmode .leaflet-container{cursor:pointer;}
 
 /* v5.202: šipky směru trasy v plánovači */
 .pl-arrow{background:none;border:0;pointer-events:none;}
-.pl-arrow svg{display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.4));}
+.pl-arrow svg{display:block;}

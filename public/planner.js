@@ -944,7 +944,7 @@ let arrowTimer = null;
 function scheduleArrows(){ clearTimeout(arrowTimer); arrowTimer = setTimeout(drawArrows, 120); }
 function arrowIcon(ang, size, op){
   return L.divIcon({ className:'pl-arrow', iconSize:[size, size], iconAnchor:[size/2, size/2],
-    html:'<svg viewBox="0 0 18 18" width="' + size + '" height="' + size + '" style="opacity:' + op + ';transform:rotate(' + ang.toFixed(1) + 'deg)"><path d="M4 4 L14.5 9 L4 14 L7 9 Z" fill="#fff" stroke="#14301f" stroke-width="0.7" stroke-linejoin="round"/></svg>' });
+    html:'<svg viewBox="0 0 18 18" width="' + size + '" height="' + size + '" style="opacity:' + op + ';transform:rotate(' + ang.toFixed(1) + 'deg)"><path d="M5 4.5 L13.5 9 L5 13.5 L7.2 9 Z" fill="#fff"/></svg>' });
 }
 // šipky podél bodů [lat, lon, …]; vrací počet šipek (maxN = strop, area = jen šipky uvnitř zobrazené oblasti)
 function arrowsAlong(pts, z, spacing, size, op, maxN, area){
@@ -982,7 +982,7 @@ function drawArrows(){
   if(segs.length){
     const pts = [];
     for(let i = 0; i < segs.length; i++){ const g = segGeometry(i); for(let k = (i ? 1 : 0); k < g.length; k++) pts.push(g[k]); }
-    arrowsAlong(pts, z, 350, 14, 0.95, 60, null);
+    arrowsAlong(pts, z, 350, 13, 0.95, 60, null);
   }
   // ostatní (nevybrané) trasy – jen ty, které zasahují do zobrazené části mapy, nejvýš 150 šipek celkem
   if(settings.showRoutes || joinMode){
@@ -996,7 +996,7 @@ function drawArrows(){
       if(!p || p.length < 2) continue;
       if(!r._bb){ let a = 90, b = 90 * -1, c = 180, d = -180; for(let k = 0; k < p.length; k += Math.max(1, Math.floor(p.length / 300))){ a = Math.min(a, p[k][0]); b = Math.max(b, p[k][0]); c = Math.min(c, p[k][1]); d = Math.max(d, p[k][1]); } r._bb = L.latLngBounds([a, c], [b, d]); }
       if(!view.intersects(r._bb)) continue;
-      left -= arrowsAlong(p, z, 450, 12, 0.75, left, view);
+      left -= arrowsAlong(p, z, 450, 11, 0.8, left, view);
     }
   }
 }
