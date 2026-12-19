@@ -2,7 +2,7 @@
 // CendurOFF – hlášení chyb do adminu (v4.3), na všech stránkách
 // Zachytí chybu skriptu (i nezachycenou chybu v async kódu) a pošle ji na server; admin ji
 // uvidí v admin.html → „Chyby z telefonů“. Stejná chyba se z jedné stránky pošle jen jednou,
-// nejvýš 10 hlášení na jedno otevření stránky. Chyby rozšíření prohlížeče se ignorují.
+// nejvýš 10 hlášení na jedno otevření stránky. Chyby rozšíření prohlížeče a vestavěných prohlížečů Facebooku/Instagramu se ignorují.
 // ---------------------------------------------------------------
 (function(){
   const sent = new Set();
@@ -15,6 +15,7 @@
       if(/^Script error\.?$/.test(message)) return;                       // cizí skript bez detailu
       if(/Failed to fetch|NetworkError|Load failed|network error/i.test(message)) return;   // výpadek sítě není chyba webu
       if(stack && /(chrome|moz|safari)-extension:\/\//.test(stack)) return;  // rozšíření prohlížeče
+      if(/Java object is gone|Error invoking postMessage/i.test(message) || (stack && /iabjs:\/\//.test(stack))) return;   // v5.237: vestavěný prohlížeč Facebooku/Instagramu (jejich vlastní skript, ne chyba webu)
       sent.add(message); count++;
       let appVersion = null;
       try{ if(window.CendurApp && window.CendurApp.version) appVersion = String(window.CendurApp.version()); }catch(e){}
