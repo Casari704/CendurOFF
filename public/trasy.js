@@ -367,7 +367,7 @@
       // v5.214: brody a závory v přehledu nahoře mezi ostatními čísly (před Hodnocením)
       const stats = root.querySelector('.tr-d-stats'), rate = stats && stats.querySelector('.tr-d-rate');
       if(stats && !stats.querySelector('.tr-st-obst')){
-        [['Brody', t.fords], ['Závory', t.barriers]].forEach(x => {
+        [['Brody', t.fords]].forEach(x => {
           const d = document.createElement('div'); d.className = 'tr-st-obst';
           d.innerHTML = '<span>' + x[0] + '</span><b>' + (Number(x[1]) || 0) + '</b>';
           stats.insertBefore(d, rate || null);

@@ -1248,7 +1248,6 @@ function renderTerrainBox(t){
   const legend = SURF.filter(x => x.k !== 'nezname' || pct('nezname') > 0).map(x => `<span><i class="${x.cls}"></i>${x.label} <b>${pct(x.k)} %</b></span>`).join('');
   const obst = [];
   if(t.fords) obst.push(`${t.fords} ${t.fords === 1 ? 'brod' : t.fords < 5 ? 'brody' : 'brodů'}`);
-  if(t.barriers) obst.push(`${t.barriers} ${t.barriers === 1 ? 'závora' : t.barriers < 5 ? 'závory' : 'závor'}`);
   return `<h3>Povrch trasy</h3>
     <div class="surf-bar">${bar}</div>
     <div class="surf-legend">${legend}</div>

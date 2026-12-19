@@ -11,9 +11,8 @@
   const DOT = { f:'#1E88E5', b:'#C62828' };
   const KINDS = {
     f: { key:'fordsOn', id:'ford-toggle', label:'Brody', cls:'osm-ford',
-         svg:'<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5V16c-2 0-2 1.5-4 1.5S16 16 14 16s-2 1.5-4 1.5S8 16 6 16s-2 1.5-4 1.5zm0 4c2 0 2-1.5 4-1.5S8 19 10 19s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5V20c-2 0-2 1.5-4 1.5S16 20 14 20s-2 1.5-4 1.5S8 20 6 20s-2 1.5-4 1.5zM7 4h10l-2 8H9z"/></svg>' },
-    b: { key:'barriersOn', id:'barrier-toggle', label:'Závory', cls:'osm-barrier',
-         svg:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="6" rx="1.5" fill="#fff"/><path d="M6 9h3l-3 6H3zm7 0h3l-3 6h-3zm7 0h2v2l-2 4h-3z" fill="#C62828"/></svg>' }
+         svg:'<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5V16c-2 0-2 1.5-4 1.5S16 16 14 16s-2 1.5-4 1.5S8 16 6 16s-2 1.5-4 1.5zm0 4c2 0 2-1.5 4-1.5S8 19 10 19s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5V20c-2 0-2 1.5-4 1.5S16 20 14 20s-2 1.5-4 1.5S8 20 6 20s-2 1.5-4 1.5zM7 4h10l-2 8H9z"/></svg>' }
+    // v5.216: závory se na mapě nezobrazují (OSM jich u cest hlásí příliš mnoho, většinou průjezdných)
   };
   const BARRIER_NAMES = { gate:'Brána', lift_gate:'Závora', swing_gate:'Otočná závora', chain:'Řetěz přes cestu', bar:'Tyč přes cestu',
     log:'Kmen přes cestu', jersey_barrier:'Betonová zábrana', block:'Betonové bloky', kissing_gate:'Průchod jen pro pěší',
@@ -31,7 +30,7 @@
 
   function say(msg, ms){ if(typeof window.toast === 'function') window.toast(msg, ms); }
   function esc(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-  function anyOn(){ return on.f || on.b; }
+  function anyOn(){ return !!on.f; }
 
   function makeMarker(it){
     const [, lat, lon, typ, a, b] = it, K = KINDS[typ];
