@@ -479,6 +479,14 @@ window.CendurPickGpx = function(){
   }
   { let q = 0; new MutationObserver(() => { if(!q){ q = 1; requestAnimationFrame(() => { q = 0; fillPts(false); }); } }).observe(document.documentElement, { childList:true, subtree:true });
     document.addEventListener('DOMContentLoaded', () => fillPts(false)); }
+  // v5.212: jméno uživatele jako odkaz do Zpráv (konverzace s ním); u sebe samého a u smazaných účtů jen text
+  function userLink(id, name, selfId){
+    const n = String(name == null ? '' : name).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const me = selfId != null ? selfId : (user && user.id);
+    id = Number(id);
+    if(!id || !name || (me != null && Number(me) === id)) return n;
+    return '<a class="u-link" href="komunita.html#zpravy-u=' + id + '" title="Napsat zprávu">' + n + '</a>';
+  }
   function setUser(u){
     user = u || null;
     showScope();
@@ -633,7 +641,7 @@ window.CendurPickGpx = function(){
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { userLink, addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

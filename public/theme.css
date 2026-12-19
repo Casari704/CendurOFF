@@ -111,3 +111,7 @@ body.kom-page::after,body.settings-page::after,body.faq-page::after{content:'';p
 .tr-back{color:#A9CB9E;} #tr-root:has(.tr-d-top) .tr-back{color:var(--moss);}
 /* vedlejší tlačítka zůstávají světlá (oranžový přechod je překrýval) */
 .k-btn.k-ghost{background:linear-gradient(180deg,#FFFFFF,#F4EEDD);color:var(--ink);} .k-btn.k-ghost:hover{background:#fff;}
+
+/* v5.212: jméno uživatele = odkaz na konverzaci ve Zprávách */
+a.u-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;text-decoration-color:rgba(199,154,62,.8);cursor:pointer;}
+a.u-link:hover{color:var(--rust,#A8572E);text-decoration-style:solid;}

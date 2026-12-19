@@ -222,7 +222,7 @@
       '<a class="tr-back" href="#trasy">← Všechny trasy</a>' +
       '<div class="tr-d-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '<a class="tr-rb" hidden></a></div>' +
       '<h3 class="tr-d-name">' + esc(r.name) + '</h3>' +
-      '<div class="tr-d-by">Autor ' + esc(r.owner_display) + ' · přidáno ' + day(r.created_at) + (r.gpx_updated_at ? ' · GPX aktualizováno ' + day(r.gpx_updated_at) : '') + '</div>' +
+      '<div class="tr-d-by">Autor ' + (window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(r.owner_id, r.owner_display) : esc(r.owner_display)) + ' · přidáno ' + day(r.created_at) + (r.gpx_updated_at ? ' · GPX aktualizováno ' + day(r.gpx_updated_at) : '') + '</div>' +
       '<div class="tr-d-rider"></div><div class="tr-d-ridden" hidden></div>' +
       (r.description ? '<div class="tr-desc tr-d-desc">' + esc(r.description).replace(/\n/g, '<br>') + (r.description_by && Number(r.description_by) !== Number(r.owner_id) && r.description_by_display ? '<div class="tr-desc-by">Popis doplnil(a) ' + esc(r.description_by_display) + '</div>' : '') + '</div>' : '') +
       '<div class="tr-d-stats">' + stat('Vzdálenost', num(r.distance_km) + ' km') +

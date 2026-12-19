@@ -1374,7 +1374,7 @@ async function openDetail(id){
         <img class="photo-thumb" data-index="${i}" src="${escapeHtml(p.data_url)}" alt="Fotka trasy ${escapeHtml(route.name)}" title="Zvětšit fotku">
         ${p.is_main ? '<span class="main-badge">HLAVNÍ</span>' : ''}
         ${isOwner || (currentUser && p.user_id === currentUser.id) ? `<button class="delete-photo-btn" data-photo="${p.id}" title="Smazat fotku">×</button>` : ''}
-        ${p.user_id && p.user_id !== route.owner_id && p.user_display ? `<span class="photo-by">📷 ${escapeHtml(p.user_display)}</span>` : ''}
+        ${p.user_id && p.user_id !== route.owner_id && p.user_display ? `<span class="photo-by">📷 ${window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(p.user_id, p.user_display) : escapeHtml(p.user_display)}</span>` : ''}
         ${isOwner && !p.is_main ? `<button class="set-main-btn" data-photo="${p.id}">Nastavit jako hlavní</button>` : ''}
       </div>`;
   }).join('');
@@ -1389,7 +1389,7 @@ async function openDetail(id){
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
     ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit problém</button>'}
     <div class="detail-ridden" id="detail-ridden" data-route-id="${route.id}" hidden></div>
-    <div class="detail-owner">Přidal(a) ${escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
+    <div class="detail-owner">Přidal(a) ${window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(route.owner_id, route.owner_display) : escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
     ${renderRatingBlock(route)}
     ${renderReviewsBlock(reviews)}

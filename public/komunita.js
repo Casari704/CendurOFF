@@ -10,6 +10,8 @@
   const num = n => (Number(n) || 0).toLocaleString('cs-CZ');
   let me = null, meId = null;
   const roleTag = r => ({ admin:' (admin)', moderator:' (moderátor)' }[r] || '');
+  // v5.212: nick jako odkaz na konverzaci ve Zprávách (u sebe a u smazaných účtů jen text); vrací HTML
+  const ulink = (id, nick, role) => (nick && window.CendurHeader && window.CendurHeader.userLink ? window.CendurHeader.userLink(id, nick, typeof meId === 'undefined' ? undefined : meId) : esc(nick || 'smazaný účet')) + esc(roleTag(role));
   const isMod = () => !!(me && (me.role === 'admin' || me.role === 'moderator'));
 
   async function api(path){
@@ -34,7 +36,7 @@
     if(!rows.length){ box.innerHTML = '<p class="k-empty">Zatím tu nikdo není.</p>'; return; }
     rows.length = Math.min(rows.length, 10);
     box.innerHTML = '<table class="k-t"><thead><tr><th class="num">#</th><th>Nick</th><th class="num">Najeto</th><th>Hodnost</th><th>Odznaky</th><th class="num">Projeté trasy</th><th class="num">Přidané trasy</th></tr></thead><tbody>' +
-      rows.map((u, i) => '<tr class="' + (i === 0 ? 'top1 ' : '') + (u.id === meId ? 'me' : '') + '"><td class="pos num">' + (i + 1) + '.</td><td class="nick">' + esc(u.nick) + esc(u.tag) + '</td>' +
+      rows.map((u, i) => '<tr class="' + (i === 0 ? 'top1 ' : '') + (u.id === meId ? 'me' : '') + '"><td class="pos num">' + (i + 1) + '.</td><td class="nick">' + ulink(u.id, u.nick) + esc(u.tag) + '</td>' +
         '<td class="num big">' + (R ? R.fmtKm(u.km) : num(u.km) + ' km') + '</td>' +
         '<td>' + (u.rank ? u.rank.icon + ' ' + esc(u.rank.name) : '') + '</td>' +
         '<td class="k-ach">' + (u.ach.length ? u.ach.map(a => '<span title="' + esc(a.name) + '">' + a.icon + '</span>').join('') : '—') + '</td>' +
@@ -226,7 +228,7 @@
     const art = document.createElement('article'); art.className = 'k-post'; art.dataset.id = p.id; art.dataset.photos = JSON.stringify(p.photos || []);
     art.dataset.title = p.title;
     const meta = document.createElement('div'); meta.className = 'k-pmeta';
-    meta.textContent = (p.nick || 'smazaný účet') + roleTag(p.role) + ' · ' + fmtDate(p.created_at) + (p.updated_at ? ' · upraveno' : '');
+    meta.innerHTML = ulink(p.user_id, p.nick, p.role) + esc(' · ' + fmtDate(p.created_at) + (p.updated_at ? ' · upraveno' : ''));
     if(me && (isMod() || p.user_id === meId)){
       const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'k-del k-edit'; ed.textContent = 'Upravit'; ed.dataset.edit = p.id;
       const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.delpost = p.id;
@@ -267,7 +269,7 @@
   function commentEl(c){
     const row = document.createElement('div'); row.className = 'k-cm'; row.dataset.cid = c.id;
     const head = document.createElement('div'); head.className = 'k-mh';
-    const nick = document.createElement('b'); nick.textContent = (c.nick || 'smazaný účet') + roleTag(c.role);
+    const nick = document.createElement('b'); nick.innerHTML = ulink(c.user_id, c.nick, c.role);
     const time = document.createElement('span'); time.textContent = fmtTime(c.created_at);
     head.appendChild(nick); head.appendChild(time);
     if(c.user_id === meId || isMod()){ const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.delcm = c.id; head.appendChild(del); }
@@ -482,7 +484,7 @@
     const ml = document.createElement('a'); ml.href = mapLink(e.place, e.title); ml.textContent = 'na mapě'; pl.appendChild(ml);
     det.appendChild(pl);
     const meta = document.createElement('div'); meta.className = 'k-pmeta';
-    meta.textContent = 'Přidal ' + (e.nick || 'smazaný účet') + roleTag(e.role);
+    meta.innerHTML = 'Přidal ' + ulink(e.user_id, e.nick, e.role);
     if(me && (isMod() || e.user_id === meId)){
       const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'k-del k-edit'; ed.textContent = 'Upravit'; ed.dataset.eedit = e.id;
       const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.edel = e.id;
@@ -681,7 +683,7 @@
     if(p.lat != null){ const c = document.createElement('span'); c.className = 'k-coords'; c.textContent = ' · ' + Number(p.lat).toFixed(5) + ', ' + Number(p.lon).toFixed(5); loc.appendChild(c); }
     art.appendChild(loc);
     const meta = document.createElement('div'); meta.className = 'k-pmeta';
-    meta.textContent = 'Přidal ' + (p.nick || 'smazaný účet') + roleTag(p.role) + ' · ' + fmtDate(p.created_at);
+    meta.innerHTML = 'Přidal ' + ulink(p.user_id, p.nick, p.role) + esc(' · ' + fmtDate(p.created_at));
     if(me && (isMod() || p.user_id === meId)){
       const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'k-del k-edit'; ed.textContent = 'Upravit'; ed.dataset.pedit = p.id;
       const del = document.createElement('button'); del.type = 'button'; del.className = 'k-del'; del.textContent = 'Smazat'; del.dataset.pdel = p.id;
@@ -851,7 +853,7 @@
     const rank = R ? R.badgeFor(it.km) : null;
     let h = '<div class="k-rv-route"><a href="index.html?atlas=1&trasa=' + encodeURIComponent(it.route_id) + '">' + esc(it.route_name) + '</a>' +
       (it.stars ? rvStars(it.stars) : '') + '<span class="k-rv-date">' + esc(rvDate(it.ts)) + '</span></div>' +
-      '<div class="k-rv-head"><b>' + esc(it.nick) + esc(roleTag(it.role)) + '</b>' +
+      '<div class="k-rv-head"><b>' + ulink(it.user_id, it.nick, it.role) + '</b>' +
       (rank ? '<span class="k-rv-rank" title="' + esc(rank.name) + '">' + rank.icon + '</span>' : '') +
       (it.rode ? '<span class="k-rv-rode" title="Tuto trasu projel/a s navigací nebo záznamem v CendurOFF">Projel/a</span>' : '') + '</div>';
     if(it.text) h += '<div class="k-rv-text"></div>';
