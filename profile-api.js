@@ -140,16 +140,17 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
       const m = Number(req.body && req.body.meters);
       if (!Number.isFinite(m) || m <= 0) return res.status(400).json({ error: 'Neplatná vzdálenost.' });
       const r = await pool.query(
-        `UPDATE users SET
+        `WITH o AS (SELECT ride_m AS before FROM users WHERE id = $1)
+         UPDATE users SET
            ride_m = ride_m + LEAST($2::double precision, $3::double precision,
              GREATEST(30, EXTRACT(EPOCH FROM (now() - COALESCE(ride_m_at, now() - interval '5 minutes')))) * $4::double precision),
            ride_m_at = now()
          WHERE id = $1
-         RETURNING ride_m`,
+         RETURNING ride_m, (SELECT before FROM o) AS before`,
         [req.user.id, m, KM_MAX_PER_REQUEST_M, KM_MAX_SPEED_MS]
       );
       if (!r.rows[0]) return res.status(404).json({ error: 'Účet nenalezen.' });
-      res.json({ km: Math.round(r.rows[0].ride_m / 100) / 10 });
+      res.json({ km: Math.round(r.rows[0].ride_m / 100) / 10, accepted: Math.round((Number(r.rows[0].ride_m) || 0) - (Number(r.rows[0].before) || 0)) });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Kilometry se nepodařilo uložit.' }); }
   });
 

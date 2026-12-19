@@ -81,7 +81,25 @@
 
   // ---------- počítadlo km ----------
   const ACC_MAX = 35, MAX_SPEED = 60, GAP_MS = 30000, FLUSH_M = 1000, FLUSH_MS = 60000;
-  let last = null, pending = 0, lastFlush = Date.now(), sending = false;
+  let last = null, pending = 0, lastFlush = Date.now(), sending = false, retryAt = 0, fails = 0;
+  // v5.255: neodeslané metry se průběžně ukládají do paměti telefonu (podle účtu), aby se neztratily při zavření appky
+  // ani při dlouhém výpadku dat; po dalším spuštění se dodatečně odešlou.
+  const KQ = 'cenduroff.kmq';
+  function uid(){ try{ const t = token(); return t ? Number(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id) || 0 : 0; }catch(e){ return 0; } }
+  let saved = 0;
+  function persist(force){
+    if(!force && Math.abs(pending - saved) < 100) return;
+    saved = pending;
+    try{ if(pending >= 1) localStorage.setItem(KQ, JSON.stringify({ u: uid(), m: Math.round(pending) })); else localStorage.removeItem(KQ); }catch(e){}
+  }
+  function restore(){
+    try{
+      const q = JSON.parse(localStorage.getItem(KQ) || 'null'); if(!q || !q.m) return;
+      const u = uid(); if(!u || q.u !== u) return;          // jiný účet / nepřihlášen – nechat být
+      pending += Math.min(Number(q.m) || 0, 200000); saved = pending;
+      if(pending >= 10) setTimeout(() => flush(), 4000);
+    }catch(e){}
+  }
   function hav(a, b){
     const R = 6371000, toR = Math.PI / 180;
     const dLat = (b[0] - a[0]) * toR, dLon = (b[1] - a[1]) * toR;
@@ -98,26 +116,38 @@
       const d = hav(last.p, p), dt = (now - last.t) / 1000;
       if(d / Math.max(dt, 0.5) > MAX_SPEED) return;           // skok – bod zahodit, starý ponechat
       if(d < Math.max(5, c.accuracy / 2)) return;              // šum na místě – počkat na větší posun
-      pending += d;
+      pending += d; persist(false);
     }
     last = { p, t: now };
     if(pending >= FLUSH_M || (pending > 50 && now - lastFlush > FLUSH_MS)) flush();
   }
   function flush(keepalive){
-    if(sending || pending < 10 || !token()) return;
+    if(sending || pending < 10 || !token() || Date.now() < retryAt) return;
     const m = Math.round(pending);
-    pending = 0; lastFlush = Date.now(); sending = true;
+    pending = 0; lastFlush = Date.now(); sending = true; persist(true);
+    // zpět do fronty; po chybě se čeká čím dál déle (1, 2, 4 … nejvýš 10 min), po úspěchu se začíná znovu
+    const back = (x, wait) => { pending += x; if(wait){ fails++; retryAt = Date.now() + Math.min(600000, 60000 * Math.pow(2, fails - 1)); } else retryAt = Date.now() + 60000; persist(true); };
     const api = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
     fetch(api + '/api/profile/km', {
       method:'POST', credentials:'include', keepalive: !!keepalive,
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token() },
       body: JSON.stringify({ meters: m })
-    }).then(r => { if(!r.ok && r.status >= 500) pending += m; })
-      .catch(() => { pending += m; })                          // bez signálu – zkusí se příště
+    }).then(async r => {
+        if(!r.ok){ if(r.status >= 500 || r.status === 401 || r.status === 429) back(m, true); return; }
+        fails = 0;
+        // server může přijmout míň, než přišlo (strop podle času) – zbytek se pošle příště
+        try{ const d = await r.json(); if(d && typeof d.accepted === 'number' && d.accepted < m - 5) back(m - d.accepted, false); }catch(e){}
+      })
+      .catch(() => back(m, true))                              // bez signálu – zkusí se později
       .finally(() => { sending = false; });
   }
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flush(true); });
-  window.addEventListener('pagehide', () => flush(true));
+  window.addEventListener('pagehide', () => { flush(true); persist(true); });
+  // čas od času se zkusí poslat i to, co zbylo (výpadek dat, strop serveru) – bez jízdy a bez čekání na restart
+  setInterval(() => { if(pending >= 10 && !sending && Date.now() >= retryAt) flush(); }, 60000);
+  window.addEventListener('online', () => { retryAt = 0; flush(); });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && pending >= 10) flush(); });
+  restore();
 
   // ---------- v4.4: okno „Získal jsi odznak“ (jednou za účet – co už viděl, si pamatuje server) ----------
   const API = () => window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
