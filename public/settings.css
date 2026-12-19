@@ -141,3 +141,6 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-slotcard summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid #8A6A25;border-bottom:2px solid #8A6A25;transform:rotate(45deg);transition:transform .15s;}
 .s-slotcard details[open] summary::after{transform:rotate(-135deg);}
 .s-slotcard summary small{letter-spacing:0;text-transform:none;font-size:.85rem;color:var(--ink-soft);}
+.s-slot[hidden]{display:none;}
+.s-slot.more{cursor:pointer;background:transparent;}
+.s-slot.more:hover{background:rgba(199,154,62,.15);}

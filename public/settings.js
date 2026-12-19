@@ -29,17 +29,18 @@
     let items = sl.routes;   // v5.227: seznam přichází z /api/points/me (jen trasy, které slot opravdu zabírají; záznamy jízd ne)
     if(!items){ items = []; try{ const r = await api('/api/trasy?scope=personal&limit=100&sort=new'); items = (r && r.items) || []; }catch(e){} }
     const n = Math.max(sl.limit, items.length);
+    const SHOW = 4, open = box.dataset.all === '1';   // v5.227: napřed 4 řádky, zbytek po „Zobrazit další“
     let h = '';
     for(let i = 0; i < n; i++){
       const r = items[i];
+      const hid = !open && i >= SHOW ? ' hidden' : '';
       h += r
-        ? '<a class="s-slot" href="komunita.html#trasy/' + r.id + '"><i>' + (i + 1) + '</i><span>' + escH(r.name) + '</span>' + (r.distance_km ? '<small>' + Math.round(r.distance_km) + ' km</small>' : '') + '</a>'
-        : '<div class="s-slot empty"><i>' + (i + 1) + '</i><span>Volný slot</span></div>';
+        ? '<a class="s-slot"' + hid + ' href="komunita.html#trasy/' + r.id + '"><i>' + (i + 1) + '</i><span>' + escH(r.name) + '</span>' + (r.distance_km ? '<small>' + Math.round(r.distance_km) + ' km</small>' : '') + '</a>'
+        : '<div class="s-slot empty"' + hid + '><i>' + (i + 1) + '</i><span>Volný slot</span></div>';
     }
+    if(!open && n > SHOW) h += '<button class="s-slot more" id="s-slot-more" type="button"><i>…</i><span>Zobrazit další</span><small>' + (n - SHOW) + '</small></button>';
     h += '<button class="s-slot buy" id="s-slot-buy" type="button"><i>+</i><span>Koupit další slot</span><small>' + price + ' b.</small></button>';
     box.innerHTML = h;
-    const det = $('s-slots-det');
-    if(det && !det.dataset.init){ det.dataset.init = '1'; det.open = n <= 4; }   // víc než 4 položky → zabalené
   }
   async function loadPoints(){
     if(!$('s-pts')) return;   // starší uložená verze stránky bez sekce Body
@@ -65,6 +66,7 @@
       '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromých tras: {p}') + (c.slots_free ? '<li>Tras v soukromých trasách zdarma: ' + c.slots_free + '.</li>' : '');
   }
   document.addEventListener('click', async e => {
+    if(e.target && e.target.closest && e.target.closest('#s-slot-more')){ $('s-slot-list').dataset.all = '1'; $('s-slot-list').querySelectorAll('[hidden]').forEach(x => x.hidden = false); e.target.closest('#s-slot-more').remove(); return; }
     if(!e.target || !e.target.closest || !e.target.closest('#s-slot-buy')) return;
     try{ await api('/api/points/slot', { method:'POST' }); toast('Slot přidán.'); loadPoints(); }catch(err){ toast(err.message, 4000); }
   });

@@ -23,6 +23,7 @@ function makeEnv() {
     if (/SELECT COALESCE\(SUM\(amount\),0\)::int s FROM points_ledger/.test(sql)) return { rows: [{ s: db.ledger.filter(l => l.user_id === p[0] && l.amount > 0 && l.source.startsWith('earn_')).reduce((s, l) => s + l.amount, 0) }] };
     if (/SELECT amount, source, note, created_at FROM points_ledger/.test(sql)) return { rows: db.ledger.filter(l => l.user_id === p[0]).slice(-20) };
     if (/COUNT\(\*\)::int n/.test(sql)) return { rows: [{ n: 0 }] };
+    if (/SELECT id, name, distance_km FROM routes WHERE owner_id=\$1 AND scope='personal'/.test(sql)) return { rows: [] };
     if (/FROM route_downloads/.test(sql) && /SELECT/.test(sql)) return { rows: db.dl.filter(d => d.user_id === p[0] && p[1].includes(d.route_id)).map(d => ({ route_id: d.route_id })) };
     if (/INSERT INTO route_downloads/.test(sql)) { db.dl.push({ user_id: p[0], route_id: p[1] }); return { rows: [] }; }
     if (/FROM routes WHERE id = ANY/.test(sql)) return { rows: p[0].map(i => db.routes[i]).filter(Boolean) };
