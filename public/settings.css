@@ -169,3 +169,13 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-tab-adm:not(.active){color:#EBCB82;}
 /* v5.246: tmavý podklad neaktivních záložek nepřekrývá zlatou čáru pod nimi */
 .s-tab:not(.active){margin-bottom:2px;}
+
+/* v5.250: tabulky Jak získat body / Poslední pohyby - řádky s textem vlevo a hodnotou vpravo */
+#s-pts-ways,#s-pts-hist{display:flex;flex-direction:column;gap:4px;}
+#s-pts-ways li.s-row,#s-pts-hist li.s-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fff;line-height:1.4;}
+#s-pts-ways li.s-row span,#s-pts-hist li.s-row span{min-width:0;}
+#s-pts-ways li.s-row b,#s-pts-hist li.s-row b{white-space:nowrap;color:var(--moss);}
+#s-pts-ways li.s-grp{display:block;border:0;background:none;padding:8px 2px 0;font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A25;}
+#s-pts-ways li.s-hint{display:block;border:0;background:none;padding:2px 2px 0;}
+#s-pts-ways li.s-row span,#s-pts-hist li.s-row span{font-size:var(--fs-sm);line-height:1.4;text-align:left;filter:none;opacity:1;color:#1E2A1E;}
+#s-pts-ways li.s-row b,#s-pts-hist li.s-row b{font-size:var(--fs-sm);}

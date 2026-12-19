@@ -51,19 +51,19 @@
       $('s-pts-note').textContent = d.unlimited ? 'Admin a moderátor stahují zdarma.' : 'Stažení cizí trasy stojí ' + d.price + ' b. Vlastní trasy stahuješ zdarma.';
       renderSlots(d.slots, d.slotPrice);
       const ul = $('s-pts-hist'); ul.innerHTML = '';
-      d.history.forEach(h => { const li = document.createElement('li'); li.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b. · ' + (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); ul.appendChild(li); });
-      if(!d.history.length){ const li = document.createElement('li'); li.textContent = 'Zatím nic.'; ul.appendChild(li); }
+      d.history.forEach(h => { const li = document.createElement('li'); li.className = 's-row'; li.innerHTML = '<span></span><b></b>'; li.firstChild.textContent = (h.note || SRC[h.source] || h.source) + ' · ' + new Date(h.created_at).toLocaleDateString('cs-CZ'); li.lastChild.textContent = (h.amount > 0 ? '+' : '') + h.amount + ' b.'; ul.appendChild(li); });
+      if(!d.history.length){ const li = document.createElement('li'); li.className = 's-row'; li.innerHTML = '<span>Zatím nic.</span>'; ul.appendChild(li); }
     }catch(e){ $('s-pts').textContent = '—'; }
   }
   async function loadWays(){
     const ul = $('s-pts-ways'); if(!ul || !window.CendurHeader) return;
     const c = await window.CendurHeader.ptsRules(); if(!c) return; const b = window.CendurHeader.bodu;
-    const row = (k, t) => c[k] > 0 ? '<li>' + t.replace('{p}', '<b>' + b(c[k]) + '</b>') + '</li>' : '';
-    ul.innerHTML = '<li><b>Získáš:</b></li>' +
+    const row = (k, t) => c[k] > 0 ? '<li class="s-row"><span>' + t.replace(/:?\s*\{p\}/, '') + '</span><b>' + b(c[k]) + '</b></li>' : '';
+    ul.innerHTML = '<li class="s-grp">Získáš</li>' +
       row('reward_route', 'Přidání nové veřejné trasy (od ' + (c.reward_route_min_km || 0) + ' km): {p}') + row('reward_photo', 'Přidání fotky k trase: {p}') + row('reward_review', 'Napsání recenze trasy (od 10 slov): {p}') +
       row('reward_place', 'Přidání nového místa: {p}') + row('reward_event', 'Přidání nové akce: {p}') + row('reward_rank', 'Získání nové hodnosti: {p}') + row('reward_badge', 'Získání nového odznaku: {p}') +
       (c.daily_cap > 0 ? '<li class="s-hint">Maximálně ' + b(c.daily_cap) + ' denně (hodnosti a odznaky se nepočítají).</li>' : '') +
-      '<li><b>Utratíš:</b></li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromých tras: {p}') + (c.slots_free ? '<li>Tras v soukromých trasách zdarma: ' + c.slots_free + '.</li>' : '');
+      '<li class="s-grp">Utratíš</li>' + row('download_price', 'Stažení cizí trasy: {p}') + row('slot_price', 'Další slot soukromých tras: {p}') + (c.slots_free ? '<li class="s-row"><span>Tras v soukromých trasách zdarma</span><b>' + c.slots_free + '</b></li>' : '');
   }
   document.addEventListener('click', async e => {
     if(e.target && e.target.closest && e.target.closest('#s-slot-more')){ $('s-slot-list').dataset.all = '1'; $('s-slot-list').querySelectorAll('[hidden]').forEach(x => x.hidden = false); e.target.closest('#s-slot-more').remove(); return; }
