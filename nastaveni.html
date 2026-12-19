@@ -10,10 +10,10 @@
 <title>CendurOFF Můj účet</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.228">
-<link rel="stylesheet" href="public/settings.css?v=5.228">
+<link rel="stylesheet" href="public/style.css?v=5.229">
+<link rel="stylesheet" href="public/settings.css?v=5.229">
 <style>body.auth-pending .s-wrap{visibility:hidden;}</style>
-<link rel="stylesheet" href="public/theme.css?v=5.228">
+<link rel="stylesheet" href="public/theme.css?v=5.229">
 </head>
 <body class="settings-page auth-pending">
 <header class="topbar" data-page="nastaveni"></header>
@@ -60,6 +60,13 @@
       <p class="s-hint">Km se počítají z každé jízdy se zapnutou navigací (Atlas NAVI – i volná jízda bez vybrané trasy, Roadbook NAVI) nebo se Stopařem – jen ze skutečné polohy GPS, simulace se nepočítá.</p></details>
   </section>
 
+  <section class="s-card" aria-labelledby="odznaky" id="s-ach-card">
+    <h2 id="odznaky">Odznaky <small id="s-ach-count"></small></h2>
+    <p class="s-hint s-ach-intro">Odznaky získáváš za jízdy podle našich navigací a za aktivitu na webu. Projetí trasy se počítá od 20 % její délky.</p>
+    <p class="s-hint s-bonus" data-pts="reward_badge" data-pts-tpl="Za získání každého nového odznaku získáš {p}." hidden></p>
+    <div class="s-ach" id="s-ach"></div>
+  </section>
+
   <!-- ===== ODZNAKY (v4.4) ===== -->
   <section class="s-card" aria-labelledby="s-ob-h" id="oblasti">
     <h2 id="s-ob-h">Oblasti působnosti</h2>
@@ -78,13 +85,6 @@
         <div class="s-btns"><button class="s-btn primary" id="ob-save" type="button">Uložit</button></div>
       </div>
     </details>
-  </section>
-
-  <section class="s-card" aria-labelledby="odznaky" id="s-ach-card">
-    <h2 id="odznaky">Odznaky <small id="s-ach-count"></small></h2>
-    <p class="s-hint s-ach-intro">Odznaky získáváš za jízdy podle našich navigací a za aktivitu na webu. Projetí trasy se počítá od 20 % její délky.</p>
-    <p class="s-hint s-bonus" data-pts="reward_badge" data-pts-tpl="Za získání každého nového odznaku získáš {p}." hidden></p>
-    <div class="s-ach" id="s-ach"></div>
   </section>
 
   <h2 class="s-grp">Nastavení</h2>
@@ -183,14 +183,14 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="public/config.js?v=5.228"></script>
-<script src="public/errors.js?v=5.228"></script>
-<script src="public/rider.js?v=5.228"></script>
-<script src="public/header.js?v=5.228"></script>
-<script src="public/pwa.js?v=5.228"></script>
-<script src="public/sound.js?v=5.228"></script>
-<script src="public/people.js?v=5.228"></script>
-<script src="public/areas-editor.js?v=5.228"></script>
-<script src="public/settings.js?v=5.228"></script>
+<script src="public/config.js?v=5.229"></script>
+<script src="public/errors.js?v=5.229"></script>
+<script src="public/rider.js?v=5.229"></script>
+<script src="public/header.js?v=5.229"></script>
+<script src="public/pwa.js?v=5.229"></script>
+<script src="public/sound.js?v=5.229"></script>
+<script src="public/people.js?v=5.229"></script>
+<script src="public/areas-editor.js?v=5.229"></script>
+<script src="public/settings.js?v=5.229"></script>
 </body>
 </html>

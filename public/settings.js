@@ -138,12 +138,16 @@
     const list = R.achievements(p.stats, p.earned).sort((a, b) => (b.got - a.got) || (b.pct - a.pct));
     const got = list.filter(a => a.got).length;
     $('s-ach-count').textContent = got + ' z ' + list.length;
-    $('s-ach').innerHTML = list.map(a => '<div class="s-ach-i' + (a.got ? ' got' : '') + '">' +
-      '<span class="s-ach-ic">' + a.icon + '</span><div class="s-ach-t"><b>' + a.name + (a.got ? ' ✓' : '') + '</b><small>' + a.desc + '</small>' +
-      (a.got ? '' : '<div class="s-ach-p">' + a.parts.map(x => x.cur + '/' + x.need + ' ' + x.label).join(' · ') + '</div>' +
-        '<div class="s-prog"><i style="width:' + a.pct + '%"></i></div>') +
-      '</div></div>').join('');
+    // v5.229: kompaktní seznam – jeden řádek na odznak, klepnutím se rozbalí popis a postup
+    $('s-ach').innerHTML = list.map(a => {
+      const st = a.got ? '✓' : (a.parts.length === 1 ? a.parts[0].cur + '/' + a.parts[0].need : Math.round(a.pct) + ' %');
+      return '<div class="s-ach-i' + (a.got ? ' got' : '') + '" tabindex="0" role="button" aria-expanded="false">' +
+        '<span class="s-ach-ic">' + a.icon + '</span><b>' + a.name + '</b><small>' + a.desc + '</small><em>' + st + '</em>' +
+        '<div class="s-ach-more">' + (a.got ? 'Získáno.' : a.parts.map(x => x.cur + '/' + x.need + ' ' + x.label).join(' · ') + '<div class="s-prog"><i style="width:' + a.pct + '%"></i></div>') + '</div></div>';
+    }).join('');
   }
+  document.addEventListener('click', e => { const r = e.target && e.target.closest && e.target.closest('.s-ach-i'); if(r){ const o = r.classList.toggle('open'); r.setAttribute('aria-expanded', o); } });
+  document.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('s-ach-i')){ e.preventDefault(); e.target.click(); } });
   async function loadProfile(){
     try{
       const p = await api('/api/profile');

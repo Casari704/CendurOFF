@@ -70,15 +70,6 @@ body.settings-page header.topbar{position:sticky;top:0;}
 
 /* v4.4: sběratelské odznaky */
 .s-ach-intro{margin:0 0 10px;}
-.s-ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding-bottom:14px;}
-.s-ach-i{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;}
-.s-ach-i:not(.got) .s-ach-ic{filter:grayscale(1);opacity:.45;}
-.s-ach-i.got{border-color:var(--moss);background:#F3F6EE;}
-.s-ach-ic{font-size:2rem;line-height:1;flex:none;width:40px;text-align:center;}
-.s-ach-t{min-width:0;flex:1;}
-.s-ach-t b{display:block;}
-.s-ach-t small{display:block;color:var(--ink-soft);font-size:0.82rem;}
-.s-ach-p{font-size:0.78rem;margin-top:4px;color:var(--ink);}
 #odznaky small{font-weight:500;color:var(--ink-soft);font-size:0.85rem;margin-left:6px;}
 
 /* v4.7: přepínač podkladu plánovače */
@@ -144,3 +135,18 @@ a.s-slot:hover{background:rgba(199,154,62,.15);}
 .s-slot[hidden]{display:none;}
 .s-slot.more{cursor:pointer;background:transparent;}
 .s-slot.more:hover{background:rgba(199,154,62,.15);}
+
+/* v5.229: odznaky – kompaktní řádky */
+.s-ach{display:flex;flex-direction:column;gap:4px;padding-bottom:12px;}
+.s-ach-i{display:grid;grid-template-columns:28px 130px 1fr auto;align-items:center;column-gap:10px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fff;cursor:pointer;}
+.s-ach-i.got{border-color:var(--moss);background:#F3F6EE;}
+.s-ach-i:not(.got) .s-ach-ic{filter:grayscale(1);opacity:.45;}
+.s-ach-ic{font-size:1.25rem;line-height:1;text-align:center;}
+.s-ach-i b{white-space:nowrap;}
+.s-ach-i small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft);font-size:0.8rem;}
+.s-ach-i em{font-style:normal;font-size:0.8rem;font-weight:700;color:#8A6A25;white-space:nowrap;}
+.s-ach-i.got em{color:var(--moss);}
+.s-ach-more{display:none;grid-column:2 / -1;font-size:0.8rem;padding-top:6px;}
+.s-ach-i.open small{white-space:normal;}
+.s-ach-i.open .s-ach-more{display:block;}
+@media (max-width:560px){ .s-ach-i{grid-template-columns:28px 1fr auto;} .s-ach-i small{display:none;} .s-ach-i.open small{display:block;grid-column:2 / -1;} }
