@@ -52,7 +52,7 @@ window.CendurPickGpx = function(){
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'public/komunita.css' + vq;
       const th = document.querySelector('link[href*="theme.css"]');       // před theme.css, aby motiv zůstal poslední
       if(th) th.parentNode.insertBefore(css, th); else document.head.appendChild(css);
-      const TABS = [['aktuality','Aktuality'],['trasy','Trasy'],['top10','TOP 10'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
+      const TABS = [['aktuality','Aktuality'],['top10','TOP 10'],['trasy','Trasy'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
       const wrap = document.createElement('div');
       wrap.className = 'k-wrap k-navbar';
       wrap.style.paddingBottom = '0';
