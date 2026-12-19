@@ -118,3 +118,4 @@ a.tr-rb[href]:hover{background:#E4DCC6;}
 .tr-c-stats{flex-direction:row;flex-wrap:wrap;gap:4px 22px;}
 .tr-c-img{width:170px;aspect-ratio:3/2;}
 @media(max-width:560px){ .tr-c-img{width:104px;} .tr-card{gap:10px;} .tr-c-stats{gap:4px 14px;} }
+.tr-map-fail{height:100%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px;text-align:center;font-size:var(--fs-sm);background:rgba(8,16,11,.06);}

@@ -94,11 +94,16 @@
   function loadLeaflet(){
     if(window.L) return Promise.resolve();
     if(lp) return lp;
-    lp = new Promise((res, rej) => {
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(css);
-      const s = document.createElement('script'); s.src = LEAFLET + 'leaflet.min.js'; s.onload = res; s.onerror = () => { lp = null; rej(new Error('Mapu se nepodařilo načíst.')); };
-      document.body.appendChild(s);
-    });
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(css);
+    // v5.251: při selhání (pomalá síť) se zkusí až 3x, mapa tak nezůstane prázdná
+    const attempt = n => new Promise(res => {
+      const s = document.createElement('script'); let done = false;
+      const end = ok => { if(done) return; done = true; clearTimeout(t); if(!ok) s.remove(); res(ok); };
+      const t = setTimeout(() => end(false), 10000);
+      s.onload = () => end(true); s.onerror = () => end(false);
+      s.src = LEAFLET + 'leaflet.min.js'; document.body.appendChild(s);
+    }).then(ok => (ok || n >= 2) ? ok : new Promise(r => setTimeout(r, 700)).then(() => attempt(n + 1)));
+    lp = attempt(0).then(ok => { if(!ok){ lp = null; throw new Error('Mapu se nepodařilo načíst.'); } });
     return lp;
   }
   function newMap(el){

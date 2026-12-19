@@ -141,12 +141,21 @@
   }
 
   // ---------- detail ----------
+  // v5.251: načtení Leaflet se při selhání (pomalá síť, CDN) zkusí znovu, aby mapa nezůstala prázdná
+  let lfp = null;
   function loadLeaflet(){
     if(window.L) return Promise.resolve();
-    return new Promise(res => {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(l);
-      const s = document.createElement('script'); s.src = LEAFLET + 'leaflet.min.js'; s.onload = s.onerror = res; document.body.appendChild(s);
-    });
+    if(lfp) return lfp;
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(l);
+    const attempt = n => new Promise(res => {
+      const s = document.createElement('script'); let done = false;
+      const end = ok => { if(done) return; done = true; clearTimeout(t); if(ok) return res(true); s.remove(); res(false); };
+      const t = setTimeout(() => end(false), 10000);
+      s.onload = () => end(true); s.onerror = () => end(false);
+      s.src = LEAFLET + 'leaflet.min.js'; document.body.appendChild(s);
+    }).then(ok => (ok || n >= 2) ? ok : new Promise(r => setTimeout(r, 700)).then(() => attempt(n + 1)));
+    lfp = attempt(0).then(ok => { if(!ok) lfp = null; return ok; });
+    return lfp;
   }
   const hav = (a, b) => { const R = 6371, rad = Math.PI / 180, dl = (b[0] - a[0]) * rad, dn = (b[1] - a[1]) * rad;
     const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
@@ -305,7 +314,13 @@
       L.circleMarker(ll[0], { radius:7, color:'#fff', weight:2, fillColor:'#2E7D32', fillOpacity:1 }).addTo(map);
       L.circleMarker(ll[ll.length - 1], { radius:7, color:'#fff', weight:2, fillColor:'#C62828', fillOpacity:1 }).addTo(map);
       map.fitBounds(line.getBounds(), { padding:[20, 20] });
-    }else{ const m = root.querySelector('.tr-map'); if(m) m.remove(); }
+    }else{
+      const m = root.querySelector('.tr-map');
+      if(m && pts.length > 1){
+        m.innerHTML = '<div class="tr-map-fail">Mapu se nepodařilo načíst. <button type="button" class="k-btn">Zkusit znovu</button></div>';
+        m.querySelector('button').onclick = () => { m.innerHTML = '<div class="tr-map-fail">Načítám mapu…</div>'; loadLeaflet().then(() => { if(my === seq && window.L) detail(id); else if(my === seq) m.querySelector('.tr-map-fail').textContent = 'Mapu se nepodařilo načíst. Zkontroluj připojení.'; }); };
+      }else if(m) m.remove();
+    }
     photoPos(r, photos, my);
     loadSurface(r.id, my, 0);
     info(r, my);
