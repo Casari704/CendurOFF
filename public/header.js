@@ -114,6 +114,7 @@ window.CendurPickGpx = function(){
       .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:#A8572E;color:#fff;font-size:0.7rem;font-weight:800;line-height:18px;text-align:center;}
       .hdr-msg-n[hidden]{display:none;}
       .tm-s{position:relative;}
+      .tm-fb{grid-column:1 / -1;}   /* v5.208: pátá dlaždice přes celou šířku (na šířku je sloupec jednotný) */
       .tm-s[data-n]::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:7px;background:#A8572E;color:#fff;font-size:0.75rem;font-weight:800;line-height:20px;text-align:center;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
@@ -199,6 +200,7 @@ window.CendurPickGpx = function(){
     <a class="tm-s${page==='komunita' ? ' cur' : ''}" href="komunita.html">Web</a>
     <a class="tm-s${page==='merch' ? ' cur' : ''}" href="komunita.html#merch">Merch</a>
     <a class="tm-s${page==='faq' ? ' cur' : ''}" href="komunita.html#napoveda">Nápověda</a>
+    <a class="tm-s tm-fb" href="https://www.facebook.com/groups/1752507855311941" target="_blank" rel="noopener">Facebook skupina</a>
   </div>
 </div>`);
   }
