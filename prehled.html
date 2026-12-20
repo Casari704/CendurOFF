@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CendurOFF Přehled tras</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="public/theme.css?v=5.260">
+<style>
+  html,body{height:100%;margin:0;}
+  body{display:flex;flex-direction:column;background:#E9E2CB;font-family:'Exo 2',system-ui,sans-serif;color:#1E2A1E;}
+  .pv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;background:linear-gradient(180deg,#1B2A1E,#121C14);color:#E6EBDD;font-size:var(--fs-sm);}
+  .pv-bar h1{margin:0 8px 0 0;font-size:var(--fs-lg);font-weight:700;color:#fff;}
+  .pv-bar label{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-sm);color:#E6EBDD;font-weight:600;}
+  .pv-bar input[type=text],.pv-bar select{font:inherit;font-size:var(--fs-sm);padding:4px 8px;border:1px solid #C79A3E;border-radius:var(--r-sm);background:#FBF8EE;color:#1E2A1E;}
+  .pv-bar input[type=text]{width:190px;}
+  .pv-btn{font:inherit;font-size:var(--fs-sm);font-weight:700;padding:5px 12px;border:1px solid #C79A3E;border-radius:var(--r-sm);background:linear-gradient(145deg,#4F7048,#3B5736);color:#fff;cursor:pointer;}
+  .pv-btn:hover{filter:brightness(1.1);}
+  .pv-info{font-size:var(--fs-xs);color:#C9D2BF;margin-left:auto;}
+  #pv-wrap{position:relative;flex:1;min-height:0;}
+  #pv-map{position:absolute;inset:0;background:#DDE6D0;}
+  #pv-cv{position:absolute;inset:0;pointer-events:none;z-index:500;}
+  #pv-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;background:rgba(255,255,255,.92);padding:10px 16px;border-radius:8px;font-size:var(--fs-sm);}
+  #pv-msg[hidden]{display:none;}
+  .leaflet-control-attribution{font-size:10px;}
+</style>
+</head>
+<body>
+<div class="pv-bar">
+  <h1>Přehled tras</h1>
+  <label>Značky <input type="text" id="pv-pre" value="TCT, TET, TPT, TST, T, C" title="Začátky názvů tras oddělené čárkou. Čísla se vezmou z názvu."></label>
+  <label><input type="checkbox" id="pv-only"> jen označené trasy</label>
+  <label>Podklad
+    <select id="pv-base">
+      <option value="carto">Světlý (Carto)</option>
+      <option value="esri">Reliéf (Esri)</option>
+      <option value="osm">OpenStreetMap</option>
+    </select>
+  </label>
+  <label>Obrázek
+    <select id="pv-size">
+      <option value="1">Jako na obrazovce</option>
+      <option value="2" selected>2× ostřejší</option>
+      <option value="3">3× ostřejší</option>
+    </select>
+  </label>
+  <button class="pv-btn" id="pv-save" type="button">Stáhnout PNG</button>
+  <span class="pv-info" id="pv-info"></span>
+</div>
+<div id="pv-wrap"><div id="pv-map"></div><canvas id="pv-cv"></canvas><div id="pv-msg">Načítám trasy…</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="public/config.js?v=5.260"></script>
+<script src="public/prehled.js?v=5.260"></script>
+</body>
+</html>

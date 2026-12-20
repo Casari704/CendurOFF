@@ -1,0 +1,156 @@
+// CendurOFF – přehledová mapka tras s „čísly silnic“ (v5.259)
+// Načte veřejné trasy, z názvu vezme kód (TCT 07, T1, C12, TET PL 03 …) a vykreslí ho jako štítek na trase.
+// Kreslení je vlastní (plátno nad mapou), takže stejný výsledek jde uložit do PNG.
+(function(){
+  'use strict';
+  const API = window.CENDUROFF_API_URL || '';
+  const COLORS = { transport:'#00C853', cenduro:'#FF8800', offroad:'#FF1744' };
+  const ORDER = ['offroad', 'cenduro', 'transport'];   // transportní nahoře, jako v Atlasu
+  const $ = id => document.getElementById(id);
+  const msg = $('pv-msg'), cv = $('pv-cv');
+
+  const map = L.map('pv-map', { zoomControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false, zoomSnap:0.25, attributionControl:true, preferCanvas:true });
+  map.setView([49.9, 17.5], 7);
+
+  const BASES = {
+    carto: () => L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { subdomains:'abcd', maxZoom:18, crossOrigin:true, attribution:'© OpenStreetMap, © CARTO' }),
+    esri:  () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:12, maxNativeZoom:8, crossOrigin:true, attribution:'Tiles © Esri' }),
+    osm:   () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, crossOrigin:true, attribution:'© OpenStreetMap' })
+  };
+  let baseLayer = null;
+  function setBase(k){ if(baseLayer) map.removeLayer(baseLayer); baseLayer = BASES[k](); baseLayer.addTo(map); try{ localStorage.setItem('pv.base', k); }catch(e){} }
+  let routes = [];
+
+  // ---------- kód z názvu ----------
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function prefixes(){
+    return $('pv-pre').value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  }
+  function labelOf(name, pres){
+    const n = String(name || '').trim();
+    for(const p of pres){
+      const re = new RegExp('^' + esc(p) + '(?![A-Za-zÀ-žÁ-Ž])\\s*[-–]?\\s*(PL\\b\\s*)?(?:trasa\\s*)?(\\d+)?', 'i');
+      const m = re.exec(n);
+      if(!m) continue;
+      let t = p.toUpperCase();
+      if(m[1]) t += ' PL';
+      if(m[2]) t += (p.length === 1 && !m[1] ? '' : ' ') + m[2];
+      return t;
+    }
+    return '';
+  }
+
+  // ---------- kreslení ----------
+  function project(r, W){   // body trasy v pixelech mapy, bez zbytečných (bližších než ~1 px)
+    const out = []; let lx = -1e9, ly = -1e9;
+    for(const p of r.points){
+      const q = map.latLngToContainerPoint([p[0], p[1]]);
+      if(Math.abs(q.x - lx) + Math.abs(q.y - ly) < 1.2) continue;
+      out.push(q.x, q.y); lx = q.x; ly = q.y;
+    }
+    return out;
+  }
+  function pathOn(ctx, pts, k){
+    ctx.beginPath();
+    for(let i = 0; i < pts.length; i += 2){ if(i === 0) ctx.moveTo(pts[i] * k, pts[i + 1] * k); else ctx.lineTo(pts[i] * k, pts[i + 1] * k); }
+  }
+  function pointAt(pts, frac){   // bod a směr ve vzdálenosti frac z délky čáry
+    let total = 0; const seg = [];
+    for(let i = 2; i < pts.length; i += 2){ const d = Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); seg.push(d); total += d; }
+    let want = total * frac, acc = 0;
+    for(let i = 0; i < seg.length; i++){
+      if(acc + seg[i] >= want){ const t = seg[i] ? (want - acc) / seg[i] : 0; return { x: pts[2 * i] + (pts[2 * i + 2] - pts[2 * i]) * t, y: pts[2 * i + 1] + (pts[2 * i + 3] - pts[2 * i + 1]) * t }; }
+      acc += seg[i];
+    }
+    return { x: pts[pts.length - 2], y: pts[pts.length - 1] };
+  }
+  const overlap = (a, b, pad) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
+  function render(ctx, W, H, k){   // k = násobek pro ostřejší export
+    ctx.clearRect(0, 0, W * k, H * k);
+    const pres = prefixes(), only = $('pv-only').checked;
+    const list = routes.map(r => ({ r, label: labelOf(r.name, pres) })).filter(x => !only || x.label);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const drawn = [];
+    ORDER.forEach(type => {
+      list.filter(x => (x.r.route_type || 'offroad') === type).forEach(x => {
+        const pts = project(x.r, W); if(pts.length < 4) return;
+        drawn.push({ x, pts });
+        pathOn(ctx, pts, k); ctx.strokeStyle = 'rgba(16,24,16,.30)'; ctx.lineWidth = 6.2 * k; ctx.stroke();
+        pathOn(ctx, pts, k); ctx.strokeStyle = COLORS[type] || COLORS.offroad; ctx.lineWidth = 4 * k; ctx.stroke();
+      });
+    });
+    // štítky: nejdřív delší trasy, každý na nejbližším volném místě podél čáry
+    const placed = [], fs = 12 * k;
+    ctx.font = '700 ' + fs + 'px "Exo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const labeled = drawn.filter(d => d.x.label).sort((a, b) => b.pts.length - a.pts.length);
+    labeled.forEach(d => {
+      const tw = ctx.measureText(d.x.label).width, w = tw + 10 * k, h = 18 * k;
+      const fr = [.5, .42, .58, .34, .66, .26, .74, .18, .82, .1, .9];
+      let pick = null;
+      for(const f of fr){
+        const c = pointAt(d.pts, f), box = { x: c.x * k - w / 2, y: c.y * k - h / 2, w, h };
+        if(box.x < 0 || box.y < 0 || box.x + w > W * k || box.y + h > H * k) continue;
+        if(!placed.some(p => overlap(box, p, 3 * k))){ pick = { c, box }; break; }
+      }
+      if(!pick){ const c = pointAt(d.pts, .5); pick = { c, box: { x: c.x * k - w / 2, y: c.y * k - h / 2, w, h } }; }
+      placed.push(pick.box);
+      const b = pick.box, rad = 4 * k;
+      ctx.beginPath(); ctx.moveTo(b.x + rad, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, rad); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, rad); ctx.arcTo(b.x, b.y + b.h, b.x, b.y, rad); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, rad); ctx.closePath();
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.lineWidth = 1.6 * k; ctx.strokeStyle = '#1E2A1E'; ctx.stroke();
+      ctx.fillStyle = '#1E2A1E'; ctx.fillText(d.x.label, b.x + b.w / 2, b.y + b.h / 2 + .5 * k);
+    });
+    return { routes: drawn.length, labels: labeled.length };
+  }
+
+  function redraw(){
+    const s = map.getSize(), dpr = window.devicePixelRatio || 1;
+    cv.width = s.x * dpr; cv.height = s.y * dpr; cv.style.width = s.x + 'px'; cv.style.height = s.y + 'px';
+    const st = render(cv.getContext('2d'), s.x, s.y, dpr);
+    $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s označením') : '';
+  }
+  let raf = 0;
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
+  map.on('move zoom resize', later);
+
+  // ---------- uložení PNG ----------
+  function save(){
+    const s = map.getSize(), k = Number($('pv-size').value) || 1;
+    const out = document.createElement('canvas'); out.width = s.x * k; out.height = s.y * k;
+    const ctx = out.getContext('2d'); ctx.fillStyle = '#DDE6D0'; ctx.fillRect(0, 0, out.width, out.height);
+    const box = $('pv-map').getBoundingClientRect();
+    document.querySelectorAll('#pv-map .leaflet-tile-pane img.leaflet-tile').forEach(img => {
+      if(!img.complete || !img.naturalWidth) return;
+      const r = img.getBoundingClientRect();
+      ctx.drawImage(img, (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
+    });
+    render(ctx, s.x, s.y, k);
+    ctx.font = (11 * k) + 'px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillStyle = 'rgba(30,42,30,.75)';
+    ctx.fillText('CendurOFF · cenduroff.cz · podklad: ' + (baseLayer.options.attribution || '').replace(/<[^>]+>/g, ''), out.width - 8 * k, out.height - 6 * k);
+    try{
+      out.toBlob(b => {
+        if(!b){ alert('Obrázek se nepodařilo vytvořit.'); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cenduroff-prehled-tras.png';
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }, 'image/png');
+    }catch(e){ alert('Tento podklad nedovolil uložení obrázku. Zkus jiný podklad (Světlý nebo OpenStreetMap).'); }
+  }
+
+  // ---------- spuštění ----------
+  $('pv-save').addEventListener('click', save);
+  ['pv-pre', 'pv-only'].forEach(id => $(id).addEventListener('input', later));
+  $('pv-base').addEventListener('change', () => { setBase($('pv-base').value); });
+  try{ const b = localStorage.getItem('pv.base'); if(b && BASES[b]) $('pv-base').value = b; const p = localStorage.getItem('pv.pre'); if(p) $('pv-pre').value = p; }catch(e){}
+  $('pv-pre').addEventListener('change', () => { try{ localStorage.setItem('pv.pre', $('pv-pre').value); }catch(e){} });
+  setBase($('pv-base').value);
+
+  fetch(API + '/api/routes').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(list => {
+    routes = (list || []).filter(r => r.scope === 'online' && Array.isArray(r.points) && r.points.length > 1);
+    if(!routes.length){ msg.textContent = 'Nejsou žádné trasy.'; return; }
+    msg.hidden = true;
+    const b = L.latLngBounds([]); routes.forEach(r => r.points.forEach((p, i) => { if(i % 5 === 0) b.extend([p[0], p[1]]); }));
+    map.fitBounds(b, { padding:[30, 30] });
+    redraw();
+  }).catch(e => { msg.textContent = 'Trasy se nepodařilo načíst. ' + (e && e.message ? e.message : ''); });
+})();
