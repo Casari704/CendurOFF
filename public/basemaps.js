@@ -156,5 +156,26 @@
     return api;
   }
 
-  window.CendurMaps = { attach, MAPY_KEY, ORDER, NAMES };
+  // v5.259: velmi jemné tmavé obtažení čáry trasy (stejné jako v Atlasu), aby byla vidět i na světlé cestě.
+  // Druhá čára sdílí body té první, leží v samostatné vrstvě pod trasami (z) a nereaguje na dotek.
+  // Sama se zobrazuje, skrývá a sleduje změnu bodů i šířky.
+  function casing(map, line, z, extra, opacity){
+    if(!line || line._casing || !map) return line;
+    const paneName = 'casing-' + z;
+    if(!map.getPane(paneName)){ const pn = map.createPane(paneName); pn.style.zIndex = z; pn.style.pointerEvents = 'none'; }
+    const o = line.options || {};
+    const cs = L.polyline(line.getLatLngs(), { pane: paneName, color:'#101810', weight:(o.weight || 4) + (extra || 2), opacity: opacity || 0.28, interactive:false, lineCap:'round', lineJoin:'round', dashArray: o.dashArray || null });
+    line._casing = cs;
+    const upd = () => { cs.setStyle({ weight:(line.options.weight || 4) + (extra || 2), dashArray: line.options.dashArray || null }); };
+    const setStyle = line.setStyle.bind(line);
+    line.setStyle = function(s){ const r = setStyle(s); if(s && (s.weight != null || 'dashArray' in s)) upd(); if(s && s.opacity != null) cs.setStyle({ opacity:(opacity || 0.28) * Math.min(1, s.opacity / 0.95) }); return r; };
+    const setLatLngs = line.setLatLngs.bind(line);
+    line.setLatLngs = function(ll){ const r = setLatLngs(ll); cs.setLatLngs(line.getLatLngs()); return r; };
+    line.on('add', () => { if(!map.hasLayer(cs)) cs.addTo(map); });
+    line.on('remove', () => { if(map.hasLayer(cs)) map.removeLayer(cs); });
+    if(map.hasLayer(line)) cs.addTo(map);
+    return line;
+  }
+
+  window.CendurMaps = { attach, MAPY_KEY, ORDER, NAMES, casing };
 })();

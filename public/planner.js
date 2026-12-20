@@ -806,7 +806,7 @@ function joinPreview(){
   const o = joinOpts[joinIdx], pts = joinCand.pts;
   const g = L.layerGroup().addTo(map);
   const ll = pts.map(p=>[p[0], p[1]]);
-  L.polyline(ll, { pane:'pl-route', color:'#F5B700', weight:7, opacity:.95, interactive:false }).addTo(g);
+  { const jl = L.polyline(ll, { pane:'pl-route', color:'#F5B700', weight:7, opacity:.95, interactive:false }).addTo(g); window.CendurMaps && CendurMaps.casing(map, jl, 449); }
   // spojnice mezi napojenými konci
   const a = o.end ? wps[wps.length - 1] : wps[0];
   const b = o.end ? (o.rev ? ll[ll.length - 1] : ll[0]) : (o.rev ? ll[0] : ll[ll.length - 1]);
@@ -1009,6 +1009,7 @@ function renderSegs(){
   segs.forEach((s,i)=>{
     const latlngs = segGeometry(i).map(p=>[p[0],p[1]]);
     const line = L.polyline(latlngs, Object.assign({ pane:'pl-route', interactive:false }, segStyle(s))).addTo(segLayer);
+    window.CendurMaps && CendurMaps.casing(map, line, 449);
     // široká neviditelná čára = pohodlnější trefa prstem
     const hit = L.polyline(latlngs, { pane:'pl-route', weight:22, opacity:0, bubblingMouseEvents:false }).addTo(segLayer);
     hit.on('click', e=>{
@@ -1361,6 +1362,7 @@ function drawOthers(){
     const color = (ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).color;
     const ll = r.points.map(p=>[p[0],p[1]]);
     const line = L.polyline(ll, { pane:'pl-others', color, weight:4, opacity:0.7, interactive:false }).addTo(othersLayer);
+    window.CendurMaps && CendurMaps.casing(map, line, 404);
     // v3.4: trasy, které smím upravit, jdou otevřít klepnutím přímo na mapě
     if(!canEditRoute(r.owner_id) && !joinMode) return;
     const hit = L.polyline(ll, { pane:'pl-others', color:'#000', weight:18, opacity:0, bubblingMouseEvents:false }).addTo(othersLayer);
@@ -1473,6 +1475,7 @@ function chooseGpxContent(tracks, wptPoints, fileName){
       };
       tracks.forEach((t, i)=>{
         const l = L.polyline(t.points.map(p=>[p[0], p[1]]), Object.assign({ className:'pl-gpx-pick', pane:'pl-gpxpick', bubblingMouseEvents:false }, styleOf(i, false))).addTo(mapLayer);
+        window.CendurMaps && CendurMaps.casing(map, l, 449);
         l.bindTooltip(t.name, { sticky:true });
         l.on('click', ()=>{ const b = boxes.find(x=>x.dataset.k === 'trk' && Number(x.dataset.i) === i); b.checked = !b.checked; if(b.checked) boxes.forEach(o=>{ if(o.dataset.k === 'wpt') o.checked = false; }); sync(); refresh(); });
         lines.push(l);

@@ -145,6 +145,7 @@ function drawRoute(fit){
   if(routeHit) map.removeLayer(routeHit);
   const ll = R.lat.map((la, i) => [la, R.lon[i]]);
   routeLine = L.polyline(ll, { color:'#4F7048', weight:6, opacity:.95 }).addTo(map);
+  window.CendurMaps && CendurMaps.casing(map, routeLine, 399);
   // širší neviditelná čára pro snadné klikání
   routeHit = L.polyline(ll, { color:'#000', weight:22, opacity:0, bubblingMouseEvents:false }).addTo(map);
   routeHit.on('click', e => { if(canEdit && !pickMode) addAt(e.latlng); });
@@ -664,6 +665,7 @@ function drawAllRoutes(){
       hit.on('mouseout', () => line.setStyle({ weight: isCur ? 7 : 5 }));
       hit.on('click', () => openRoute(r.id));
       line.addTo(allLayer); hit.addTo(allLayer);
+      window.CendurMaps && CendurMaps.casing(map, line, 399);
     } else {
       // ostatní trasy jen jako slabé, neklikatelné pozadí
       L.polyline(ll, { color:'#5A5A5A', weight: 3, opacity: .28, interactive: false }).addTo(allLayer);
