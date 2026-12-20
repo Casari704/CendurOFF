@@ -123,6 +123,7 @@ a.u-link:hover{color:var(--rust,#A8572E);text-decoration-style:solid;}
 /* v5.233: jednotná typografická škála pro celý web (Atlas, Plánovač, Web, Můj účet, Admin).
    Velikosti písma se berou jen z těchto 7 stupňů – žádné další hodnoty v kódu nepřidávat. */
 :root{
+  --chk:20px;        /* v5.258: velikost vlastních zaškrtávátek (čtverečky v seznamech tras apod.) */
   --fs-xs:0.75rem;   /* drobné popisky, štítky, nápovědy */
   --fs-sm:0.85rem;   /* sekundární text, pole, tlačítka, tabulky */
   --fs-md:1rem;      /* běžný text */

@@ -135,7 +135,7 @@ main.mapwrap{flex:1;position:relative;overflow:hidden;}
 .route-item .r-name{display:flex;align-items:center;min-width:0;flex:1;}
 .route-item .r-name .r-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 .route-item .r-name .type-dot,.route-item .r-name .rr-tag,.route-item .r-name .ridden-tag{flex:none;}
-.visibility-toggle{position:relative;width:30px;height:30px;flex:none;display:inline-flex;}
+.visibility-toggle{position:relative;width:var(--chk);height:var(--chk);margin:0;flex:none;display:inline-flex;}
 .visibility-toggle input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;}
 .visibility-box{
   position:absolute;inset:0;border:2px solid var(--line);border-radius:5px;background:#fff;
@@ -458,7 +458,6 @@ select:focus{outline:2px solid var(--moss);outline-offset:1px;}
   .btn{padding:6px 10px;font-size:var(--fs-xs);}
 
   #route-list h2{padding:12px 14px;font-size:var(--fs-sm);}
-  .visibility-toggle{width:24px;height:24px;}
 
   .panel-tab{width:26px;height:60px;font-size:var(--fs-md);}
   #route-list-tab{right:-26px;}
@@ -1115,11 +1114,10 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn, body.
 .detail-reach span{font-size:var(--fs-xl);line-height:1;}
 
 /* v4.86: přehlednější seznam tras */
-.route-item{padding:6px 10px;gap:8px;}
+.route-item{padding:5px 10px;gap:8px;}
 .route-item .r-name{font-size:var(--fs-sm);line-height:1.25;}
 .route-item .r-meta{font-size:var(--fs-xs);margin-top:1px;}
-.visibility-toggle{width:24px;height:24px;}
-.visibility-toggle input:checked + .visibility-box::after{font-size:var(--fs-md);}
+.visibility-toggle input:checked + .visibility-box::after{font-size:var(--fs-sm);}
 #route-master{display:flex;flex-direction:column;gap:2px;margin-bottom:6px;}
 .master-row{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:var(--fs-xs);padding:3px 0;}
 .master-row .master-txt{display:flex;align-items:baseline;gap:8px;flex:1;}
