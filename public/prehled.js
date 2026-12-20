@@ -85,6 +85,9 @@
         pathOn(ctx, pts, k); ctx.strokeStyle = COLORS[type] || COLORS.offroad; ctx.lineWidth = 4 * k; ctx.stroke();
       });
     });
+    // v5.273: začátek a konec každé trasy – malá černá tečka o šířce čáry (poznat, kde trasa končí a kde navazuje jiná)
+    ctx.fillStyle = '#000';
+    drawn.forEach(d => { const n = d.pts.length; [[0, 1], [n - 2, n - 1]].forEach(i => { ctx.beginPath(); ctx.arc(d.pts[i[0]] * k, d.pts[i[1]] * k, 2.3 * k, 0, 6.2832); ctx.fill(); }); });
     // štítky: nejdřív delší trasy, každý na nejbližším volném místě podél čáry
     const placed = [], fs = 12 * k;
     ctx.font = '700 ' + fs + 'px "Exo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
