@@ -31,14 +31,14 @@
   function labelOf(name, pres){
     const n = String(name || '').trim();
     for(const p of pres){
-      const re = new RegExp('^' + esc(p) + '(?![A-Za-zÀ-žÁ-Ž])\\s*[-–]?\\s*(PL\\b\\s*)?(?:trasa\\s*)?(\\d+(?:\\s*\\/\\s*\\d+)?(?:\\s*[-–]\\s*\\d+)?)?', 'i');
+      const re = new RegExp('^' + esc(p) + '(?![A-Za-zÀ-žÁ-Ž])\\s*[-–]?\\s*(PL\\b\\s*)?(?:trasa\\s*)?(?:(\\d+(?:\\s*\\/\\s*\\d+)?(?:\\s*[-–]\\s*\\d+)?)(?:\\s*([A-C])(?![A-Za-zÀ-žÁ-Ž0-9]))?)?', 'i');
       const m = re.exec(n);
       if(!m) continue;
       let t = p.toUpperCase();
       if(m[1]) t += ' PL';
       if(m[2]){
         const num = m[2].replace(/\s+/g, '').replace('–', '-');   // v5.263: „11/4-1“ (buňka sítě + pořadí) i „7-1“
-        t += (p.length === 1 && !m[1] ? '' : ' ') + num;
+        t += (p.length === 1 && !m[1] ? '' : ' ') + num + (m[3] ? m[3].toUpperCase() : '');   // v5.271: varianta A/B/C hned za číslem
       }
       return t;
     }
