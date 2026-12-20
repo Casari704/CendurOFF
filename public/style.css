@@ -1366,6 +1366,12 @@ body.ride-ui #search-btn{ top:calc(var(--rt) + var(--step)); left:var(--rl); }
 .plc-star{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));}
 .plc-star svg,.plc-ico svg{width:100%;height:100%;display:block;}
 .plc-ico{display:inline-flex;align-items:center;justify-content:center;}
+
+/* vrstva Síť tras (v5.262): čísla čar jako malé štítky, názvy buněk jemným písmem */
+.grid-mark{background:none;border:0;overflow:visible;}
+.grid-mark span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;}
+.grid-lbl{background:#fff;border:1px solid #1E2A1E;border-radius:3px;padding:0 5px;font:700 var(--fs-xs) Roboto,sans-serif;color:#1E2A1E;line-height:1.5;}
+.grid-cell{font:700 var(--fs-sm) Roboto,sans-serif;color:#1E2A1E;opacity:.55;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;}
 .plc-pop{display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm);}
 .plc-pop p{margin:0;}
 .plc-pop small{color:var(--ink-soft);font-size:var(--fs-xs);}

@@ -479,6 +479,7 @@ document.addEventListener('click', (e)=>{
 window.addEventListener('resize', ()=>{ if(layerMenu.classList.contains('open')) placeLayerMenu(); });
 if(window.CendurFuel) CendurFuel.attach(map, layerMenu);
 if(window.CendurChko) CendurChko.attach(map, layerMenu);
+if(window.CendurGrid) CendurGrid.attach(map, layerMenu);
 if(window.CendurOsmPoints) CendurOsmPoints.attach(map, layerMenu);
 if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
 

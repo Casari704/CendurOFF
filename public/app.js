@@ -3664,6 +3664,7 @@ async function enterApp(){
     if(window.CendurOsmPoints) CendurOsmPoints.attach(map, layerMenu);
     if(window.CendurIssues) CendurIssues.addToggle(layerMenu);
     if(window.CendurPlaces){ CendurPlaces.addToggle(layerMenu); CendurPlaces.attach(map); }
+    if(window.CendurGrid) CendurGrid.attach(map, layerMenu);
     if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
     if(window.CendurIssues) CendurIssues.attach({ map, user: () => currentUser, routes: () => routesCache, pos: () => lastLatLng, toast });
   }
