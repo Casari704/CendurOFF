@@ -649,6 +649,7 @@ function initMap(){
   // nahoře; úplně navrch právě vybraná (modrá) trasa
   ROUTE_TYPE_ORDER.forEach(t=>{ map.createPane('route-' + t).style.zIndex = ROUTE_TYPES[t].z; });
   map.createPane(SELECTED_PANE).style.zIndex = 440;
+  { const cp = map.createPane('route-casing'); cp.style.zIndex = 405; cp.style.pointerEvents = 'none'; }   // v5.256: jemné obtažení pod trasami
   // volná jízda: klepnutí do prázdné mapy pustí vybranou trasu
   map.on('click', ()=>{ if(navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
   const legend = document.getElementById('route-legend');
@@ -758,6 +759,17 @@ function isRouteMarked(id){
 // v4.51: na dotykových zařízeních má každá trasa neviditelný široký pruh pro ťuknutí (±14 px kolem čáry).
 // (v4.50 kreslila trasy na plátno s tolerancí, ale plátno nepočítá s otočenou mapou – ťuknutí se minula.)
 const ROUTE_HIT_PX = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 14 : 0;
+// v5.256: velmi jemné tmavé obtažení (cca 1 px z každé strany), aby barevná čára byla vidět i na světlé cestě (např. bílá cesta
+// v mapě vypadala jako asfalt). Je to druhá čára sdílející body té první, bez interakce a bez dalších dat.
+const CASING_EXTRA = 2, CASING_OPACITY = 0.28;
+function addRouteCasing(line){
+  const cs = L.polyline(line.getLatLngs(), { pane:'route-casing', color:'#101810', weight:(line.options.weight || 4) + CASING_EXTRA, opacity:CASING_OPACITY, interactive:false, lineCap:'round', lineJoin:'round' });
+  line._casing = cs;
+  line.on('add', () => { if(!map.hasLayer(cs)) cs.addTo(map); });
+  line.on('remove', () => { if(map.hasLayer(cs)) map.removeLayer(cs); });
+  if(map.hasLayer(line)) line.fire('add');
+}
+function syncRouteCasing(line){ if(line && line._casing) line._casing.setStyle({ weight:(line.options.weight || 4) + CASING_EXTRA }); }
 function addRouteHit(line){
   if(!ROUTE_HIT_PX) return;
   const hit = L.polyline(line.getLatLngs(), { pane: line.options.pane, weight: 2 * ROUTE_HIT_PX + 6, opacity: 0, interactive: true, bubblingMouseEvents: false });
@@ -799,6 +811,7 @@ function applyRouteStyle(id){
     setLayerPane(layer, 'route-' + typeOf(routesCache[id]));
     layer.setStyle(normalStyle(id));
   }
+  syncRouteCasing(layer);
 }
 function hoverRouteFromList(id, on){
   const layer = layersById[id];
@@ -822,6 +835,7 @@ function drawRoute(route){
   const line = L.polyline(latlngs, Object.assign({ pane }, normalStyle(route.id)));
   // v4.44: bez bílého obtažení (s průhledností tras je pod čarou vidět cesta)
   line.addTo(map);
+  addRouteCasing(line);
   addRouteHit(line);
   line.bindTooltip(routeTipHtml(route), { sticky:true, className:'trail-tip' });
   // v4.15.2: při navigaci se štítek s názvem trasy neukazuje (na otočené mapě by zůstal viset bokem)
