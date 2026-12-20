@@ -213,6 +213,8 @@ function fmtAvg(avg){ return Number(avg).toFixed(1).replace('.', ','); }
 function ratingSuffix(route){
   return route.rating_count > 0 ? ` · ★ ${fmtAvg(route.rating_avg)}` : '';
 }
+// v5.256: v seznamu tras vlevo jen délka (autor a hodnocení jsou v bublině a v detailu)
+function routeKmText(route){ return Number(route.distance_km).toFixed(1).replace('.', ',') + ' km'; }
 function routeMetaText(route){
   return `${route.owner_display} · ${Number(route.distance_km).toFixed(1)} km${ratingSuffix(route)}${route.scope === 'personal' ? ' · soukromá' : ''}`;
 }
@@ -690,9 +692,9 @@ async function loadRoutes(){
         <input type="checkbox" class="route-visibility-checkbox" checked>
         <span class="visibility-box"></span>
       </label>
-      <div class="route-item-info">
-        <div class="r-name">${typeDot(typeOf(route))}${escapeHtml(route.name)}<i class="rr-tag" title="Roadbook Ready – připraveno pro roadbook navigaci" hidden>RR</i>${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
-        <div class="r-meta">${escapeHtml(routeMetaText(route))}</div>
+      <div class="route-item-info" title="${escapeHtml(route.name + ' · ' + routeMetaText(route))}">
+        <div class="r-name">${typeDot(typeOf(route))}<span class="r-nm">${escapeHtml(route.name)}</span><i class="rr-tag" title="Roadbook Ready – připraveno pro roadbook navigaci" hidden>RR</i>${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
+        <div class="r-meta">${escapeHtml(routeKmText(route))}</div>
       </div>
       <label class="visibility-toggle dl" title="Vybrat ke stažení">
         <input type="checkbox" class="route-dl-checkbox"${selectedIds.has(Number(route.id)) ? ' checked' : ''}>
@@ -1028,7 +1030,7 @@ function applyRatingToUi(route){
     cached.rating_avg = route.rating_avg;
     cached.rating_count = route.rating_count;
     const meta = document.querySelector(`.route-item[data-route-id="${route.id}"] .r-meta`);
-    if(meta) meta.textContent = routeMetaText(cached);
+    if(meta){ meta.textContent = routeKmText(cached); if(meta.parentNode) meta.parentNode.title = cached.name + ' · ' + routeMetaText(cached); }
     if(layersById[route.id]) layersById[route.id].setTooltipContent(routeTipHtml(cached));
   }
 }

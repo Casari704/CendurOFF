@@ -128,7 +128,13 @@ main.mapwrap{flex:1;position:relative;overflow:hidden;}
 .route-item:hover{background:#F3EEDC;}
 .route-item-info{flex:1;min-width:0;cursor:pointer;}
 .route-item .r-name{font-weight:600;font-size:var(--fs-sm);}
-.route-item .r-meta{font-size:var(--fs-xs);color:var(--ink-soft);margin-top:2px;}
+.route-item .r-meta{font-size:var(--fs-xs);color:var(--ink-soft);white-space:nowrap;flex:none;}
+/* v5.256: kompaktní řádek – název (zkrácený) vlevo, délka vpravo */
+.route-item{padding:6px 12px;}
+.route-item-info{display:flex;align-items:center;gap:8px;}
+.route-item .r-name{display:flex;align-items:center;min-width:0;flex:1;}
+.route-item .r-name .r-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.route-item .r-name .type-dot,.route-item .r-name .rr-tag,.route-item .r-name .ridden-tag{flex:none;}
 .visibility-toggle{position:relative;width:30px;height:30px;flex:none;display:inline-flex;}
 .visibility-toggle input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;}
 .visibility-box{
