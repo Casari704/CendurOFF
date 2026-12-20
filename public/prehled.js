@@ -38,7 +38,7 @@
       if(m[1]) t += ' PL';
       if(m[2]){
         const num = m[2].replace(/\s+/g, '').replace('–', '-');   // v5.263: „11/4-1“ (buňka sítě + pořadí) i „7-1“
-        t += (p.length === 1 && !m[1] && !/[\/-]/.test(num) ? '' : ' ') + num;
+        t += (p.length === 1 && !m[1] ? '' : ' ') + num;
       }
       return t;
     }
