@@ -24,17 +24,22 @@
   // ---------- kód z názvu ----------
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function prefixes(){
-    return $('pv-pre').value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+    const l = $('pv-pre').value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+    ['S', 'O'].forEach(x => { if(!l.some(y => y.toUpperCase() === x)) l.push(x); });   // v5.263: spojnice a okruhy jsou vždy rozpoznané
+    return l.sort((a, b) => b.length - a.length);
   }
   function labelOf(name, pres){
     const n = String(name || '').trim();
     for(const p of pres){
-      const re = new RegExp('^' + esc(p) + '(?![A-Za-zÀ-žÁ-Ž])\\s*[-–]?\\s*(PL\\b\\s*)?(?:trasa\\s*)?(\\d+)?', 'i');
+      const re = new RegExp('^' + esc(p) + '(?![A-Za-zÀ-žÁ-Ž])\\s*[-–]?\\s*(PL\\b\\s*)?(?:trasa\\s*)?(\\d+(?:\\s*\\/\\s*\\d+)?(?:\\s*[-–]\\s*\\d+)?)?', 'i');
       const m = re.exec(n);
       if(!m) continue;
       let t = p.toUpperCase();
       if(m[1]) t += ' PL';
-      if(m[2]) t += (p.length === 1 && !m[1] ? '' : ' ') + m[2];
+      if(m[2]){
+        const num = m[2].replace(/\s+/g, '').replace('–', '-');   // v5.263: „11/4-1“ (buňka sítě + pořadí) i „7-1“
+        t += (p.length === 1 && !m[1] && !/[\/-]/.test(num) ? '' : ' ') + num;
+      }
       return t;
     }
     return '';
