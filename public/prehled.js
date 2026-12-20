@@ -13,9 +13,9 @@
   map.setView([49.9, 17.5], 7);
 
   const BASES = {
-    carto: () => L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { subdomains:'abcd', maxZoom:18, crossOrigin:true, attribution:'© OpenStreetMap, © CARTO' }),
-    esri:  () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:12, maxNativeZoom:8, crossOrigin:true, attribution:'Tiles © Esri' }),
-    osm:   () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, crossOrigin:true, attribution:'© OpenStreetMap' })
+    gray: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:18, maxNativeZoom:16, crossOrigin:true, attribution:'Tiles © Esri' }),
+    esri: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:12, maxNativeZoom:8, crossOrigin:true, attribution:'Tiles © Esri' }),
+    osm:  () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, crossOrigin:true, attribution:'© OpenStreetMap' })
   };
   let baseLayer = null;
   function setBase(k){ if(baseLayer) map.removeLayer(baseLayer); baseLayer = BASES[k](); baseLayer.addTo(map); try{ localStorage.setItem('pv.base', k); }catch(e){} }
@@ -83,17 +83,19 @@
     // štítky: nejdřív delší trasy, každý na nejbližším volném místě podél čáry
     const placed = [], fs = 12 * k;
     ctx.font = '700 ' + fs + 'px "Exo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const labeled = drawn.filter(d => d.x.label).sort((a, b) => b.pts.length - a.pts.length);
+    const labeled = drawn.filter(d => d.x.label).sort((a, b) => b.pts.length - a.pts.length); let hidden = 0;
     labeled.forEach(d => {
       const tw = ctx.measureText(d.x.label).width, w = tw + 10 * k, h = 18 * k;
-      const fr = [.5, .42, .58, .34, .66, .26, .74, .18, .82, .1, .9];
+      // kandidáti: body podél trasy od středu ke krajům, pak totéž s posunem kolmo na čáru; co se nevejde, se skryje
+      const fr = []; for(let i = 0; i <= 18; i++){ const o = ((i + 1) >> 1) * .05 * (i % 2 ? 1 : -1); fr.push(.5 + o); }
+      const tryBox = (c, dx, dy) => { const box = { x: c.x * k + dx - w / 2, y: c.y * k + dy - h / 2, w, h };
+        if(box.x < 0 || box.y < 0 || box.x + w > W * k || box.y + h > H * k) return null;
+        return placed.some(p => overlap(box, p, 3 * k)) ? null : { c, box }; };
       let pick = null;
-      for(const f of fr){
-        const c = pointAt(d.pts, f), box = { x: c.x * k - w / 2, y: c.y * k - h / 2, w, h };
-        if(box.x < 0 || box.y < 0 || box.x + w > W * k || box.y + h > H * k) continue;
-        if(!placed.some(p => overlap(box, p, 3 * k))){ pick = { c, box }; break; }
-      }
-      if(!pick){ const c = pointAt(d.pts, .5); pick = { c, box: { x: c.x * k - w / 2, y: c.y * k - h / 2, w, h } }; }
+      for(const f of fr){ pick = tryBox(pointAt(d.pts, f), 0, 0); if(pick) break; }
+      if(!pick){ const off = [[0, -h * 1.15], [0, h * 1.15], [w * .9, 0], [-w * .9, 0]];
+        outer: for(const f of fr){ const c = pointAt(d.pts, f); for(const o of off){ pick = tryBox(c, o[0], o[1]); if(pick) break outer; } } }
+      if(!pick){ hidden++; return; }
       placed.push(pick.box);
       const b = pick.box, rad = 4 * k;
       ctx.beginPath(); ctx.moveTo(b.x + rad, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, rad); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, rad); ctx.arcTo(b.x, b.y + b.h, b.x, b.y, rad); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, rad); ctx.closePath();
@@ -101,14 +103,14 @@
       ctx.lineWidth = 1.6 * k; ctx.strokeStyle = '#1E2A1E'; ctx.stroke();
       ctx.fillStyle = '#1E2A1E'; ctx.fillText(d.x.label, b.x + b.w / 2, b.y + b.h / 2 + .5 * k);
     });
-    return { routes: drawn.length, labels: labeled.length };
+    return { routes: drawn.length, labels: labeled.length - hidden, hidden };
   }
 
   function redraw(){
     const s = map.getSize(), dpr = window.devicePixelRatio || 1;
     cv.width = s.x * dpr; cv.height = s.y * dpr; cv.style.width = s.x + 'px'; cv.style.height = s.y + 'px';
     const st = render(cv.getContext('2d'), s.x, s.y, dpr);
-    $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s označením') : '';
+    $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s označením' + (st.hidden ? ' · ' + st.hidden + ' štítků se nevešlo, přibliž mapu' : '')) : '';
   }
   let raf = 0;
   const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
