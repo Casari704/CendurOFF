@@ -323,12 +323,6 @@ select:focus{outline:2px solid var(--moss);outline-offset:1px;}
   background:var(--page);border-radius:999px;font-size:var(--fs-xs);font-weight:600;color:var(--ink);
 }
 .type-chip .type-dot{margin-right:6px;}
-#route-legend{
-  display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;
-  font-size:var(--fs-xs);color:var(--ink-soft);
-}
-#route-legend span{display:inline-flex;align-items:center;white-space:nowrap;}
-#route-legend .type-dot{width:9px;height:9px;margin-right:4px;}
 
 /* hodnocení tras */
 .rating-block{
@@ -1141,7 +1135,6 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn, body.
 #route-master{gap:0;margin-bottom:4px;}
 .master-row{margin:0;padding:3px 0;}
 #route-tools #select-mode-btn{margin:2px 0 0;}
-#route-legend{margin-top:6px;}
 #route-list h2{padding-top:10px;padding-bottom:10px;}
 @media (max-width:760px){ #route-tools{padding:4px 10px 6px;} #route-list h2{padding:8px 14px;} }
 

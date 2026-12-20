@@ -654,7 +654,19 @@ function initMap(){
   // volná jízda: klepnutí do prázdné mapy pustí vybranou trasu
   map.on('click', ()=>{ if(navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
   const legend = document.getElementById('route-legend');
-  if(legend) legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<span>${typeDot(t)}${diffIco(t)}${ROUTE_TYPES[t].label}</span>`).join('');
+  // v5.268: „legenda“ typů je filtr (Transportní / Cenduro / Offroad); filtr i tlačítko Stáhnout více tras jsou hned pod přepínačem Všechny / Jen vlastní
+  if(legend){
+    legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<button type="button" class="dif-flt on" data-t="${t}" aria-pressed="true" title="Zobrazit / skrýt: ${ROUTE_TYPES[t].label}">${diffIco(t) || typeDot(t)}<span class="dif-flt-t">${ROUTE_TYPES[t].label} <small data-n="${t}"></small></span></button>`).join('');
+    legend.addEventListener('click', e=>{
+      const b = e.target.closest('[data-t]'); if(!b) return;
+      const t = b.dataset.t;
+      if(typeOff.has(t)) typeOff.delete(t); else typeOff.add(t);
+      applyMyOnly();
+    });
+    const master = document.getElementById('route-master'), rbRow = document.getElementById('master-rb');
+    const dlBtn = document.getElementById('select-mode-btn');
+    if(master && rbRow){ if(dlBtn) master.insertBefore(dlBtn, rbRow); master.insertBefore(legend, rbRow); }
+  }
 }
 
 window.addEventListener('cendur:scope', () => { loadRoutes(); });
@@ -888,9 +900,10 @@ async function multiDlGuard(){
 // v4.88: filtr „pouze moje trasy“ – cizí trasy zmizí ze seznamu i z mapy
 // v5.162: volba Všechny / Jen vlastní a k ní filtr „Trasy s roadbookem“ (jen stav ready = značka RR)
 let myOnly = false, rbOnly = false, rbReady = {};
+const typeOff = new Set();   // v5.268: typy tras vypnuté filtrem (Transportní / Cenduro / Offroad)
 try{ localStorage.removeItem('cenduroff_my_only'); }catch(e){}   // v4.93: vždy začíná vypnuté
 function isMine(id){ const r = routesCache[id]; return !!(r && currentUser && Number(r.owner_id) === Number(currentUser.id)); }
-function filteredOut(id){ return (myOnly && !!currentUser && !isMine(id)) || (rbOnly && !rbReady[id]); }
+function filteredOut(id){ return (myOnly && !!currentUser && !isMine(id)) || (rbOnly && !rbReady[id]) || (typeOff.size > 0 && typeOff.has(typeOf(routesCache[id]))); }
 function listedIds(){ return Object.keys(routesCache).filter(id => !filteredOut(id)); }
 // značky RR u tras a filtr podle roadbooku (stavy se načítají nejvýš jednou za 5 minut)
 function loadRoadbookTags(){
@@ -919,7 +932,7 @@ function applyMyOnly(){
   let none = document.getElementById('route-none');
   const empty = Object.keys(routesCache).length > 0 && !listedIds().length;
   if(empty && !none){ none = document.createElement('div'); none.id = 'route-none'; none.className = 'empty-note'; list.prepend(none); }
-  if(none){ none.hidden = !empty; none.textContent = rbOnly ? 'Žádná trasa tu zatím nemá hotový roadbook.' : 'Zatím tu nemáš žádnou vlastní trasu.'; }
+  if(none){ none.hidden = !empty; none.textContent = typeOff.size ? 'Žádná trasa nevyhovuje zvolenému filtru.' : rbOnly ? 'Žádná trasa tu zatím nemá hotový roadbook.' : 'Zatím tu nemáš žádnou vlastní trasu.'; }
   Object.keys(layersById).forEach(applyRouteStyle);
   syncMasters();
 }
@@ -931,6 +944,13 @@ function syncMasters(){
   if(mine){ mine.hidden = !currentUser; const all = Object.keys(routesCache); document.getElementById('master-mine-n').textContent = currentUser ? all.filter(isMine).length : ''; document.getElementById('master-all-n').textContent = all.length; }
   const base = Object.keys(routesCache).filter(id => !(myOnly && currentUser && !isMine(id)));
   document.getElementById('master-rb-n').textContent = base.length ? base.filter(id => rbReady[id]).length + ' z ' + base.length : '';
+  // tlačítka filtru podle typu: zapnuto/vypnuto a počet tras daného typu (při ostatních filtrech)
+  document.querySelectorAll('#route-legend [data-t]').forEach(b => {
+    const t = b.dataset.t, on = !typeOff.has(t);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    const n = b.querySelector('[data-n]');
+    if(n) n.textContent = Object.keys(routesCache).filter(id => typeOf(routesCache[id]) === t && !(myOnly && currentUser && !isMine(id)) && !(rbOnly && !rbReady[id])).length;
+  });
   const vis = ids.filter(id => layersById[id] && map.hasLayer(layersById[id])).length;
   show.checked = ids.length > 0 && vis === ids.length;
   show.indeterminate = vis > 0 && vis < ids.length;
