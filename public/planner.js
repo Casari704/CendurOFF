@@ -183,7 +183,8 @@ function isAdminUser(){ return !!(currentUser && currentUser.role === 'admin'); 
 function canEditRoute(ownerId){ return !!currentUser && (Number(ownerId) === Number(currentUser.id) || isAdminUser()); }
 // v4.7: engine = podklad pro hledání cesty – 'mapy' (Mapy.com, turistické stezky; výchozí) nebo 'osm' (BRouter / OpenStreetMap);
 // mění se v Nastavení účtu → Plánovač
-const settings = Object.assign({ drawMode:'route', pref:'teren', allowPaths:true, showRoutes:true, engine:'mapy' }, lsGet(SETTINGS_KEY, {}));
+const settings = Object.assign({ drawMode:'route', pref:'teren', allowPaths:false, showRoutes:true, engine:'mapy' }, lsGet(SETTINGS_KEY, {}));
+if(!settings.pathsOffV271){ settings.allowPaths = false; settings.pathsOffV271 = true; try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} }   // v5.271: pěšiny a chodníky ve výchozím stavu vypnuté (jednorázově i pro uložené nastavení)
 settings.showRoutes = true;   // v5.270: volba „Ukazovat ostatní trasy“ zrušena – které trasy se ukážou, určuje přepínač Zobrazené trasy (Veřejné / Soukromé / Vše)
 function saveSettings(){ lsSet(SETTINGS_KEY, settings); }
 

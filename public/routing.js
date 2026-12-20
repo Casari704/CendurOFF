@@ -49,7 +49,7 @@
     const key = mode;
     if(!force && profileCache[key]) return profileCache[key];
     if(!window.CendurBRouterProfile) throw new Error('Chybí profil OSM plánovače.');
-    const text = window.CendurBRouterProfile(mode, true);
+    const text = window.CendurBRouterProfile(mode, false);
     const { res, data } = await fetchJson(BROUTER_URL + '/profile', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:text });
     if(!res.ok || !data || !data.profileid) throw new Error('Profil plánovače: ' + ((data && data.error) || res.status));
     profileCache[key] = data.profileid;
