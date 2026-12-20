@@ -184,6 +184,7 @@ function canEditRoute(ownerId){ return !!currentUser && (Number(ownerId) === Num
 // v4.7: engine = podklad pro hledání cesty – 'mapy' (Mapy.com, turistické stezky; výchozí) nebo 'osm' (BRouter / OpenStreetMap);
 // mění se v Nastavení účtu → Plánovač
 const settings = Object.assign({ drawMode:'route', pref:'teren', allowPaths:true, showRoutes:true, engine:'mapy' }, lsGet(SETTINGS_KEY, {}));
+settings.showRoutes = true;   // v5.270: volba „Ukazovat ostatní trasy“ zrušena – které trasy se ukážou, určuje přepínač Zobrazené trasy (Veřejné / Soukromé / Vše)
 function saveSettings(){ lsSet(SETTINGS_KEY, settings); }
 
 const undoStack = [], redoStack = [];
@@ -1389,9 +1390,6 @@ function openOtherPopup(r, latlng){
   el.querySelector('.pl-pop-add').addEventListener('click', ()=>{ map.closePopup(); addPoint(latlng); });
   L.popup({ closeButton:true, autoPanPadding:[30,30] }).setLatLng(latlng).setContent(el).openOn(map);
 }
-const showRoutesEl = document.getElementById('pl-show-routes');
-showRoutesEl.checked = !!settings.showRoutes;
-showRoutesEl.addEventListener('change', ()=>{ settings.showRoutes = showRoutesEl.checked; saveSettings(); drawOthers(); });
 
 function confirmReplace(what){
   if(!wps.length) return true;
