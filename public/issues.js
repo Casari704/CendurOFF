@@ -129,9 +129,12 @@
     const onClick = ev => {
       ev.stopPropagation(); ev.preventDefault();
       const ll = map.mouseEventToLatLng(ev); let s = null, hit = null;
-      list.forEach(r => { const x = snap(r.points, ll.lat, ll.lng); if(x && (!s || x.dist < s.dist)){ s = x; hit = r; } });
-      const tol = Math.max(30, 40 * 156543 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, map.getZoom()));   // ~40 px od čáry
-      if(!s || s.dist > tol){ say('Klepni blíž k trase.', 2500); return; }
+      // v5.269: měří se vůči přesným bodům trasy i vůči čáře, která je nakreslená na mapě (seznam tras), kdyby se lišily
+      const cand = list.slice();
+      try{ list.forEach(r => { const c = ctx && ctx.routes && ctx.routes()[r.id]; if(c && c !== r && Array.isArray(c.points) && c.points.length) cand.push(c); }); }catch(e){}
+      cand.forEach(r => { const x = snap(r.points, ll.lat, ll.lng); if(x && (!s || x.dist < s.dist)){ s = x; hit = r; } });
+      const tol = Math.max(40, 50 * 156543 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, map.getZoom()));   // ~50 px od čáry, nejméně 40 m
+      if(!s || s.dist > tol){ say(s ? 'Klepni blíž k trase (nejbližší bod je ' + Math.round(s.dist) + ' m daleko).' : 'Klepni blíž k trase.', 3000); return; }
       cleanup(); done({ lat: s.lat, lng: s.lng, route: hit });
     };
     function cleanup(){ el.removeEventListener('click', onClick, true); bar.remove(); pickCleanup = null; }
