@@ -113,7 +113,7 @@
     const rating = r.rating_count > 0 ? '<div><span>Hodnocení</span><b>★ ' + num(r.rating_avg) + ' <small>(' + r.rating_count + ')</small></b></div>' : '';
     const media = r.thumb_id ? '<img class="tr-c-img" loading="lazy" alt="" src="' + API + '/api/photos/' + r.thumb_id + '/thumb">' : r.shape ? shapeBox(r.shape, ty.color) : '';
     return '<a class="tr-card" href="#trasy/' + r.id + '"><div class="tr-c-info">' +
-      '<div class="tr-c-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</div>' +
+      '<div class="tr-c-top">' + (window.CendurDiff ? CendurDiff.img(typeOf(r)) : '<span class="tr-dot" style="background:' + ty.color + '"></span>') + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</div>' +
       '<div class="tr-c-name">' + esc(r.name) + '</div>' +
       '<div class="tr-c-stats"><div><span>Vzdálenost</span><b>' + num(r.distance_km) + ' km</b></div>' +
         (r.elev_gain_m != null ? '<div><span>Převýšení +</span><b>' + Math.round(r.elev_gain_m) + ' m</b></div>' : '') + rating + '</div>' +
@@ -229,7 +229,7 @@
     const stat = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
     root.innerHTML =
       '<a class="tr-back" href="#trasy">← Všechny trasy</a>' +
-      '<div class="tr-d-top"><span class="tr-dot" style="background:' + ty.color + '"></span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '<a class="tr-rb" hidden></a></div>' +
+      '<div class="tr-d-top">' + (window.CendurDiff ? CendurDiff.img(typeOf(r)) : '<span class="tr-dot" style="background:' + ty.color + '"></span>') + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + '<a class="tr-rb" hidden></a></div>' +
       '<h3 class="tr-d-name">' + esc(r.name) + '</h3>' +
       '<div class="tr-d-by">Autor ' + (window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(r.owner_id, r.owner_display) : esc(r.owner_display)) + ' · přidáno ' + day(r.created_at) + (r.gpx_updated_at ? ' · GPX aktualizováno ' + day(r.gpx_updated_at) : '') + '</div>' +
       '<div class="tr-d-rider"></div><div class="tr-d-ridden" hidden></div>' +

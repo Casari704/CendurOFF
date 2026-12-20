@@ -231,6 +231,7 @@ const SELECTED_PANE = 'route-selected';
 // trasy bez typu (starší backend / starší data) se berou jako offroad
 function typeOf(route){ return (route && ROUTE_TYPES[route.route_type]) ? route.route_type : 'offroad'; }
 function typeInfo(route){ return ROUTE_TYPES[typeOf(route)]; }
+const diffIco = (t,h)=> window.CendurDiff ? CendurDiff.img(t,h) : '';
 function typeDot(type){ return `<span class="type-dot" style="background:${ROUTE_TYPES[type].color}"></span>`; }
 
 // ---------------------------------------------------------------
@@ -653,7 +654,7 @@ function initMap(){
   // volná jízda: klepnutí do prázdné mapy pustí vybranou trasu
   map.on('click', ()=>{ if(navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
   const legend = document.getElementById('route-legend');
-  if(legend) legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<span>${typeDot(t)}${ROUTE_TYPES[t].label}</span>`).join('');
+  if(legend) legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<span>${typeDot(t)}${diffIco(t)}${ROUTE_TYPES[t].label}</span>`).join('');
 }
 
 window.addEventListener('cendur:scope', () => { loadRoutes(); });
@@ -694,7 +695,7 @@ async function loadRoutes(){
         <span class="visibility-box"></span>
       </label>
       <div class="route-item-info" title="${escapeHtml(route.name + ' · ' + routeMetaText(route))}">
-        <div class="r-name">${typeDot(typeOf(route))}<span class="r-nm">${escapeHtml(route.name)}</span><i class="rr-tag" title="Roadbook Ready – připraveno pro roadbook navigaci" hidden>RR</i>${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
+        <div class="r-name">${typeDot(typeOf(route))}${diffIco(typeOf(route))}<span class="r-nm">${escapeHtml(route.name)}</span><i class="rr-tag" title="Roadbook Ready – připraveno pro roadbook navigaci" hidden>RR</i>${rideLabel(route.id) ? `<span class="ridden-tag">${rideLabel(route.id)}</span>` : ''}</div>
         <div class="r-meta">${escapeHtml(routeKmText(route))}</div>
       </div>
       <label class="visibility-toggle dl" title="Vybrat ke stažení">
@@ -1396,7 +1397,7 @@ async function openDetail(id){
 
   inner.innerHTML = `
     <h2>${escapeHtml(route.name)}</h2>
-    <div class="detail-chips"><div class="type-chip">${typeDot(typeOf(route))}${typeInfo(route).label} trasa</div><a class="rb-chip" id="detail-rb" hidden></a></div>
+    <div class="detail-chips"><div class="type-chip">${diffIco(typeOf(route)) || typeDot(typeOf(route))}${typeInfo(route).label} trasa</div><a class="rb-chip" id="detail-rb" hidden></a></div>
     <div class="detail-go one" id="detail-go">
       <button type="button" class="go-atlas" id="detail-go-atlas">▶ <span class="t">Navigovat<small>Atlas NAVI</small></span></button>
       <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Roadbook<small>Roadbook NAVI</small></span></button>

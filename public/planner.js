@@ -1377,7 +1377,7 @@ function openOtherPopup(r, latlng){
   el.className = 'pl-popup';
   const own = currentUser && Number(currentUser.id) === Number(r.owner_id);
   el.innerHTML = `<b>${escapeHtml(r.name)}</b>
-    <div class="pl-pop-row">${(ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).label} · ${Number(r.distance_km).toFixed(1)} km${own ? '' : ' · ' + escapeHtml(r.owner_display || 'jiný uživatel')}</div>
+    <div class="pl-pop-row">${window.CendurDiff ? CendurDiff.img(ROUTE_TYPES[r.route_type] ? r.route_type : 'offroad', 18) + ' ' : ''}${(ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).label} · ${Number(r.distance_km).toFixed(1)} km${own ? '' : ' · ' + escapeHtml(r.owner_display || 'jiný uživatel')}</div>
     <div class="pl-pop-btns pl-pop-other">
       <button type="button" class="pl-pop-edit">✎ Upravit tuto trasu</button>
       <button type="button" class="pl-pop-add">+ Přidat bod sem</button>

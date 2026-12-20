@@ -133,3 +133,18 @@ a.u-link:hover{color:var(--rust,#A8572E);text-decoration-style:solid;}
   --fs-3xl:2rem;     /* velký titulek, velká čísla */
 }
 h1{font-size:var(--fs-2xl);} h2{font-size:var(--fs-xl);} h3{font-size:var(--fs-lg);} h4{font-size:var(--fs-md);}
+
+/* v5.265: ikony obtížnosti (public/difficulty.js) */
+.dif-ico{height:22px;width:auto;flex:none;display:inline-block;vertical-align:middle;}
+.dif-pick{display:flex;gap:6px;margin:0 0 6px;}
+.dif-tile{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px 4px;border:1.5px solid var(--dc);border-radius:6px;background:transparent;cursor:pointer;font:600 var(--fs-xs) Roboto,sans-serif;color:var(--ink,#1d2b1f);opacity:.5;transition:opacity .12s,background .12s;}
+.dif-tile .dif-ico{height:34px;}
+.dif-tile.on{opacity:1;background:var(--dcb);box-shadow:inset 0 0 0 1px var(--dc);}
+.dif-tile[data-t="transport"]{--dc:#00C853;--dcb:rgba(0,200,83,.12);}
+.dif-tile[data-t="cenduro"]{--dc:#FF8800;--dcb:rgba(255,136,0,.12);}
+.dif-tile[data-t="offroad"]{--dc:#FF1744;--dcb:rgba(255,23,68,.10);}
+.route-item .r-name .dif-ico{height:18px;margin:0 6px 0 0;}
+.type-chip .dif-ico{height:20px;margin-right:6px;}
+#route-legend .dif-ico{height:16px;margin-right:4px;}
+.tr-c-top .dif-ico,.tr-d-top .dif-ico{height:24px;}
+.k-t .dif-ico{height:18px;margin-right:6px;}
