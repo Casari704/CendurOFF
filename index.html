@@ -15,14 +15,121 @@
 <link rel="icon" type="image/png" sizes="192x192" href="public/img/icon-192.png">
 <title>CendurOFF Atlas NAVI — offroad pro cestovní endura</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.287">
-<link rel="stylesheet" href="public/rb.css?v=5.287">
-<link rel="stylesheet" href="public/theme.css?v=5.287">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="public/style.css?v=5.288">
+<link rel="stylesheet" href="public/rb.css?v=5.288">
+<link rel="stylesheet" href="public/theme.css?v=5.288">
 </head>
 <body class="auth-pending">
 <!-- v3.0.4: než se ověří přihlášení, přihlašovací obrazovka se neukazuje (jinak by při přechodu z jiné stránky problikla) -->
 <style>body.auth-pending #login-screen{visibility:hidden;}</style>
+
+<!-- ============ ÚVODNÍ STRÁNKA pro nepřihlášené (v5.288) ============
+     Ukazuje se jen na index.html bez parametrů, když není nikdo přihlášený (řídí public/header.js). Přihlášený vidí rovnou dlaždice. -->
+<div id="uvod" hidden>
+<div style="font-family: Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.5; color: #1E2A1E; background: #F2EDDC">
+
+<section style="background: #131C16; color: #F6F3E8">
+<header style="max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img loading="lazy" src="public/img/cenduroff-logo.png" alt="" style="width: 56px; height: 56px">
+<span style="font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 25px">CendurOFF</span>
+</div>
+<a href="index.html?login=1" data-uv="login" style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #C79A3E; border-radius: 7px; color: #F6F3E8; font-weight: 500; text-decoration: none; white-space: nowrap">Přihlásit se</a>
+</header>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 36px 24px 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 22px">
+<h1 style="margin: 0; font-family: 'Exo 2', sans-serif; font-weight: 800; font-style: italic; font-size: clamp(40px, 4.6vw, 62px); line-height: 1.04; word-spacing: 0.1em; text-wrap: balance">Silnice mají čísla. Teď je má i <span style="color: #E0C27A">offroad.</span></h1>
+<p style="margin: 0; font-size: 19px; color: #D5DCCB; max-width: 30em">Číslovaná síť tras přes Česko, Polsko a Slovensko pro cestovní endura. Vyber číslo, zapni navigaci a jeď.</p>
+<a href="index.html?atlas=1" data-uv="atlas" style="display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 7px; background: #A8572E; color: #FFFFFF; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 20px; text-decoration: none">Otevřít mapu tras</a>
+<a href="#uv-jak" data-uv="jak" style="font-weight: 500; text-underline-offset: 4px">Jak to funguje</a>
+</div>
+<figure style="flex: 1.75 1 460px; min-width: min(100%, 300px); margin: 0">
+<img loading="lazy" src="public/img/uvod-mapa.jpg" alt="Mapa sítě CendurOFF s čísly tras od Liberce po Lublin a Mikulov" style="display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #C79A3E">
+<figcaption style="margin-top: 8px; font-size: 14px; color: #AEB9A5">Stejné číslo, stejná barva. Skutečný stav sítě z prosince 2026. Podklad © Esri</figcaption>
+</figure>
+</div>
+
+<div style="border-top: 1px solid #34483A">
+<div style="max-width: 1240px; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; gap: 14px 56px; font-size: 16px; color: #C9D2BF">
+<span><b style="font-family: 'Exo 2', sans-serif; font-size: 28px; color: #F6F3E8">4 400 km</b> tras v mapě</span>
+<span><b style="font-family: 'Exo 2', sans-serif; font-size: 28px; color: #F6F3E8">3 600 km</b> číslované sítě</span>
+<span><b style="font-family: 'Exo 2', sans-serif; font-size: 28px; color: #F6F3E8">3 země</b> propojené dohromady</span>
+</div>
+</div>
+</section>
+
+<section id="uv-jak" style="max-width: 1240px; margin: 0 auto; padding: 72px 24px">
+<h2 style="margin: 0 0 32px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Otevřeš, vybereš, jedeš</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 28px 44px">
+<div style="border-top: 3px solid #C79A3E; padding-top: 16px"><h3 style="margin: 0 0 6px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 23px">1. Vybereš trasu</h3><p style="margin: 0">Podle čísla, obtížnosti, kraje nebo prostě podle toho, co vede kolem. U trasy vidíš délku, převýšení, fotky i hodnocení od těch, kdo ji projeli.</p></div>
+<div style="border-top: 3px solid #C79A3E; padding-top: 16px"><h3 style="margin: 0 0 6px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 23px">2. Zapneš navigaci</h3><p style="margin: 0">Rovnou v telefonu na řídítkách, podle mapy nebo podle roadbooku. Nic nestahuješ a nepřehráváš mezi aplikacemi.</p></div>
+<div style="border-top: 3px solid #C79A3E; padding-top: 16px"><h3 style="margin: 0 0 6px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 23px">3. Dáš vědět ostatním</h3><p style="margin: 0">Stopař zaznamená jízdu. Padlý strom nebo zavřenou cestu nahlásíš přímo do mapy, ať na ni další nenajede.</p></div>
+</div>
+</section>
+
+<section style="background: #22382A; color: #F6F3E8">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 44px 72px; align-items: flex-start">
+<div style="flex: 1 1 360px; min-width: 0">
+<h2 style="margin: 0 0 16px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Z čísla poznáš, kam jedeš</h2>
+<p style="margin: 0; color: #D5DCCB; max-width: 32em">Síť funguje jako dálnice. Stačí si pamatovat dvě pravidla a zorientuješ se i bez mapy. Trasy se v uzlech potkávají, takže si poskládáš víkend i týden na cestě.</p>
+</div>
+<div style="flex: 1.3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; gap: 20px; align-items: flex-start"><span style="flex: none; width: 92px; text-align: center; padding: 6px 0; background: #FFFFFF; color: #1E2A1E; border: 4px solid #8E24AA; border-radius: 9px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 25px">T06</span><p style="margin: 0"><b>Sudé číslo vede napříč</b>, mezi západem a východem. Čím vyšší, tím severněji.</p></div>
+<div style="display: flex; gap: 20px; align-items: flex-start"><span style="flex: none; width: 92px; text-align: center; padding: 6px 0; background: #FFFFFF; color: #1E2A1E; border: 4px solid #43A047; border-radius: 9px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 25px">T11</span><p style="margin: 0"><b>Liché číslo vede shora dolů</b>, mezi severem a jihem. Čím vyšší, tím východněji.</p></div>
+<div style="display: flex; gap: 20px; align-items: flex-start"><span style="flex: none; width: 92px; text-align: center; padding: 6px 0; background: #FFFFFF; color: #1E2A1E; border: 4px solid #FF7043; border-radius: 9px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 25px">Kraj</span><p style="margin: 0"><b>Cenduro a Offroad jsou bez čísel.</b> Místní trasy si vyfiltruješ podle kraje, ve kterém leží. <a href="komunita.html#trasy">Seznam tras</a></p></div>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 72px 24px">
+<h2 style="margin: 0 0 32px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Víš předem, do čeho jdeš</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 20px">
+<div style="background: #FFFDF6; border: 2px solid #1E7A3C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-easy.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #1B6B35">Transportní</h3><p style="margin: 0">Šotoliny, polňačky a zapadlé asfaltky. Zvládneš je na velkém cesťáku i s kufry.</p></div>
+<div style="background: #FFFDF6; border: 2px solid #C84B00; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-medium.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B04200">Cenduro</h3><p style="margin: 0">Terén pro cestovní enduro. Hodí se hrubší gumy a trocha zkušeností ve stupačkách.</p></div>
+<div style="background: #FFFDF6; border: 2px solid #B0120C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-hard.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B0120C">Offroad</h3><p style="margin: 0">Kameny, bahno a výjezdy. Pro jezdce na advíkách, kteří opravdu vědí, co dělají.</p></div>
+</div>
+</section>
+
+<section style="background: #E6DEC4">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 44px 72px">
+<div style="flex: 1 1 320px; min-width: 0">
+<h2 style="margin: 0 0 16px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Jezdíme tak, aby nás tam chtěli i příště</h2>
+<p style="margin: 0; max-width: 30em">Za jedním blbcem zavřou cestu všem. Proto těchhle pět věcí bereme vážně.</p>
+</div>
+<ol style="flex: 1.4 1 420px; min-width: 0; margin: 0; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 12px">
+<li style="padding-left: 8px"><b>Značka platí víc než naše mapa.</b> Zákaz znamená otočit se, i když tudy trasa vede.</li>
+<li style="padding-left: 8px"><b>Kolem lidí a koní krokem.</b> Pozdrav nic nestojí.</li>
+<li style="padding-left: 8px"><b>Pole a louky objíždíme.</b> Nejkratší cesta přes úrodu není cesta.</li>
+<li style="padding-left: 8px"><b>Ve vsi potichu a bez prachu.</b> Někdo tam věší prádlo.</li>
+<li style="padding-left: 8px"><b>Odpadky vozíme domů.</b> I ty, které nejsou naše, když je kam dát.</li>
+</ol>
+</div>
+</section>
+
+<section style="max-width: 860px; margin: 0 auto; padding: 72px 24px">
+<h2 style="margin: 0 0 20px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Na co se ptá každý</h2>
+<details open="" style="border-top: 1px solid #C79A3E; padding: 16px 0"><summary style="font-weight: 700; font-size: 19px">Je to legální?</summary><p style="margin: 10px 0 0">Trasy vedeme po cestách, ale stav a značení se mění a v lese platí zvláštní pravidla. Rozhoduje vždy značka na místě a za jízdu odpovídáš ty. Když narazíš na zákaz, nahlas ho a trasu upravíme.</p></details>
+<details style="border-top: 1px solid #C79A3E; padding: 16px 0"><summary style="font-weight: 700; font-size: 19px">Může se přidat každý?</summary><p style="margin: 10px 0 0">Prohlížet trasy může každý. Navigovat, nahrávat a hodnotit můžou členové. Účet si založíš sám, ale potřebuješ doporučení od někoho, kdo už s námi jezdí, a schválení od admina.</p></details>
+<details style="border-top: 1px solid #C79A3E; padding: 16px 0"><summary style="font-weight: 700; font-size: 19px">Kolik to stojí?</summary><p style="margin: 10px 0 0">Prohlížení tras je zdarma. Cizí GPX si stáhneš za body, které získáš tím, že sám něco přidáš.</p></details>
+<details style="border-top: 1px solid #C79A3E; padding: 16px 0"><summary style="font-weight: 700; font-size: 19px">Zvládnu to na velké motorce?</summary><p style="margin: 10px 0 0">Transportní trasy ano, kvůli nim síť vznikla. Cenduro a Offroad si nejdřív přečti v detailu trasy.</p></details>
+<details style="border-top: 1px solid #C79A3E; border-bottom: 1px solid #C79A3E; padding: 16px 0"><summary style="font-weight: 700; font-size: 19px">Potřebuju aplikaci?</summary><p style="margin: 10px 0 0">Ne. Všechno běží v prohlížeči na telefonu i počítači. Pro Android máme i vlastní aplikaci.</p></details>
+</section>
+
+<section style="background: #131C16; color: #F6F3E8">
+<div style="max-width: 1240px; margin: 0 auto; padding: 64px 24px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px">
+<h2 style="flex: 1 1 380px; min-width: 0; margin: 0; font-family: 'Exo 2', sans-serif; font-weight: 800; font-style: italic; font-size: clamp(32px, 4vw, 50px); line-height: 1.08">Které číslo pojedeš první?</h2>
+<a href="index.html?atlas=1" data-uv="atlas" style="display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 7px; background: #A8572E; color: #FFFFFF; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 20px; text-decoration: none">Otevřít mapu tras</a>
+</div>
+<footer style="max-width: 1240px; margin: 0 auto; padding: 20px 24px 32px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 15px; color: #AEB9A5">
+<span>CendurOFF, Petrol Machine Silesia</span>
+<a href="https://www.facebook.com/groups/1752507855311941">Skupina na Facebooku</a>
+<a href="mailto:petrolmachine@gmail.com">petrolmachine@gmail.com</a>
+</footer>
+</section>
+</div>
+</div>
 
 <!-- ============ LOGIN ============ -->
 <div id="login-screen">
@@ -230,36 +337,36 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.287"></script>
-<script src="public/errors.js?v=5.287"></script>
-<script src="public/rider.js?v=5.287"></script>
-<script src="public/header.js?v=5.287"></script>
-<script src="public/pwa.js?v=5.287"></script>
-<script src="public/regiondata.js?v=5.287"></script>
-<script src="public/fuel.js?v=5.287"></script>
-<script src="public/osmpoints.js?v=5.287"></script>
-<script src="public/chko.js?v=5.287"></script>
-<script src="public/issues.js?v=5.287"></script>
-<script src="public/places-layer.js?v=5.287"></script>
-<script src="public/grid-layer.js?v=5.287"></script>
-<script src="public/thumb.js?v=5.287"></script>
-<script src="public/exif-gps.js?v=5.287"></script>
-<script src="public/ride-stats.js?v=5.287"></script>
-<script src="public/rb-core.js?v=5.287"></script>
-<script src="public/sound.js?v=5.287"></script>
-<script src="public/zoom.js?v=5.287"></script>
-<script src="public/basemaps.js?v=5.287"></script>
-<script src="public/placesearch.js?v=5.287"></script>
-<script src="public/route-alpha.js?v=5.287"></script>
-<script src="public/roadsnap.js?v=5.287"></script>
-<script src="public/status.js?v=5.287"></script>
-<script src="public/gps.js?v=5.287"></script>
-<script src="public/route-arrows.js?v=5.287"></script>
-<script src="public/rb-ride.js?v=5.287"></script>
-<script src="public/planner-profile.js?v=5.287"></script>
-<script src="public/routing.js?v=5.287"></script>
-<script src="public/route-utils.js?v=5.287"></script>
-<script src="public/difficulty.js?v=5.287"></script>
-<script src="public/app.js?v=5.287"></script>
+<script src="public/config.js?v=5.288"></script>
+<script src="public/errors.js?v=5.288"></script>
+<script src="public/rider.js?v=5.288"></script>
+<script src="public/header.js?v=5.288"></script>
+<script src="public/pwa.js?v=5.288"></script>
+<script src="public/regiondata.js?v=5.288"></script>
+<script src="public/fuel.js?v=5.288"></script>
+<script src="public/osmpoints.js?v=5.288"></script>
+<script src="public/chko.js?v=5.288"></script>
+<script src="public/issues.js?v=5.288"></script>
+<script src="public/places-layer.js?v=5.288"></script>
+<script src="public/grid-layer.js?v=5.288"></script>
+<script src="public/thumb.js?v=5.288"></script>
+<script src="public/exif-gps.js?v=5.288"></script>
+<script src="public/ride-stats.js?v=5.288"></script>
+<script src="public/rb-core.js?v=5.288"></script>
+<script src="public/sound.js?v=5.288"></script>
+<script src="public/zoom.js?v=5.288"></script>
+<script src="public/basemaps.js?v=5.288"></script>
+<script src="public/placesearch.js?v=5.288"></script>
+<script src="public/route-alpha.js?v=5.288"></script>
+<script src="public/roadsnap.js?v=5.288"></script>
+<script src="public/status.js?v=5.288"></script>
+<script src="public/gps.js?v=5.288"></script>
+<script src="public/route-arrows.js?v=5.288"></script>
+<script src="public/rb-ride.js?v=5.288"></script>
+<script src="public/planner-profile.js?v=5.288"></script>
+<script src="public/routing.js?v=5.288"></script>
+<script src="public/route-utils.js?v=5.288"></script>
+<script src="public/difficulty.js?v=5.288"></script>
+<script src="public/app.js?v=5.288"></script>
 </body>
 </html>

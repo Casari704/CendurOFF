@@ -210,6 +210,7 @@ window.CendurPickGpx = function(){
   // Atlas NAVI má adresu index.html?atlas=1 (sdílené odkazy ?trasa=… a přihlášení ?next=… vedou rovnou do Atlasu).
   const ATLAS_URL = 'index.html?atlas=1';
   const isHomeUrl = () => page === 'atlas' && !location.search && !location.hash;
+  let user = null;   // přihlášený uživatel (nastaví setUser)
   let tilesPushed = false, tilesHome = false;
   function openTiles(){
     if(tiles.classList.contains('open')) return;
@@ -218,9 +219,31 @@ window.CendurPickGpx = function(){
     // tlačítko Zpět v telefonu zavře dlaždice (vrátí na stránku)
     try{ history.pushState({ cendurTiles: 1 }, ''); tilesPushed = true; }catch(e){}
   }
+  // v5.288: nepřihlášený vidí místo dlaždic úvodní stránku (#uvod v index.html). Kdo má uložené přihlášení, dostane rovnou
+  // dlaždice – i když server zrovna neodpovídá (telefon bez signálu).
+  const uvod = page === 'atlas' ? document.getElementById('uvod') : null;
+  const hasLogin = () => { try{ return !!localStorage.getItem('cenduroff.token'); }catch(e){ return false; } };
+  function syncHome(){
+    const lp = !!uvod && tilesHome && !user && !hasLogin();
+    if(uvod) uvod.hidden = !lp;
+    document.body.classList.toggle('uvod-on', lp);
+    tiles.classList.toggle('open', tilesHome && !lp);
+    tiles.classList.toggle('home', tilesHome && !lp);
+  }
+  if(uvod){
+    uvod.addEventListener('click', e=>{
+      const a = e.target.closest('[data-uv]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if(a.dataset.uv === 'jak'){ e.preventDefault(); document.getElementById('uv-jak').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      else if(a.dataset.uv === 'atlas'){ e.preventDefault(); leaveHomeToAtlas(); }
+      else if(window.CendurLogin){ e.preventDefault(); window.CendurLogin(); }
+    });
+    // „Prohlížet trasy bez přihlášení“ na přihlašovací obrazovce vede z úvodní stránky do mapy
+    const lc = document.getElementById('login-close');
+    if(lc) lc.addEventListener('click', ()=>{ if(!uvod.hidden) leaveHomeToAtlas(); });
+  }
   function openHome(){
     tilesHome = true; tilesPushed = false;
-    tiles.classList.add('open', 'home');
+    syncHome();
     setTimeout(appVersionInfo, 400);
   }
   function closeTiles(fromPop){
@@ -232,7 +255,7 @@ window.CendurPickGpx = function(){
   // z úvodu (index.html) do Atlasu bez nového načítání stránky – Atlas už pod dlaždicemi běží
   function leaveHomeToAtlas(){
     tilesHome = false;
-    tiles.classList.remove('open', 'home');
+    syncHome();
     try{ history.pushState(null, '', ATLAS_URL); }catch(e){}
     window.dispatchEvent(new Event('resize'));
   }
@@ -299,7 +322,6 @@ window.CendurPickGpx = function(){
   const aboutOverlay = document.getElementById('about-overlay');
   const userBtn = document.getElementById('user-chip');
   const loginLink = document.getElementById('login-link');
-  let user = null;
   // v4.2: přihlášení – v Atlasu nad mapou (window.CendurLogin z app.js), jinde přes Atlas a zpět sem
   function goLogin(){
     if(typeof window.CendurLogin === 'function'){ closeTiles(); window.CendurLogin(); return; }
@@ -489,6 +511,7 @@ window.CendurPickGpx = function(){
   }
   function setUser(u){
     user = u || null;
+    if(tilesHome) syncHome();
     showScope();
     if(user){ refreshPoints(); startUnread(); } else { setPoints(null); refreshUnread(); }
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo

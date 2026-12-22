@@ -1425,3 +1425,11 @@ body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); h
 #gps-speed small{display:block;font-size:var(--fs-xs);font-weight:800;letter-spacing:.04em;margin-top:1px;}
 #gps-speed[hidden]{display:none;}
 body.ride-ui #gps-speed{right:calc(var(--rr) + var(--rz, 56px) + 12px);bottom:calc(var(--rbm) + 6px);}
+
+/* v5.288: úvodní stránka pro nepřihlášené (obsah a styly jsou v index.html #uvod); přihlašovací obrazovka je nad ní */
+#uvod{position:fixed;inset:0;z-index:5001;overflow-y:auto;background:#F2EDDC;padding-top:env(safe-area-inset-top,0px);-webkit-overflow-scrolling:touch;}
+#uvod[hidden]{display:none;}
+#uvod a:not([data-uv="atlas"]):not([data-uv="login"]){color:#E0C27A;}
+#uvod summary{cursor:pointer;}
+#uvod a:focus-visible,#uvod summary:focus-visible{outline:3px solid #E0C27A;outline-offset:3px;}
+body.uvod-on #app-screen{visibility:hidden;}
