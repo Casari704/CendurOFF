@@ -34,7 +34,7 @@ window.CendurPickGpx = function(){
 // a načíst tento skript (po public/config.js). Skript doplní:
 //   - logo + název stránky u loga,
 //   - MENU: Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Nápověda, Facebook, Úvod | Můj účet,
-//   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas) nebo „+ Nahrát GPX“ (plánovač) a tlačítko uživatele,
+//   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas, Přehled tras) nebo „+ Nahrát GPX“ (plánovač) a tlačítko uživatele,
 //   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla + odhlášení).
 // Stránka pak zavolá CendurHeader.setUser(user) – nebo setUser(null) pro nepřihlášeného.
 // Merch si přihlášení ověří sám (data-auth="auto").
@@ -63,7 +63,8 @@ window.CendurPickGpx = function(){
   // pořadí v nabídce: Atlas | Roadbook | Merch + FAQ (skupiny oddělené čárou)
   const PAGES = [
     { id:'atlas',    label:'Atlas',         href:'index.html?atlas=1' },
-    { id:'planovac', label:'Plánovač', href:'planovac.html' }
+    { id:'planovac', label:'Plánovač', href:'planovac.html' },
+    { id:'prehled',  label:'Přehled tras',  href:'prehled.html' }
   ];
   // stránky Roadbooku (v2.0)
   const MENU_PAGES = [
@@ -92,7 +93,7 @@ window.CendurPickGpx = function(){
       <span class="brand">CendurOFF <span class="brand-sub">${current.label}</span></span>
     </a>
     <div class="site-actions">
-      ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">' + (page==='planovac' ? '+ Nahrát<span class="hdr-up-l"> GPX</span>' : '+ Přidat<span class="hdr-up-l"> trasu</span> <span class="hdr-up-v" aria-hidden="true">▾</span>') + '</button>' : ''}
+      ${page==='atlas' || page==='planovac' || page==='prehled' ? '<button class="btn solid hdr-up" id="open-upload" type="button">' + (page==='planovac' ? '+ Nahrát<span class="hdr-up-l"> GPX</span>' : '+ Přidat<span class="hdr-up-l"> trasu</span> <span class="hdr-up-v" aria-hidden="true">▾</span>') + '</button>' : ''}
       <a class="btn hdr-msg" id="hdr-msg" href="komunita.html#zpravy" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
       <button class="btn hdr-menu" id="hdr-menu" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>MENU</span></button>

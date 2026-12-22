@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------
 // CendurOFF – kreslení sítě tras se štítky na plátno (v5.292, vyčleněno z prehled.js)
 // Používá Přehled tras (public/prehled.js) i mapa na úvodní stránce (public/uvod-mapa.js), aby obě vypadaly stejně.
-//   CendurNet.create(map, { routes(), prefixes(), only(), numbers(), hidden(typ) }) → { render, typeOf, labelOf, prefixes }
+//   CendurNet.create(map, { routes(), only(), numbers(), hidden(typ) }) → { render, typeOf, labelOf, prefixes }
 // ---------------------------------------------------------------
 window.CendurNet = (function(){
   'use strict';
@@ -15,7 +15,7 @@ window.CendurNet = (function(){
   // ---------- kód z názvu ----------
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function prefixes(){
-    const l = opt.prefixes().split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+    const l = PREFIXES.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
     ['S', 'O'].forEach(x => { if(!l.some(y => y.toUpperCase() === x)) l.push(x); });   // v5.263: spojnice a okruhy jsou vždy rozpoznané
     return l.sort((a, b) => b.length - a.length);
   }
@@ -130,5 +130,5 @@ window.CendurNet = (function(){
   }
   return { render, typeOf, labelOf, prefixes };
   }
-  return { create, PREFIXES };
+  return { create };
 })();

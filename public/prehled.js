@@ -19,7 +19,7 @@
   function setBase(k){ if(baseLayer) map.removeLayer(baseLayer); baseLayer = BASES[k](); baseLayer.addTo(map); try{ localStorage.setItem('pv.base', k); }catch(e){} }
   let routes = [];
 
-  const net = CendurNet.create(map, { routes: () => routes, prefixes: () => $('pv-pre').value, only: () => $('pv-only').checked, numbers: () => $('pv-num').checked, hidden: t => typeOff.has(t) });
+  const net = CendurNet.create(map, { routes: () => routes, only: () => $('pv-only').checked, numbers: () => $('pv-num').checked, hidden: t => typeOff.has(t) });
   const { render, typeOf } = net;
 
   // ---------- filtr typů (v5.283) – jako v Atlasu: klepnutím se typ skryje / zobrazí; platí i pro PNG ----------
@@ -40,7 +40,7 @@
     cv.width = s.x * dpr; cv.height = s.y * dpr; cv.style.width = s.x + 'px'; cv.style.height = s.y + 'px';
     const st = render(cv.getContext('2d'), s.x, s.y, dpr, hot);
     last = { drawn: st.drawn, placed: st.placed, dpr };
-    $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s označením' + (st.hidden ? ' · ' + st.hidden + ' štítků se nevešlo, přibliž mapu' : '')) : '';
+    $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s číslem' + (st.hidden ? ' · ' + st.hidden + ' štítků se nevešlo, přibliž mapu' : '')) : '';
   }
   let raf = 0;
   const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
@@ -107,10 +107,9 @@
 
   // ---------- spuštění ----------
   $('pv-save').addEventListener('click', save);
-  ['pv-pre', 'pv-only', 'pv-num'].forEach(id => $(id).addEventListener('input', later));
+  ['pv-only', 'pv-num'].forEach(id => $(id).addEventListener('input', later));
   $('pv-base').addEventListener('change', () => { setBase($('pv-base').value); });
-  try{ const b = localStorage.getItem('pv.base'); if(b && BASES[b]) $('pv-base').value = b; const p = localStorage.getItem('pv.pre'); if(p) $('pv-pre').value = p; }catch(e){}
-  $('pv-pre').addEventListener('change', () => { try{ localStorage.setItem('pv.pre', $('pv-pre').value); }catch(e){} });
+  try{ const b = localStorage.getItem('pv.base'); if(b && BASES[b]) $('pv-base').value = b; localStorage.removeItem('pv.pre'); }catch(e){}
   setBase($('pv-base').value);
 
   fetch(API + '/api/routes').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(list => {
