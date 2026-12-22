@@ -1256,8 +1256,7 @@ function openWpPopup(i, marker){
       <div class="pl-pop-btns">
         <button type="button" data-trim="start">Začátek<small>${kmBefore.toFixed(1)} km</small></button>
         <button type="button" data-trim="end">Konec<small>${kmAfter.toFixed(1)} km</small></button>
-      </div></div>
-      <button type="button" class="pl-pop-two">✂ Rozdělit tady na dvě trasy</button>`;
+      </div></div>`;
   }
   html += `<button type="button" class="pl-pop-del">🗑 Smazat bod</button>`;
   el.innerHTML = html;
@@ -1267,8 +1266,6 @@ function openWpPopup(i, marker){
   el.querySelectorAll('button[data-trim]').forEach(b=>{
     b.addEventListener('click', ()=>{ map.closePopup(); trimRoute(i, b.dataset.trim); });
   });
-  const two = el.querySelector('.pl-pop-two');
-  if(two) two.addEventListener('click', ()=>{ map.closePopup(); setSplitMode(true); if(splitMode) splitAt(L.latLng(wps[i].lat, wps[i].lng), i); });
   el.querySelector('.pl-pop-del').addEventListener('click', ()=>{ map.closePopup(); deleteWaypoint(i); });
   // okno nesmí zajet pod tlačítka a štítek nahoře ani pod spodní lištu; na nízkém displeji se posouvá uvnitř
   const mh = map.getSize().y, top = mh < 420 ? 10 : window.innerWidth <= 760 ? 134 : 96, bottom = mh < 420 ? 10 : 70;

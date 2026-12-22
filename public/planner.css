@@ -300,7 +300,6 @@ body.pl-pickmode .leaflet-container{cursor:pointer;}
 .pl-split-msg{margin-top:6px;font-size:var(--fs-xs);line-height:1.35;color:#8b1111;}
 .pl-split-msg:empty{display:none;}
 .pl-split-pin span{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid #fff;border-radius:50%;color:#fff;font:700 14px Roboto,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.45);}
-.pl-popup .pl-pop-two{display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #4F7048;border-radius:5px;background:#4F7048;color:#fff;font:700 var(--fs-sm) Roboto,sans-serif;cursor:pointer;}
 body.pl-split-mode #pl-quickbar,body.pl-split-mode #pl-head,body.pl-split-mode .leaflet-pl-arrows-pane,body.pl-split-named #pl-locate{display:none;}
 body.pl-split-named #pl-mapctl{bottom:auto;top:12px;}
 @media (max-width:560px){
