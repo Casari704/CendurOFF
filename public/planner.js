@@ -787,10 +787,12 @@ function setJoinMode(on){
   joinMode = !!on; joinCand = null; joinOpts = [];
   if(joinPrev){ map.removeLayer(joinPrev); joinPrev = null; }
   joinBar.hidden = !joinMode;
+  joinBar.classList.remove('pl-joinask');
+  document.body.classList.toggle('pl-join-mode', joinMode);
   joinBar.querySelector('#pl-join-ok').hidden = true;
   joinBar.querySelector('#pl-join-alt').hidden = true;
   document.body.classList.toggle('pl-cross-mode', cutoutMode || crossMode || joinMode);
-  if(joinMode) joinBar.querySelector('#pl-join-msg').textContent = '＋ Klepni na trasu, kterou chceš připojit';
+  if(joinMode) joinBar.querySelector('#pl-join-msg').textContent = '＋ Klepni na trasu, kterou připojíš';
   drawOthers();
 }
 const joinKm = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
@@ -822,8 +824,10 @@ function joinPreview(){
   const b = o.end ? (o.rev ? ll[ll.length - 1] : ll[0]) : (o.rev ? ll[0] : ll[ll.length - 1]);
   L.polyline([[a.lat, a.lng], b], { pane:'pl-route', color:'#F5B700', weight:4, dashArray:'6 8', interactive:false }).addTo(g);
   joinPrev = g;
-  map.fitBounds(L.latLngBounds(ll.concat([[a.lat, a.lng]])), { padding:[60,60], maxZoom:16 });
-  joinBar.querySelector('#pl-join-msg').textContent = '„' + (joinCand.r.name || 'trasa') + '“ · ' + o.txt + ', mezera ' + joinKm(o.d);
+  // v5.291: panel s potvrzením je uprostřed, trasa se proto srovná do horní půlky mapy
+  map.fitBounds(L.latLngBounds(ll.concat([[a.lat, a.lng]])), { paddingTopLeft:[40,60], paddingBottomRight:[40, Math.round(map.getSize().y / 2) + 20], maxZoom:16 });
+  joinBar.querySelector('#pl-join-msg').textContent = (o.end ? 'Na konec' : 'Na začátek') + (o.rev ? ', otočená' : '') + ' · mezera ' + joinKm(o.d);
+  joinBar.classList.add('pl-joinask');
   joinBar.querySelector('#pl-join-ok').hidden = false;
   joinBar.querySelector('#pl-join-alt').hidden = false;
 }

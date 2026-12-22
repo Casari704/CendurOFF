@@ -1433,3 +1433,7 @@ body.ride-ui #gps-speed{right:calc(var(--rr) + var(--rz, 56px) + 12px);bottom:ca
 #uvod summary{cursor:pointer;}
 #uvod a:focus-visible,#uvod summary:focus-visible{outline:3px solid #E0C27A;outline-offset:3px;}
 body.uvod-on #app-screen{visibility:hidden;}
+
+/* v5.291: čísla transportních tras v Atlasu (public/route-numbers.js); při otočené mapě zůstávají rovně */
+.route-num{background:none;border:0;overflow:visible;}
+.route-num span{position:absolute;transform:translate(-50%,-50%) rotate(var(--map-rot,0deg));white-space:nowrap;background:#fff;color:#1E2A1E;border:2px solid #1E7A3C;border-radius:5px;padding:0 5px;font:700 13px/17px 'Exo 2',Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.35);}

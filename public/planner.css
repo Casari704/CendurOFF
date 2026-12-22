@@ -192,7 +192,7 @@ body.pl-cross-mode #map{cursor:crosshair;}
 .pl-joinbar .pl-join-btns{display:flex;gap:6px;flex-wrap:wrap;}
 #pl-join-ok{background:#4F7048;color:#fff;border-color:#4F7048;}
 
-.pl-grid button.pl-danger{grid-column:1 / -1;}
+.pl-grid .pl-grid-sep{grid-column:1 / -1;width:100%;height:0;margin:4px 0;border:0;border-top:1px solid var(--line);}
 
 /* v4.91: telefon na šířku – spodní lišta nesmí být přes celou šířku, ovládání mapy menší a nepřekrývá lištu */
 @media (max-height:520px) and (orientation:landscape){
@@ -317,3 +317,17 @@ body.pl-split-named #pl-mapctl{bottom:auto;top:12px;}
   body.pl-split-named #pl-mapctl{right:auto;left:8px;top:64px;}
 }
 body.pl-split-named.planner-page .toast{bottom:auto;top:130px;}
+
+/* v5.291: pokyny režimů (připojit, vyříznout, křížení, rozdělit) dole nad lištou, potvrzení připojení uprostřed; název trasy se po dobu režimu schová */
+body.pl-cross-mode #pl-head{display:none;}
+.pl-crossbar{top:auto;bottom:96px;width:max-content;box-sizing:border-box;border:1px solid #C79A3E;animation:pl-bar-in .25s ease-out;}
+@keyframes pl-bar-in{from{opacity:0;margin-bottom:-14px;}}
+.pl-joinbar.pl-joinask{top:50%;bottom:auto;flex-direction:column;gap:10px;padding:12px 14px;max-width:min(360px,calc(100% - 24px));}
+.pl-joinbar.pl-joinask .pl-join-btns{justify-content:center;}
+body.pl-cross-mode.planner-page .toast{bottom:160px;}
+/* při připojování a rozdělování není spodní lišta potřeba – pokyn má místo pro sebe */
+body.pl-join-mode #pl-quickbar,body.pl-join-mode #pl-locate,body.pl-split-mode #pl-locate{display:none;}
+body.pl-join-mode .pl-crossbar:not(.pl-joinask),body.pl-split-mode .pl-crossbar{bottom:28px;}
+@media (max-width:760px){.pl-crossbar{bottom:212px;font-size:var(--fs-sm);} .pl-crossbar button{padding:0 11px;} body.pl-cross-mode.planner-page .toast{bottom:276px;} body.pl-join-mode.planner-page .toast,body.pl-split-mode.planner-page .toast{bottom:96px;}}
+@media (max-height:520px) and (orientation:landscape){.pl-crossbar{bottom:62px;} .pl-joinbar.pl-joinask{padding:8px 12px;gap:6px;} body.pl-join-mode.planner-page .toast{bottom:auto;top:8px;}}
+@media (prefers-reduced-motion:reduce){.pl-crossbar{animation:none;}}
