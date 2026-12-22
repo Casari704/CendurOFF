@@ -63,6 +63,12 @@
       down = false;
       e.preventDefault();
       firedAt = Date.now();
+      // v5.280: po klepnutí může tlačítko zmizet / odjet (zavření panelu) a dozvuk klepnutí (click) by pak trefil mapu pod ním
+      // a vybral nějakou trasu → klik mimo tlačítko krátce po klepnutí se zahodí
+      const px = e.clientX, py = e.clientY;
+      const swallow = ev => { if(!el.contains(ev.target) && Math.hypot(ev.clientX - px, ev.clientY - py) < 40){ ev.stopPropagation(); ev.preventDefault(); } };
+      document.addEventListener('click', swallow, true);
+      setTimeout(() => document.removeEventListener('click', swallow, true), 700);
       fn(e);
     });
     el.addEventListener('contextmenu', e => { if(o.onLong){ e.preventDefault(); clearTimeout(longT); down = false; longDone = true; o.onLong(); } });
