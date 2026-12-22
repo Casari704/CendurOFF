@@ -177,6 +177,7 @@ let wps = [];        // [{ lat, lng, ele, small }]
 let segs = [];       // [{ mode, pts:[[lat,lng,ele]] | null, error, loading, req }]
 let editing = null;  // upravovaná trasa z CendurOFF: { id, name, description, route_type, owner_id }
 let currentUser = null;
+const archivedIds = new Set();   // v5.287: trasy, které plánovač po sloučení / rozdělení odstranil (Zpět je nesmí znovu přepisovat ani mazat)
 const joinedHidden = new Set();   // v4.87: připojené trasy se v podkladu plánovače už nekreslí
 function isAdminUser(){ return !!(currentUser && currentUser.role === 'admin'); }
 // upravovat (otevřít v plánovači a přepsat) smí jen vlastník trasy nebo admin
@@ -209,7 +210,10 @@ function restore(snap){
   // staré výpočty zahodit a obnovit úseky jako nové objekty (s počítadlem požadavků)
   segs.forEach(s=>{ s.req = (s.req||0) + 1; });
   segs = snap.segs.map(s=>{ const n = newSeg(s.mode, s.needsRoute ? null : s.pts); n.error = s.error; return n; });
+  if(splitMode) setSplitMode(false);
   editing = snap.editing ? Object.assign({}, snap.editing) : null;
+  if(editing && editing.id && archivedIds.has(Number(editing.id))) editing.id = null;   // původní trasa už je v archivu – uloží se jako nová
+  if(editing && editing.merged) editing.merged = editing.merged.filter(m=>!archivedIds.has(m.id));
   joinedHidden.clear(); (snap.hidden || []).forEach(x=>joinedHidden.add(x));
   drawOthers();
   segs.forEach(s=>{ if(s.mode==='route' && (!s.pts || s.needsRoute)) requestRoute(s); });
@@ -501,6 +505,7 @@ map.on('popupclose', ()=>{ popupOpen = false; lastPopupClose = Date.now(); });
 map.on('click', e=>{
   if(gpxPickMode) return;
   if(joinMode) return;
+  if(splitMode){ splitAt(e.latlng); return; }
   if(cutoutMode){ cutoutAt(e.latlng); return; }
   if(crossMode){ crossAt(e.latlng); return; }
   if(popupOpen || Date.now() - lastPopupClose < 350) return;
@@ -623,6 +628,7 @@ L.DomEvent.disableClickPropagation(crossBar);
 crossBar.querySelector('button').addEventListener('click', ()=> setCrossMode(false));
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && crossMode) setCrossMode(false); });
 function setCrossMode(on){
+  if(on && splitMode) setSplitMode(false);
   if(on && cutoutMode) setCutoutMode(false);
   if(on && joinMode) setJoinMode(false);
   crossMode = !!on;
@@ -714,6 +720,7 @@ cutoutBar.querySelector('button').addEventListener('click', ()=> setCutoutMode(f
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && cutoutMode) setCutoutMode(false); });
 function cutoutMsg(){ document.getElementById('pl-cutout-msg').textContent = cutoutFirst ? '✂ Klepni na konec úseku, který se vyřízne' : '✂ Klepni na začátek úseku, který chceš vyříznout'; }
 function setCutoutMode(on){
+  if(on && splitMode) setSplitMode(false);
   if(on && crossMode) setCrossMode(false);
   if(on && joinMode) setJoinMode(false);
   cutoutMode = !!on; cutoutFirst = null;
@@ -763,7 +770,7 @@ function cutoutAt(ll){
 
 // ---------------------------------------------------------------
 // v4.87: Připojit další trasu – klepneš na trasu v mapě, plánovač ji napojí na nejbližší konce
-// (podle potřeby ji otočí) a nabídne potvrzení. Původní trasy se nemění; uloží se jen nová spojená.
+// (podle potřeby ji otočí) a nabídne potvrzení. Po uložení spojené trasy se původní odstraní (v5.287; zůstanou v archivu administrace).
 // ---------------------------------------------------------------
 var joinMode = false, joinCand = null, joinOpts = [], joinIdx = 0, joinPrev = null;
 const joinBar = document.createElement('div');
@@ -776,7 +783,7 @@ joinBar.querySelector('#pl-join-ok').addEventListener('click', joinApply);
 joinBar.querySelector('#pl-join-alt').addEventListener('click', ()=>{ joinIdx = (joinIdx + 1) % joinOpts.length; joinPreview(); });
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && joinMode) setJoinMode(false); });
 function setJoinMode(on){
-  if(on){ if(crossMode) setCrossMode(false); if(cutoutMode) setCutoutMode(false); }
+  if(on){ if(splitMode) setSplitMode(false); if(crossMode) setCrossMode(false); if(cutoutMode) setCutoutMode(false); }
   joinMode = !!on; joinCand = null; joinOpts = [];
   if(joinPrev){ map.removeLayer(joinPrev); joinPrev = null; }
   joinBar.hidden = !joinMode;
@@ -835,16 +842,187 @@ function joinApply(){
   if(o.end){ wps = wps.concat(nw); segs = segs.concat([link], nsegs); }
   else { wps = nw.concat(wps); segs = nsegs.concat([link], segs); }
   if(link.mode === 'route') requestRoute(link);
-  // původní trasy zůstávají v CendurOFF beze změny; spojená se uloží jako nová
+  // spojená trasa se uloží jako nová a teprve po uložení se původní přesunou do archivu (doSave → archiveOriginals)
+  const merged = originalsOf(editing).concat([{ id:Number(r.id), name:r.name || 'trasa', owner:r.owner_display || '', own:Number(r.owner_id) === Number(currentUser && currentUser.id) }]).filter((m, i, a)=> a.findIndex(x=>x.id === m.id) === i);
   if(editing && editing.id) joinedHidden.add(Number(editing.id));
   joinedHidden.add(Number(r.id));
   const base = (editing && editing.name) || '';
-  editing = { id:null, name:(base ? base + ' + ' : '') + (r.name || ''), description:'', route_type:(editing && editing.route_type) || r.route_type || '' };
+  editing = { id:null, name:(base ? base + ' + ' : '') + (r.name || ''), description:'', route_type:(editing && editing.route_type) || r.route_type || '', merged };
   setJoinMode(false);
   dirty = true;
   changed();
   fitToRoute();
-  toast('Trasa připojena. Původní trasy zůstaly beze změny, uloží se jen nová. (Vrátíš tlačítkem Zpět.)', 5000);
+  toast('Trasa připojena. Až ji uložíš, původní trasy se odstraní. (Vrátíš tlačítkem Zpět.)', 5000);
+}
+
+// v5.287: uložené trasy, ze kterých plán vznikl (upravovaná + připojené)
+function originalsOf(ed){
+  const l = ed && Array.isArray(ed.merged) ? ed.merged.slice() : [];
+  if(ed && ed.id && canEditRoute(ed.owner_id)) l.unshift({ id:Number(ed.id), name:ed.name || 'trasa', owner:ed.owner_display || '', own:Number(ed.owner_id) === Number(currentUser && currentUser.id) });
+  return l.filter(m=>!archivedIds.has(m.id));
+}
+function originalsNote(list){
+  if(!list.length) return '';
+  const foreign = [...new Set(list.filter(m=>!m.own).map(m=>m.owner || 'jiný uživatel'))];
+  return 'Po uložení se odstraní ' + (list.length === 1 ? 'původní trasa ' : 'původní trasy ') + list.map(m=>'„' + m.name + '“').join(', ') + '.' +
+    (foreign.length ? ' Pozor: patří i jinému uživateli (' + foreign.join(', ') + '), nová trasa bude tvoje.' : '');
+}
+// přesune původní trasy do archivu (admin je umí obnovit); vrátí názvy těch, které se odstranit nepodařilo
+async function archiveOriginals(list){
+  const failed = [];
+  for(const m of list){
+    try{ await api('/api/routes/' + m.id, { method:'DELETE' }); archivedIds.add(m.id); }
+    catch(e){
+      let gone = false;
+      try{ await api('/api/routes/' + m.id); }catch(e2){ gone = /nenalezena/i.test(e2.message || ''); }   // už je smazaná odjinud
+      if(gone) archivedIds.add(m.id); else failed.push(m.name);
+    }
+  }
+  return failed;
+}
+
+// ---------------------------------------------------------------
+// v5.287: Rozdělit trasu na dvě – klepnutím na trasu se vybere místo, obě části se barevně odliší
+// (1 modrá, 2 růžová) a dole se pojmenují. Dalším klepnutím na trasu se místo posune.
+// Uloží se dvě nové trasy a původní se přesune do archivu.
+// ---------------------------------------------------------------
+var splitMode = false, splitParts = null, splitLayer = null, splitBusy = false;
+const SPLIT_COLORS = ['#1565C0', '#D81B9A'];
+const splitBar = document.createElement('div');
+splitBar.className = 'pl-crossbar'; splitBar.hidden = true;
+splitBar.innerHTML = '<span>✂ Klepni na místo, kde se má trasa rozdělit</span><button type="button">Zrušit</button>';
+const splitBox = document.createElement('div');
+splitBox.className = 'pl-splitbox'; splitBox.hidden = true;
+splitBox.setAttribute('role', 'dialog'); splitBox.setAttribute('aria-label', 'Rozdělit trasu na dvě');
+splitBox.innerHTML = '<div class="pl-split-head"><b>Rozdělit na dvě trasy</b><span>Klepnutím na trasu místo posuneš</span></div>' +
+  [0, 1].map(i=>'<div class="pl-split-row" data-p="' + i + '" style="--pc:' + SPLIT_COLORS[i] + '"><span class="pl-split-no">' + (i + 1) + '</span>' +
+    '<input type="text" class="pl-split-name" aria-label="Název ' + (i + 1) + '. trasy" placeholder="Název ' + (i + 1) + '. trasy">' +
+    '<select class="pl-split-type" aria-label="Typ ' + (i + 1) + '. trasy"><option value="">— typ —</option>' + Object.keys(ROUTE_TYPES).map(t=>'<option value="' + t + '">' + ROUTE_TYPES[t].label + '</option>').join('') + '</select>' +
+    '<span class="pl-split-km"></span></div>').join('') +
+  '<div class="pl-split-foot"><select id="pl-split-scope" aria-label="Kam trasy uložit"><option value="" disabled>— kam uložit —</option><option value="online">Veřejné trasy</option><option value="personal">Soukromé trasy</option></select>' +
+  '<button type="button" id="pl-split-cancel">Zrušit</button><button type="button" id="pl-split-save">Uložit obě</button></div>' +
+  '<div class="pl-split-msg" id="pl-split-msg" role="status"></div>';
+[splitBar, splitBox].forEach(el=>{ map.getContainer().appendChild(el); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); });
+splitBar.querySelector('button').addEventListener('click', ()=> setSplitMode(false));
+splitBox.querySelector('#pl-split-cancel').addEventListener('click', ()=> setSplitMode(false));
+splitBox.querySelector('#pl-split-save').addEventListener('click', splitSave);
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && splitMode && !splitBusy) setSplitMode(false); });
+splitBox.querySelectorAll('.pl-split-row').forEach(row=>{
+  const i = Number(row.dataset.p);
+  row.addEventListener('focusin', ()=> splitFocus(i));
+  row.addEventListener('focusout', ()=> splitFocus(-1));
+  row.querySelector('.pl-split-name').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); if(i === 0) splitBox.querySelectorAll('.pl-split-name')[1].focus(); else splitSave(); } });
+});
+function splitFocus(i){ if(splitParts) splitParts.lines.forEach((l, k)=> l.setStyle({ weight: k === i ? 10 : 6, opacity: i < 0 || k === i ? 1 : .55 })); }
+function setSplitMode(on){
+  if(splitBusy) return;
+  if(on){
+    if(wps.length < 2){ toast('Nejdřív potřebuješ trasu.'); return; }
+    if(!currentUser){ toast('Pro rozdělení trasy se přihlas v Atlasu.', 4000); return; }
+    if(segs.some(s=>s.loading)){ toast('Trasa se ještě dopočítává, zkus to za pár vteřin.', 3500); return; }
+    if(crossMode) setCrossMode(false); if(cutoutMode) setCutoutMode(false); if(joinMode) setJoinMode(false);
+  }
+  splitMode = !!on; splitParts = null;
+  if(splitLayer){ map.removeLayer(splitLayer); splitLayer = null; }
+  splitBar.hidden = !splitMode; splitBox.hidden = true;
+  document.body.classList.toggle('pl-cross-mode', splitMode || cutoutMode || crossMode || joinMode);
+  document.body.classList.toggle('pl-split-mode', splitMode);
+  document.body.classList.remove('pl-split-named');
+  [segLayer, wpLayer].forEach(l=>{ if(!map.hasLayer(l)) l.addTo(map); });
+}
+// výchozí názvy: „T06 …“ → „T06A …“ a „T06B …“, jinak „… – 1. část“ a „… – 2. část“
+function splitNames(name){
+  const n = String(name || '').trim();
+  if(!n) return ['', ''];
+  const m = /^([A-Za-z]{1,3}\s*\d+)(?![\dA-Za-z\/])(.*)$/.exec(n);
+  return m ? [m[1] + 'A' + m[2], m[1] + 'B' + m[2]] : [n + ' – 1. část', n + ' – 2. část'];
+}
+function splitAt(ll, wpIndex){
+  if(splitBusy) return;
+  const pts = assemble();
+  let A, B;
+  if(wpIndex != null && wpIndex > 0 && wpIndex < wps.length - 1){
+    // přesně v bodě trasy (i když tudy trasa vede víckrát): délka začátku = kolik bodů dají úseky před ním
+    const w = wps, s = segs;
+    wps = w.slice(0, wpIndex + 1); segs = s.slice(0, wpIndex);
+    const n = assemble().length; wps = w; segs = s;
+    A = pts.slice(0, n); B = pts.slice(n - 1);
+  } else {
+    const f = nearestOnLine(pts, ll); if(!f) return;
+    const p0 = map.latLngToContainerPoint(ll), tol = Math.max(8, map.distance(ll, map.containerPointToLatLng(p0.add([24, 0]))));
+    if(map.distance(ll, [f.lat, f.lng]) > tol){ toast('Klepni přímo na trasu.', 2500); return; }
+    const p = [Math.round(f.lat * 1e6) / 1e6, Math.round(f.lng * 1e6) / 1e6, f.ele == null || isNaN(f.ele) ? null : Math.round(f.ele * 10) / 10];
+    const join = (a, b)=> haversine(a, b) < 0.5;
+    A = pts.slice(0, f.k + 1); if(!join(A[A.length - 1], p)) A.push(p);
+    B = pts.slice(f.k + 1); if(!B.length || !join(p, B[0])) B.unshift(p);
+  }
+  const st = [A, B].map(x=> x.length > 1 ? computeStats(x) : { distanceKm:0 });
+  if(st.some(x=>x.distanceKm < 0.05)){ toast('To je moc blízko začátku nebo konce trasy.', 3000); return; }
+  const first = !splitParts;
+  if(splitLayer) map.removeLayer(splitLayer);
+  splitLayer = L.layerGroup().addTo(map);
+  const lines = [A, B].map((x, i)=>{
+    const l = L.polyline(x.map(p=>[p[0], p[1]]), { pane:'pl-route', color:SPLIT_COLORS[i], weight:6, opacity:1, interactive:false }).addTo(splitLayer);
+    window.CendurMaps && CendurMaps.casing(map, l, 449);
+    const half = st[i].distanceKm * 500; let acc = 0, mid = x[0];   // číslo části doprostřed její délky (metry)
+    for(let k = 1; k < x.length; k++){ acc += haversine(x[k - 1], x[k]); if(acc >= half){ mid = x[k]; break; } }
+    L.marker([mid[0], mid[1]], { interactive:false, keyboard:false, icon:L.divIcon({ className:'pl-split-pin', html:'<span style="background:' + SPLIT_COLORS[i] + '">' + (i + 1) + '</span>', iconSize:[28, 28], iconAnchor:[14, 14] }) }).addTo(splitLayer);
+    return l;
+  });
+  L.circleMarker([B[0][0], B[0][1]], { pane:'pl-route', radius:7, color:'#1E2A1E', weight:3, fillColor:'#fff', fillOpacity:1, interactive:false }).addTo(splitLayer);
+  splitParts = { pts:[A, B], lines };
+  splitBox.querySelectorAll('.pl-split-km').forEach((el, i)=>{ el.textContent = st[i].distanceKm.toFixed(1).replace('.', ',') + ' km'; });
+  document.getElementById('pl-split-msg').textContent = originalsNote(originalsOf(editing));
+  if(!first) return;
+  const names = splitNames(editing && editing.name);
+  splitBox.querySelectorAll('.pl-split-name').forEach((el, i)=>{ el.value = names[i]; });
+  splitBox.querySelectorAll('.pl-split-type').forEach(el=>{ el.value = (editing && editing.route_type) || ''; });
+  const src = originalsOf(editing).map(m=>allRoutes.find(r=>Number(r.id) === m.id)).find(Boolean);
+  document.getElementById('pl-split-scope').value = src ? (src.scope === 'personal' ? 'personal' : 'online') : '';
+  [segLayer, wpLayer].forEach(l=> map.removeLayer(l));
+  splitBar.hidden = true; splitBox.hidden = false;
+  document.body.classList.add('pl-split-named');
+  const side = splitBox.offsetTop < 20;   // telefon na šířku: panel je vpravo, jinak dole
+  map.fitBounds(L.latLngBounds(pts.map(p=>[p[0], p[1]])), { paddingTopLeft:side ? [70, 30] : [40, 70], paddingBottomRight:side ? [splitBox.offsetWidth + 30, 30] : [40, splitBox.offsetHeight + 40], maxZoom:16 });
+}
+async function splitSave(){
+  if(!splitParts || splitBusy) return;
+  const msg = document.getElementById('pl-split-msg'), btn = document.getElementById('pl-split-save');
+  const names = [...splitBox.querySelectorAll('.pl-split-name')], types = [...splitBox.querySelectorAll('.pl-split-type')], scope = document.getElementById('pl-split-scope').value;
+  for(let i = 0; i < 2; i++){
+    if(!names[i].value.trim()){ msg.textContent = 'Zadej název ' + (i + 1) + '. trasy.'; names[i].focus(); return; }
+    if(!types[i].value){ msg.textContent = 'Vyber typ ' + (i + 1) + '. trasy.'; types[i].focus(); return; }
+  }
+  if(names[0].value.trim() === names[1].value.trim()){ msg.textContent = 'Trasy musí mít různé názvy.'; names[1].focus(); return; }
+  if(!scope){ msg.textContent = 'Vyber, kam trasy uložit.'; return; }
+  const originals = originalsOf(editing), description = (editing && editing.description) || '', derived = !!editing && !editing.fromFile;
+  const parts = [0, 1].map(i=>({ name:names[i].value.trim(), routeType:types[i].value, description, scope, derived, points:splitParts.pts[i] }));
+  splitBusy = true;
+  const ctl = splitBox.querySelectorAll('button,input,select'); ctl.forEach(x=>{ x.disabled = true; });
+  btn.textContent = 'Ukládám…';
+  const saved = []; let err = null, points = 0;
+  try{
+    for(const p of parts){ const r = await api('/api/routes', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(p) }); saved.push(r); points += r.pointsAwarded || 0; }
+  }catch(e){ err = e; }
+  if(err){
+    // druhá část se neuložila: první zase odstranit, ať nezůstane půlka navíc; původní trasa zůstává
+    let left = '';
+    for(const r of saved){ try{ await api('/api/routes/' + r.id, { method:'DELETE' }); }catch(e){ left = ' V CendurOFF zůstala navíc trasa „' + r.name + '“, smaž ji ručně.'; } }
+    msg.textContent = (err.message || 'Trasy se nepodařilo uložit.') + ' Původní trasa zůstala beze změny.' + left;
+  }
+  const failed = err ? [] : await archiveOriginals(originals);
+  splitBusy = false;
+  ctl.forEach(x=>{ x.disabled = false; }); btn.textContent = 'Uložit obě';
+  if(err) return;
+  setSplitMode(false);
+  pushUndo();
+  segs.forEach(sg=>sg.req++);
+  wps = []; segs = []; editing = null;
+  changed(); dirty = false;
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+  loadRouteList();
+  if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
+  toast('Uloženo: „' + parts[0].name + '“ a „' + parts[1].name + '“.' + (points ? ' +' + points + ' b.' : '') + (failed.length ? ' Původní trasu „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.' : ''), failed.length ? 8000 : 5000);
 }
 
 function reverseRoute(){
@@ -1018,6 +1196,7 @@ function renderSegs(){
     hit.on('click', e=>{
       L.DomEvent.stopPropagation(e);
       if(joinMode) return;
+      if(splitMode){ splitAt(e.latlng); return; }
       if(cutoutMode){ cutoutAt(e.latlng); return; }
       if(crossMode){ crossAt(e.latlng); return; }
       const idx = segLines.findIndex(x=>x.hit===hit);
@@ -1040,7 +1219,7 @@ function renderWps(){
       if(i < segs.length && segLines[i]) segLines[i].line.setLatLngs([ll, [wps[i+1].lat, wps[i+1].lng]]);
     });
     m.on('dragend', e=> moveWaypoint(i, e.target.getLatLng()));
-    m.on('click', ()=>{ if(joinMode) return; if(cutoutMode){ cutoutAt(m.getLatLng()); return; } if(crossMode){ crossAt(m.getLatLng()); return; } openWpPopup(i, m); });
+    m.on('click', ()=>{ if(joinMode) return; if(splitMode){ splitAt(m.getLatLng(), i); return; } if(cutoutMode){ cutoutAt(m.getLatLng()); return; } if(crossMode){ crossAt(m.getLatLng()); return; } openWpPopup(i, m); });
   });
 }
 
@@ -1069,7 +1248,8 @@ function openWpPopup(i, marker){
       <div class="pl-pop-btns">
         <button type="button" data-trim="start">Začátek<small>${kmBefore.toFixed(1)} km</small></button>
         <button type="button" data-trim="end">Konec<small>${kmAfter.toFixed(1)} km</small></button>
-      </div></div>`;
+      </div></div>
+      <button type="button" class="pl-pop-two">✂ Rozdělit tady na dvě trasy</button>`;
   }
   html += `<button type="button" class="pl-pop-del">🗑 Smazat bod</button>`;
   el.innerHTML = html;
@@ -1079,6 +1259,8 @@ function openWpPopup(i, marker){
   el.querySelectorAll('button[data-trim]').forEach(b=>{
     b.addEventListener('click', ()=>{ map.closePopup(); trimRoute(i, b.dataset.trim); });
   });
+  const two = el.querySelector('.pl-pop-two');
+  if(two) two.addEventListener('click', ()=>{ map.closePopup(); setSplitMode(true); if(splitMode) splitAt(L.latLng(wps[i].lat, wps[i].lng), i); });
   el.querySelector('.pl-pop-del').addEventListener('click', ()=>{ map.closePopup(); deleteWaypoint(i); });
   L.popup({ offset:[0,-6], closeButton:true, autoPanPadding:[30,30] }).setLatLng(marker.getLatLng()).setContent(el).openOn(map);
 }
@@ -1217,6 +1399,7 @@ document.getElementById('pl-cutout').addEventListener('click', ()=>{
   if(segs.length < 1){ toast('Nejdřív potřebuješ trasu.'); return; }
   setCutoutMode(true);
 });
+document.getElementById('pl-split').addEventListener('click', ()=>{ closeSheet(); setSplitMode(true); });
 document.getElementById('pl-join').addEventListener('click', ()=>{
   closeSheet();
   if(wps.length < 2){ toast('Nejdřív potřebuješ trasu, ke které se druhá připojí.'); return; }
@@ -1260,7 +1443,7 @@ document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeSheet(); }
 document.addEventListener('keydown', e=>{
   if(e.key !== 'Escape' || (!wps.length && !editing)) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-  const busy = typing || popupOpen || joinMode || cutoutMode || crossMode || sheet.classList.contains('open') ||
+  const busy = typing || popupOpen || joinMode || splitMode || cutoutMode || crossMode || sheet.classList.contains('open') ||
     document.body.classList.contains('pl-pickmode') || document.querySelector('.modal-overlay.open');
   if(busy) return;
   clearAll();
@@ -1371,7 +1554,7 @@ function drawOthers(){
     const hit = L.polyline(ll, { pane:'pl-others', color:'#000', weight:18, opacity:0, bubblingMouseEvents:false }).addTo(othersLayer);
     hit.on('mouseover', ()=> line.setStyle({ weight:7, opacity:1 }));
     hit.on('mouseout', ()=> line.setStyle({ weight:4, opacity:0.7 }));
-    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(gpxPickMode) return; if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
+    hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(gpxPickMode) return; if(splitMode){ splitAt(e.latlng); return; } if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
   });
 }
 function openOtherPopup(r, latlng){
@@ -1561,7 +1744,8 @@ function openSaveDialog(){
   const st = computeStats(pts);
   document.getElementById('pl-save-sub').textContent =
     `${st.distanceKm.toFixed(1).replace('.', ',')} km · ${Math.round(st.elevGainM)} m převýšení · ${pts.length} bodů GPX` +
-    (segs.some(s=>s.error) ? ' · pozor: některé úseky nešlo najít po cestách (jsou rovně)' : '');
+    (segs.some(s=>s.error) ? ' · pozor: některé úseky nešlo najít po cestách (jsou rovně)' : '') +
+    (editing && editing.merged && editing.merged.length ? ' · ' + originalsNote(originalsOf(editing)) : '');
   document.getElementById('pl-name').value = (editing && editing.name) || '';
   document.getElementById('pl-desc').value = (editing && editing.description) || '';
   document.getElementById('pl-type').value = (editing && editing.route_type) || '';
@@ -1605,6 +1789,8 @@ async function doSave(overwrite){
     const saved = overwrite
       ? await api('/api/routes/' + editing.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body })
       : await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body });
+    const mergedFrom = !overwrite && editing && editing.merged && editing.merged.length ? originalsOf(editing) : [];   // v5.287: sloučená trasa je uložená → původní do archivu
+    const failed = await archiveOriginals(mergedFrom);
     editing = { id:saved.id, name:saved.name, description:saved.description || '', route_type:saved.route_type,
                 owner_id: overwrite ? editing.owner_id : currentUser.id, owner_display: overwrite ? editing.owner_display : currentUser.displayName };
     saveOverlay.classList.remove('open');
@@ -1619,7 +1805,9 @@ async function doSave(overwrite){
     drawOthers();
     if(!overwrite && saved.pointsAwarded) toast('Trasa uložena, +' + saved.pointsAwarded + ' b. Díky.', 3500);
     if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
-    toast((overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.') + ' Můžeš kreslit novou trasu nebo otevřít GPX.', 4500);
+    toast(failed.length ? 'Trasa uložena, ale původní „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.'
+      : mergedFrom.length ? 'Sloučená trasa uložena, původní jsou odstraněné.'
+      : (overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.') + ' Můžeš kreslit novou trasu nebo otevřít GPX.', failed.length ? 8000 : 4500);
   }catch(e){
     msg.textContent = e.message || 'Trasu se nepodařilo uložit.';
   }finally{

@@ -279,3 +279,41 @@ body.pl-pickmode .leaflet-container{cursor:pointer;}
 /* v5.202: šipky směru trasy v plánovači */
 .pl-arrow{background:none;border:0;pointer-events:none;}
 .pl-arrow svg{display:block;}
+
+/* v5.287: rozdělení trasy na dvě – části se jmenují v panelu dole, mapa zůstává vidět */
+.pl-splitbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;width:min(660px,calc(100% - 16px));box-sizing:border-box;background:#FBF8EE;color:#1E2A1E;border:1px solid #C79A3E;border-radius:8px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.35);font:500 var(--fs-sm) Roboto,sans-serif;cursor:default;}
+.pl-splitbox[hidden]{display:none;}
+.pl-split-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}
+.pl-split-head b{font:700 var(--fs-md) 'Exo 2',sans-serif;}
+.pl-split-head span{font-size:var(--fs-xs);color:#6b7568;}
+.pl-split-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.pl-split-no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.pl-splitbox input,.pl-splitbox select{margin:0;height:38px;padding:0 8px;box-sizing:border-box;border:1px solid #cfc7a8;border-radius:5px;background:#fff;color:#1E2A1E;font:inherit;font-size:var(--fs-md);}
+.pl-split-row .pl-split-name{flex:1;min-width:0;width:auto;border:2px solid var(--pc);}
+.pl-split-row .pl-split-type{flex:none;width:122px;}
+.pl-split-km{flex:none;width:64px;text-align:right;font-weight:700;}
+.pl-split-foot{display:flex;gap:8px;}
+.pl-split-foot select{flex:1;min-width:0;width:auto;}
+.pl-split-foot button{flex:none;height:38px;padding:0 14px;border-radius:5px;border:1px solid #4F7048;background:transparent;color:#3B5736;font:700 var(--fs-sm) Roboto,sans-serif;cursor:pointer;}
+.pl-split-foot #pl-split-save{background:#4F7048;color:#fff;}
+.pl-split-foot button:disabled{opacity:.6;cursor:default;}
+.pl-split-msg{margin-top:6px;font-size:var(--fs-xs);line-height:1.35;color:#8b1111;}
+.pl-split-msg:empty{display:none;}
+.pl-split-pin span{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid #fff;border-radius:50%;color:#fff;font:700 14px Roboto,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.45);}
+.pl-popup .pl-pop-two{display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #4F7048;border-radius:5px;background:#4F7048;color:#fff;font:700 var(--fs-sm) Roboto,sans-serif;cursor:pointer;}
+body.pl-split-mode #pl-quickbar,body.pl-split-mode #pl-head,body.pl-split-mode .leaflet-pl-arrows-pane,body.pl-split-named #pl-locate{display:none;}
+body.pl-split-named #pl-mapctl{bottom:auto;top:12px;}
+@media (max-width:560px){
+  .pl-split-row{flex-wrap:wrap;gap:6px;}
+  .pl-split-row .pl-split-name{flex:1 1 calc(100% - 40px);}
+  .pl-split-row .pl-split-type{flex:1;margin-left:32px;}
+  .pl-split-head span{display:none;}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .pl-splitbox{left:auto;right:8px;top:8px;bottom:auto;transform:none;width:min(380px,48%);max-height:calc(100% - 16px);overflow:auto;}
+  .pl-split-row{flex-wrap:wrap;gap:4px 6px;}
+  .pl-split-row .pl-split-name{flex:1 1 calc(100% - 40px);}
+  .pl-split-row .pl-split-type{flex:1;margin-left:32px;}
+  body.pl-split-named #pl-mapctl{right:auto;left:8px;top:64px;}
+}
+body.pl-split-named.planner-page .toast{bottom:auto;top:130px;}
