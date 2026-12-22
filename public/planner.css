@@ -332,8 +332,8 @@ body.pl-join-mode .pl-crossbar:not(.pl-joinask),body.pl-split-mode .pl-crossbar{
 @media (max-height:520px) and (orientation:landscape){.pl-crossbar{bottom:62px;} .pl-joinbar.pl-joinask{padding:8px 12px;gap:6px;} body.pl-join-mode.planner-page .toast{bottom:auto;top:8px;}}
 @media (prefers-reduced-motion:reduce){.pl-crossbar{animation:none;}}
 
-/* v5.293: režim úseku (Terén / Mix / Silnice / Rovně) – barva úseku je i na tlačítku */
-.lg-mix{border-color:#0097A7;} .lg-road{border-color:#263238;}
+/* v5.293: režim úseku (Offroad / Silnice / Rovně) – barva úseku je i na tlačítku */
+.lg-road{border-color:#263238;}
 .pl-sw{display:inline-block;width:16px;height:5px;border-radius:3px;background:var(--sc,#1E64D6);flex:none;margin-right:7px;vertical-align:middle;}
 .pl-seg button.active .pl-sw{box-shadow:0 0 0 1.5px #fff;}
 .pl-seg .pl-narrow{display:none;}
@@ -354,3 +354,5 @@ body.pl-join-mode .pl-crossbar:not(.pl-joinask),body.pl-split-mode .pl-crossbar{
 }
 @media (max-height:520px) and (orientation:landscape){#pl-quickbar .pl-seg button{width:96px;} .pl-seg .pl-sw{width:10px;margin-right:5px;} #pl-pref-pop button{min-height:40px;}}
 @media (max-height:520px) and (orientation:landscape){body.pl-popup-open #pl-quickbar,body.pl-popup-open #pl-head{display:none;} #pl-quickbar .pl-qb-save span{display:none;}}
+/* v5.294: okno uložení se na nízkém displeji posouvá, ať jsou tlačítka dosažitelná */
+#pl-save-overlay .modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;}

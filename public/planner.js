@@ -23,8 +23,8 @@ const ROUTE_TYPES = {
   cenduro:   { label:'Cenduro',     color:'#FF8800' },
   offroad:   { label:'Offroad',     color:'#FF1744' }
 };
-// v5.293: každý úsek po cestách má vlastní režim (Terén / Mix / Silnice) a barvu
-const PREFS = { teren:{ label:'Terén', color:'#1E64D6' }, mix:{ label:'Mix', color:'#0097A7' }, silnice:{ label:'Silnice', color:'#263238' } };
+// v5.293: každý úsek po cestách má vlastní režim (Offroad / Silnice) a barvu
+const PREFS = { teren:{ label:'Offroad', color:'#1E64D6' }, silnice:{ label:'Silnice', color:'#263238' } };
 const COLORS = { straight:'#E9851C', raw:'#6A3FB5', error:'#D32F2F', loading:'#7A8A7A' };
 
 // ---------------------------------------------------------------
@@ -187,6 +187,7 @@ function canEditRoute(ownerId){ return !!currentUser && (Number(ownerId) === Num
 // v4.7: engine = podklad pro hledání cesty – 'mapy' (Mapy.com, turistické stezky; výchozí) nebo 'osm' (BRouter / OpenStreetMap);
 // mění se v Nastavení účtu → Plánovač
 const settings = Object.assign({ drawMode:'route', pref:'teren', allowPaths:false, showRoutes:true, engine:'mapy' }, lsGet(SETTINGS_KEY, {}));
+if(!PREFS[settings.pref]) settings.pref = 'teren';   // v5.294: Mix zrušen, uložená volba přejde na Offroad
 if(!settings.pathsOffV271){ settings.allowPaths = false; settings.pathsOffV271 = true; try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} }   // v5.271: pěšiny a chodníky ve výchozím stavu vypnuté (jednorázově i pro uložené nastavení)
 settings.showRoutes = true;   // v5.270: volba „Ukazovat ostatní trasy“ zrušena – které trasy se ukážou, určuje přepínač Zobrazené trasy (Veřejné / Soukromé / Vše)
 function saveSettings(){ lsSet(SETTINGS_KEY, settings); }
@@ -238,7 +239,7 @@ function updateUndoButtons(){
   const r = document.getElementById('pl-redo'); if(r) r.disabled = !redoStack.length;
 }
 
-function newSeg(mode, pts, pref){ return { mode, pref: PREFS[pref] ? pref : settings.pref, pts: pts || null, error:false, loading:false, req:0 }; }
+function newSeg(mode, pts, pref){ return { mode, pref: PREFS[pref] ? pref : pref ? 'teren' : settings.pref, pts: pts || null, error:false, loading:false, req:0 }; }
 
 // geometrie úseku pro vykreslení / export
 function segGeometry(i){
@@ -321,10 +322,10 @@ function updateBusy(){
 
 // ---------------------------------------------------------------
 // v4.7: hledání cesty přes Mapy.com (REST API routing + výšky z elevation API)
-//   Terén → foot_hiking (preferuje značené turistické stezky), Mix → bike_mountain, Silnice → car_short
+//   Offroad → foot_hiking (preferuje značené turistické stezky), Silnice → car_short
 // ---------------------------------------------------------------
 const MAPY_API = 'https://api.mapy.com/v1';
-const MAPY_TYPES = { teren:'foot_hiking', mix:'bike_mountain', silnice:'car_short' };
+const MAPY_TYPES = { teren:'foot_hiking', silnice:'car_short' };
 let mapyDown = 0;   // čas, do kdy Mapy.com nepoužívat (výpadek / limit) – mezitím se hledá přes OSM
 function mapyKey(){ return (window.CendurMaps && window.CendurMaps.MAPY_KEY) || ''; }
 async function mapyElevation(coords){
@@ -1359,7 +1360,7 @@ function changed(fromRouting){
 // ---------------------------------------------------------------
 // Ovládání
 // ---------------------------------------------------------------
-// v5.293: dole se vybírá, čím se kreslí NOVÉ úseky (Terén / Mix / Silnice / Rovně); hotové úseky se nemění.
+// v5.293: dole se vybírá, čím se kreslí NOVÉ úseky (Offroad / Silnice / Rovně); hotové úseky se nemění.
 // Na úzkém displeji je místo tří tlačítek jedno, které otevře malou nabídku.
 const prefPop = document.getElementById('pl-pref-pop'), modeBtn = document.getElementById('mode-route');
 function setDrawMode(mode, pref){
@@ -1384,7 +1385,7 @@ setDrawMode(settings.drawMode);
   const h = document.getElementById('pl-engine-hint'), pc = document.getElementById('pl-paths');
   const mapy = settings.engine !== 'osm';
   if(h) h.innerHTML = mapy
-    ? 'Hledá se po cestách z <b>Mapy.com</b> (Terén = turistické stezky). Kde cesta chybí, přepni dole na <b>Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.'
+    ? 'Hledá se po cestách z <b>Mapy.com</b> (Offroad = turistické stezky). Kde cesta chybí, přepni dole na <b>Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.'
     : 'Hledá se po cestách z <b>OpenStreetMap</b>. Kde cesta v mapě chybí, přepni dole na <b>Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.';
   if(pc && mapy) pc.closest('label').style.setProperty('display', 'none', 'important');   // pěšiny jdou nastavit jen u OSM
 })();

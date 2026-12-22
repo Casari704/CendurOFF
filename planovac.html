@@ -16,9 +16,9 @@
 <title>CendurOFF GPX planner</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.293">
-<link rel="stylesheet" href="public/planner.css?v=5.293">
-<link rel="stylesheet" href="public/theme.css?v=5.293">
+<link rel="stylesheet" href="public/style.css?v=5.294">
+<link rel="stylesheet" href="public/planner.css?v=5.294">
+<link rel="stylesheet" href="public/theme.css?v=5.294">
 </head>
 <body class="planner-page auth-pending">
 
@@ -53,14 +53,12 @@
     <!-- spodní lišta: režim kreslení + nejčastější akce -->
     <div id="pl-quickbar">
       <div id="pl-pref-pop" role="menu" aria-label="Čím kreslit nové úseky" hidden>
-        <button type="button" role="menuitem" data-draw="teren" style="--sc:#1E64D6"><i class="pl-sw"></i><span>Terén<small>stezky a polní cesty</small></span></button>
-        <button type="button" role="menuitem" data-draw="mix" style="--sc:#0097A7"><i class="pl-sw"></i><span>Mix<small>něco mezi</small></span></button>
+        <button type="button" role="menuitem" data-draw="teren" style="--sc:#1E64D6"><i class="pl-sw"></i><span>Offroad<small>stezky a polní cesty</small></span></button>
         <button type="button" role="menuitem" data-draw="silnice" style="--sc:#263238"><i class="pl-sw"></i><span>Silnice<small>do města, bez chodníků</small></span></button>
       </div>
       <div class="pl-seg" role="group" aria-label="Režim kreslení">
-        <button type="button" id="mode-route" class="pl-narrow active" aria-haspopup="true" aria-expanded="false" title="Čím se kreslí nové úseky"><i class="pl-sw"></i><span id="mode-route-t">Terén</span> ▴</button>
-        <button type="button" class="pl-wide" data-draw="teren" style="--sc:#1E64D6" title="Nové úseky: stezky, polní a lesní cesty"><i class="pl-sw"></i>Terén</button>
-        <button type="button" class="pl-wide" data-draw="mix" style="--sc:#0097A7" title="Nové úseky: kompromis mezi terénem a silnicí"><i class="pl-sw"></i>Mix</button>
+        <button type="button" id="mode-route" class="pl-narrow active" aria-haspopup="true" aria-expanded="false" title="Čím se kreslí nové úseky"><i class="pl-sw"></i><span id="mode-route-t">Offroad</span> ▴</button>
+        <button type="button" class="pl-wide" data-draw="teren" style="--sc:#1E64D6" title="Nové úseky: stezky, polní a lesní cesty"><i class="pl-sw"></i>Offroad</button>
         <button type="button" class="pl-wide" data-draw="silnice" style="--sc:#263238" title="Nové úseky: po silnicích, do města"><i class="pl-sw"></i>Silnice</button>
         <button type="button" id="mode-straight" style="--sc:#E9851C" title="Nové úseky rovně"><i class="pl-sw"></i>Rovně</button>
       </div>
@@ -86,8 +84,7 @@
     </div>
     <div class="elev-profile" id="pl-elev"></div>
     <div class="pl-legend">
-      <span><i class="lg lg-route"></i>Terén</span>
-      <span><i class="lg lg-mix"></i>Mix</span>
+      <span><i class="lg lg-route"></i>Offroad</span>
       <span><i class="lg lg-road"></i>Silnice</span>
       <span><i class="lg lg-straight"></i>Rovně</span>
       <span><i class="lg lg-raw"></i>Původní GPX</span>
@@ -109,8 +106,7 @@
 
     <h3 class="pl-h">Přepočítat celou trasu</h3>
     <div class="pl-pref-seg" role="group" aria-label="Preference cest">
-      <button type="button" data-pref="teren">Terén</button>
-      <button type="button" data-pref="mix">Mix</button>
+      <button type="button" data-pref="teren">Offroad</button>
       <button type="button" data-pref="silnice">Silnice</button>
     </div>
     <label class="pl-check"><input type="checkbox" id="pl-paths"> Povolit pěšiny (path, chodníky)</label>
@@ -119,10 +115,10 @@
     <details class="pl-howto">
       <summary>Jak na to</summary>
       <ul class="pl-help">
-        <li><b>Klepnutí do mapy</b> přidá bod na konec trasy. Dole vybereš, jestli další úsek povede Terénem, Mixem, po Silnici nebo Rovně.</li>
+        <li><b>Klepnutí do mapy</b> přidá bod na konec trasy. Dole vybereš, jestli další úsek povede Offroadem, po Silnici nebo Rovně.</li>
         <li><b>Bod chyť a táhni</b> – trasa se přepočítá.</li>
         <li><b>Klepnutí na čáru trasy</b> vloží nový bod.</li>
-        <li><b>Klepnutí na bod</b> – smazat bod, vybrat pro úsek Terén / Mix / Silnice / Rovně, <b>✂ rozdělit trasu</b>.</li>
+        <li><b>Klepnutí na bod</b> – smazat bod, vybrat pro úsek Offroad / Silnice / Rovně, <b>✂ rozdělit trasu</b>.</li>
         <li><b>Rozdělit na dvě</b> – klepni na místo v trase a obě části pojmenuj. Původní trasa se po uložení odstraní.</li>
         <li><b>Připojit trasu</b> – spojí dvě trasy do jedné. Původní se po uložení odstraní.</li>
         <li><b>Klepnutí na jinou trasu</b> – <b>Upravit tuto trasu</b> (svoje trasy, admin všechny).</li>
@@ -166,24 +162,24 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.293"></script>
-<script src="public/errors.js?v=5.293"></script>
-<script src="public/rider.js?v=5.293"></script>
-<script src="public/header.js?v=5.293"></script>
-<script src="public/pwa.js?v=5.293"></script>
-<script src="public/planner-profile.js?v=5.293"></script>
-<script src="public/regiondata.js?v=5.293"></script>
-<script src="public/fuel.js?v=5.293"></script>
-<script src="public/osmpoints.js?v=5.293"></script>
-<script src="public/chko.js?v=5.293"></script>
-<script src="public/grid-layer.js?v=5.293"></script>
-<script src="public/zoom.js?v=5.293"></script>
-<script src="public/basemaps.js?v=5.293"></script>
-<script src="public/placesearch.js?v=5.293"></script>
-<script src="public/route-alpha.js?v=5.293"></script>
-<script src="public/status.js?v=5.293"></script>
-<script src="public/gps.js?v=5.293"></script>
-<script src="public/difficulty.js?v=5.293"></script>
-<script src="public/planner.js?v=5.293"></script>
+<script src="public/config.js?v=5.294"></script>
+<script src="public/errors.js?v=5.294"></script>
+<script src="public/rider.js?v=5.294"></script>
+<script src="public/header.js?v=5.294"></script>
+<script src="public/pwa.js?v=5.294"></script>
+<script src="public/planner-profile.js?v=5.294"></script>
+<script src="public/regiondata.js?v=5.294"></script>
+<script src="public/fuel.js?v=5.294"></script>
+<script src="public/osmpoints.js?v=5.294"></script>
+<script src="public/chko.js?v=5.294"></script>
+<script src="public/grid-layer.js?v=5.294"></script>
+<script src="public/zoom.js?v=5.294"></script>
+<script src="public/basemaps.js?v=5.294"></script>
+<script src="public/placesearch.js?v=5.294"></script>
+<script src="public/route-alpha.js?v=5.294"></script>
+<script src="public/status.js?v=5.294"></script>
+<script src="public/gps.js?v=5.294"></script>
+<script src="public/difficulty.js?v=5.294"></script>
+<script src="public/planner.js?v=5.294"></script>
 </body>
 </html>
