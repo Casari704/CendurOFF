@@ -155,3 +155,6 @@ h1{font-size:var(--fs-2xl);} h2{font-size:var(--fs-xl);} h3{font-size:var(--fs-l
 .dif-flt.on{opacity:1;background:var(--dcb);}
 .dif-flt-t{white-space:nowrap;}
 #route-tools #route-master #select-mode-btn{margin:2px 0 5px;}
+
+/* v5.304: transportní typ nabízíme jen moderátorům a adminovi */
+html:not(.may-network) .dif-tile[data-t="transport"]:not(.on){display:none;}

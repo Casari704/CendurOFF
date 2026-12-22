@@ -509,6 +509,8 @@ window.CendurPickGpx = function(){
   }
   function setUser(u){
     user = u || null;
+    // v5.304: transportní trasy (síť CendurOFF) přidává jen moderátor a admin – ostatním se ten typ v oknech nenabízí (hlídá to i server)
+    document.documentElement.classList.toggle('may-network', !!user && (user.role === 'admin' || user.role === 'moderator'));
     syncHome();
     showScope();
     if(user){ refreshPoints(); startUnread(); } else { setPoints(null); refreshUnread(); }

@@ -2,6 +2,7 @@
 // CendurOFF – ikony obtížnosti trasy (v5.265)
 // Transportní = easy (cestovní motorka s kufry), Cenduro = medium (rallye enduro), Offroad = hard (enduro na skále).
 // CendurDiff.img(typ, výška) vrátí <img> ikonu; CendurDiff.pick(select) nahradí výběr typu trasy třemi dlaždicemi
+// Transportní dlaždici vidí jen moderátor a admin (třída may-network z header.js), ostatní jen když ji trasa už má.
 // (původní <select> zůstane skrytý a drží hodnotu, takže ostatní kód funguje beze změny).
 // ---------------------------------------------------------------
 (function(){

@@ -970,7 +970,10 @@ function splitAt(ll, wpIndex){
   if(!first) return;
   const names = splitNames(editing && editing.name);
   splitBox.querySelectorAll('.pl-split-name').forEach((el, i)=>{ el.value = names[i]; });
-  splitBox.querySelectorAll('.pl-split-type').forEach(el=>{ el.value = (editing && editing.route_type) || ''; });
+  splitBox.querySelectorAll('.pl-split-type').forEach(el=>{
+    if(!document.documentElement.classList.contains('may-network')){ const o = el.querySelector('[value="transport"]'); if(o) o.remove(); }
+    el.value = (editing && editing.route_type) || ''; if(el.selectedIndex < 0) el.value = '';
+  });
   const src = originalsOf(editing).map(m=>allRoutes.find(r=>Number(r.id) === m.id)).find(Boolean);
   document.getElementById('pl-split-scope').value = src ? (src.scope === 'personal' ? 'personal' : 'online') : '';
   [segLayer, wpLayer].forEach(l=> map.removeLayer(l));

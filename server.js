@@ -87,7 +87,7 @@ async function statsWithElevation(points) {
   return st;
 }
 
-const ROUTE_TYPES = ['transport', 'cenduro', 'offroad'];
+const { ROUTE_TYPES, typeError } = require('./route-types');   // v5.304: transportní trasy přidává jen moderátor a admin
 // v5.156: trasa delší než 300 km jde uložit jen do soukromých tras (nahrání, záznam, plánovač, přepsání i zveřejnění)
 const MAX_ROUTE_KM = 300;
 function tooLong(points, scope) {
@@ -451,6 +451,8 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     if (points.length < 2) return res.status(400).json({ error: 'GPX soubor neobsahuje použitelnou trasu.' });
     const routeType = req.body.routeType == null ? 'offroad' : String(req.body.routeType);
     if (!ROUTE_TYPES.includes(routeType)) return res.status(400).json({ error: 'Neznámý typ trasy.' });
+    const typeMsg = typeError(req.user, routeType);
+    if (typeMsg) return res.status(403).json({ error: typeMsg });
     let clean = points
       .map(p => [Number(p[0]), Number(p[1]), p[2] == null ? null : Number(p[2])])
       .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
@@ -489,10 +491,12 @@ app.post('/api/routes', requireAuth, async (req, res) => {
 // v5.12: zveřejnění osobní trasy v online atlasu (jen jedním směrem; zpět vrací jen admin)
 app.post('/api/routes/:id/publish', requireAuth, async (req, res) => {
   try {
-    const r = (await pool.query('SELECT owner_id, scope FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
+    const r = (await pool.query('SELECT owner_id, scope, route_type FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
     if (!r) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (!canEdit(req, r.owner_id)) return res.status(403).json({ error: 'Trasu může zveřejnit jen vlastník.' });
     if (r.scope === 'online') return res.json({ scope: 'online', pointsAwarded: 0 });
+    const typeMsg = typeError(req.user, r.route_type);   // starší soukromá transportní trasa se zveřejní až po změně typu
+    if (typeMsg) return res.status(403).json({ error: typeMsg });
     const km = Number((await pool.query('SELECT distance_km FROM routes WHERE id = $1', [req.params.id])).rows[0].distance_km) || 0;
     if (km > MAX_ROUTE_KM) return res.status(400).json({ error: 'Trasa má ' + km.toFixed(0) + ' km. Trasy delší než ' + MAX_ROUTE_KM + ' km jde mít jen v soukromých trasách.' });
     await pool.query(`UPDATE routes SET scope = 'online' WHERE id = $1`, [req.params.id]);
@@ -539,6 +543,8 @@ app.patch('/api/routes/:id', requireAuth, async (req, res) => {
     // typ trasy je nepovinný - když nepřijde (např. při nahrazení GPX), zůstane dosavadní
     const routeType = req.body.routeType == null ? null : String(req.body.routeType);
     if (routeType !== null && !ROUTE_TYPES.includes(routeType)) return res.status(400).json({ error: 'Neznámý typ trasy.' });
+    const typeMsg = typeError(req.user, routeType, route.route_type);
+    if (typeMsg) return res.status(403).json({ error: typeMsg });
 
     // volitelné: pokud přijde i nová sada bodů (znovu nahraná GPX), přepočítat i statistiky
     if (Array.isArray(req.body.points) && req.body.points.length >= 2) {
