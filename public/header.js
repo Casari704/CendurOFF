@@ -33,7 +33,7 @@ window.CendurPickGpx = function(){
 // Na stránce stačí prázdný <header class="topbar" data-page="atlas|planovac|merch"></header>
 // a načíst tento skript (po public/config.js). Skript doplní:
 //   - logo + název stránky u loga,
-//   - MENU: Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Nápověda, Facebook, Úvod | Můj účet,
+//   - MENU: Úvod, Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Facebook | Můj účet,
 //   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas, Přehled tras) nebo „+ Nahrát GPX“ (plánovač) a tlačítko uživatele,
 //   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla + odhlášení).
 // Stránka pak zavolá CendurHeader.setUser(user) – nebo setUser(null) pro nepřihlášeného.
@@ -144,8 +144,8 @@ window.CendurPickGpx = function(){
       .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#8E9A86;} .sm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
       @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
       /* + Přidat trasu: Nakreslit / Nahrát GPX */
-      .add-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(199,154,62,.6);border-radius:9px;background:linear-gradient(165deg,#25382C,#141D17);box-shadow:0 10px 26px rgba(0,0,0,.45);}
-      .add-pop[hidden]{display:none;}
+      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(199,154,62,.6);border-radius:9px;background:linear-gradient(165deg,#25382C,#141D17);box-shadow:0 10px 26px rgba(0,0,0,.45);}
+      .route-new-pop[hidden]{display:none;}
       body.uvod-in #uvod [data-uv="login"]{display:none !important;} body:not(.uvod-in) #uvod .uv-close{display:none !important;}
     </style>`);
   }
@@ -154,7 +154,7 @@ window.CendurPickGpx = function(){
     draw:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14 7l3 3"/>', gpx:'<path d="M12 15V4M8 8l4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
     prehled:'<path d="M5 19c0-6 14-4 14-14"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>', roadbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM9 9h6M9 13h6"/>',
     komunita:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 0 1 0 5.6M17.5 14c2.1.7 3.5 2.5 3.5 5"/>',
-    faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/>', fb:'<path d="M14 21v-7h3l.5-3.5H14V8.3c0-1 .4-1.8 1.9-1.8h1.8V3.3A20 20 0 0 0 15 3.1c-2.7 0-4.5 1.6-4.5 4.7v2.7h-3V14h3v7z"/>',
+   fb:'<path d="M14 21v-7h3l.5-3.5H14V8.3c0-1 .4-1.8 1.9-1.8h1.8V3.3A20 20 0 0 0 15 3.1c-2.7 0-4.5 1.6-4.5 4.7v2.7h-3V14h3v7z"/>',
     uvod:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', ucet:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>'
   };
   const inner = (ic, title, sub) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[ic] + '</svg><span>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</span>';
@@ -165,15 +165,14 @@ window.CendurPickGpx = function(){
 <div id="site-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
   <nav class="sm-box">
     <div class="sm-head"><img src="public/img/pms-logo.png" alt=""><div><b>CendurOFF</b><span id="sm-user"></span></div><button class="sm-x" id="sm-close" type="button" aria-label="Zavřít menu">×</button></div>
+    ${M('uvod','uvod',UVOD_URL,'Úvod','co je CendurOFF a jak funguje')}
     ${M('atlas','atlas',ATLAS_URL,'Atlas','mapa tras a navigace')}
-    <button class="sm-i" id="sm-add" type="button">${inner('add','Přidat trasu','nakreslit nebo nahrát GPX')}</button>
+    <button class="sm-i" id="menu-route-new" type="button">${inner('add','Přidat trasu','nakreslit nebo nahrát GPX')}</button>
     ${M('prehled','prehled','prehled.html','Přehled tras','celá síť s čísly na jedné mapě')}
     ${M('roadbook','roadbook','roadbook-planner.html','Roadbook editor','jen na počítači')}
     <hr class="sm-sep">
-    ${M('komunita','komunita','komunita.html','Komunita','aktuality, zprávy, akce, merch')}
-    ${M('faq','faq','komunita.html#napoveda','Nápověda')}
+    ${M('komunita','komunita','komunita.html','Komunita','aktuality, zprávy, nápověda, merch')}
     ${M('fb','fb','https://www.facebook.com/groups/1752507855311941','Facebook','',true)}
-    ${M('uvod','uvod',UVOD_URL,'Úvod','co je CendurOFF a jak funguje')}
     <hr class="sm-sep">
     <button class="sm-i${page==='nastaveni' ? ' cur' : ''}" id="sm-account" type="button">${inner('ucet','Můj účet')}</button>
     <div class="sm-ver" id="sm-ver"></div>
@@ -264,7 +263,7 @@ window.CendurPickGpx = function(){
   function openAdd(anchor){
     if(window.CendurPrechod && CendurPrechod.blocked()) return;
     if(!addPop){
-      addPop = document.createElement('div'); addPop.className = 'add-pop'; addPop.hidden = true; addPop.setAttribute('role', 'menu');
+      addPop = document.createElement('div'); addPop.className = 'route-new-pop'; addPop.hidden = true; addPop.setAttribute('role', 'menu');
       addPop.innerHTML = '<a class="sm-i" role="menuitem" href="planovac.html">' + inner('draw', 'Nakreslit novou', 'klikáním do mapy') + '</a>' +
         '<button class="sm-i" role="menuitem" type="button">' + inner('gpx', 'Nahrát GPX', 'soubor z telefonu nebo počítače') + '</button>';
       document.body.appendChild(addPop);
@@ -285,7 +284,8 @@ window.CendurPickGpx = function(){
   {
     const up = document.getElementById('open-upload');
     if(up) up.addEventListener('click', ()=>{ if(page === 'planovac') pickGpx(); else openAdd(up); });
-    const sa = document.getElementById('sm-add'); sa.addEventListener('click', ()=> openAdd(sa));
+    // pozor: označení se slovem „add“ (dřív sm-add) skrývaly některé blokátory reklam
+    const sa = document.getElementById('menu-route-new'); sa.addEventListener('click', ()=> openAdd(sa));
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html
   document.getElementById('sm-account').addEventListener('click', ()=>{
