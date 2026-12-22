@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------
 // CendurOFF – vrstva „Síť tras (ČR)“ (v5.262)
 // Pomocná síť pro číslování tras: svislé čáry 1–13 (liché, číslují se od západu na východ)
-// a vodorovné čáry 2–8 (sudé, od jihu na sever). Buňka sítě se jmenuje podle své levé a spodní
-// čáry, např. „7/4“. Vrstva se kreslí jen na mapě (žádná data ze serveru), ve výchozím stavu je vypnutá.
+// a vodorovné čáry 2–8 (sudé, od jihu na sever). Buňka sítě se jmenuje podle své spodní a levé
+// čáry, např. „4/11“ = nad vodorovnou 4 a napravo od svislé 11 (stejně číslují trasy: grid.js na serveru). Vrstva se kreslí jen na mapě (žádná data ze serveru), ve výchozím stavu je vypnutá.
 // Polohy čar jsou na jednom místě níže (GRID) a dají se snadno upravit.
 // ---------------------------------------------------------------
 (function(){
@@ -36,12 +36,12 @@
     // popisky čísel čar (posouvají se podle pohledu, aby byly vždy vidět)
     vMarks = vLines.map(v => ({ v, m: mk([GRID.north, v.lon], v.n, 'grid-lbl').addTo(group) }));
     hMarks = hLines.map(h => ({ h, m: mk([h.lat, GRID.west], h.n, 'grid-lbl').addTo(group) }));
-    // názvy buněk (levá/spodní čára) uprostřed buněk
+    // názvy buněk (spodní/levá čára) uprostřed buněk
     vLines.forEach((v, i) => {
       const lon = i === vLines.length - 1 ? v.lon + GRID.dlon / 4 : v.lon + GRID.dlon / 2;
       hLines.forEach((h, j) => {
         const lat = j === hLines.length - 1 ? h.lat + 0.25 : h.lat + (hLines[j + 1].lat - h.lat) / 2;
-        mk([lat, lon], v.n + '/' + h.n, 'grid-cell').addTo(group);
+        mk([lat, lon], h.n + '/' + v.n, 'grid-cell').addTo(group);
       });
     });
   }

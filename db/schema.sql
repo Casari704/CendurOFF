@@ -743,7 +743,8 @@ CREATE TABLE public.routes (
     scope text DEFAULT 'online'::text NOT NULL,
     regions text[],
     regions_at timestamp with time zone,
-    shape text
+    shape text,
+    grid_code text
 );
 
 --

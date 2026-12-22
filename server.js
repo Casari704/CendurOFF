@@ -29,6 +29,7 @@ const pool = new Pool({
 
 // v5.185: struktura databáze je jen v migrations/*.sql (spouští db/migrate.js při startu)
 const { migrate } = require('./db/migrate');
+const grid = require('./grid');   // v5.290: automatické číslování Cenduro/Offroad tras podle čtverce sítě (O4/11)
 
 const app = express();
 app.set('trust proxy', 1);   // za proxy Railway: req.ip je skutečná adresa návštěvníka (limity)
@@ -462,11 +463,12 @@ app.post('/api/routes', requireAuth, async (req, res) => {
     if (longMsg) return res.status(400).json(longMsg);
     const stats = await statsWithElevation(clean);
     clean = stats.points;
+    const cell = grid.cellOf(clean);
     const result = await pool.query(
-      `INSERT INTO routes (owner_id, name, description, points, distance_km, elev_gain_m, route_type, source, scope)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `INSERT INTO routes (owner_id, name, description, points, distance_km, elev_gain_m, route_type, source, scope, grid_code)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
        RETURNING id, name, description, points, distance_km, elev_gain_m, created_at, gpx_updated_at, route_type, scope`,
-      [req.user.id, name, description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, routeType, req.body.fromRecording === true ? 'record' : 'gpx', scope]
+      [req.user.id, grid.codedName(name, routeType, cell), description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, routeType, req.body.fromRecording === true ? 'record' : 'gpx', scope, cell]
     );
     const route = result.rows[0];
     route.owner_id = req.user.id;
@@ -526,7 +528,7 @@ app.post('/api/routes/:id/unpublish', requireAuth, async (req, res) => {
 // ---------------------------------------------------------------
 app.patch('/api/routes/:id', requireAuth, async (req, res) => {
   try {
-    const routeResult = await pool.query('SELECT owner_id, scope FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
+    const routeResult = await pool.query('SELECT owner_id, scope, route_type, grid_code FROM routes WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
     const route = routeResult.rows[0];
     if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
     if (!canEdit(req, route.owner_id)) return res.status(403).json({ error: 'Trasu může upravovat jen vlastník (nebo admin).' });
@@ -547,22 +549,25 @@ app.patch('/api/routes/:id', requireAuth, async (req, res) => {
       if (longMsg) return res.status(400).json(longMsg);
       const stats = await statsWithElevation(clean);
       clean = stats.points;
+      const cell = grid.cellOf(clean);
       const result = await pool.query(
         `UPDATE routes SET name=$1, description=$2, points=$3, distance_km=$4, elev_gain_m=$5, gpx_updated_at=now(),
-           route_type=COALESCE($7, route_type)
+           route_type=COALESCE($7, route_type), grid_code=$8
          WHERE id=$6
          RETURNING id, name, description, points, distance_km, elev_gain_m, created_at, gpx_updated_at, route_type`,
-        [name, description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, req.params.id, routeType]
+        [grid.codedName(name, routeType || route.route_type, cell), description, JSON.stringify(clean), stats.distanceKm, stats.elevGainM, req.params.id, routeType, cell]
       );
       return res.json(result.rows[0]);
     }
 
+    // grid_code NULL = ještě nespočítáno (doplnění po startu běží) → název nechat, značku doplní fillCodes
+    const newName = route.grid_code == null ? name : grid.codedName(name, routeType || route.route_type, route.grid_code);
     const result = await pool.query(
       `UPDATE routes SET name=$1, description=$2, route_type=COALESCE($4, route_type),
          description_by = CASE WHEN description IS DISTINCT FROM $2 THEN NULL ELSE description_by END
        WHERE id=$3
        RETURNING id, name, description, points, distance_km, elev_gain_m, created_at, gpx_updated_at, route_type`,
-      [name, description, req.params.id, routeType]
+      [newName, description, req.params.id, routeType]
     );
     res.json(result.rows[0]);
   } catch (e) {
@@ -917,6 +922,8 @@ app.locals.dbReady = migrate(pool);
 app.locals.dbReady
   .then(() => {
     app.listen(PORT, () => console.log(`CendurOFF backend běží na portu ${PORT}`));
+    // v5.290: značky O4/11 u tras, které je ještě nemají (po nasazení jednou projde všechny, pak už jen NULL)
+    grid.fillCodes(pool).then(r => { if (r.checked) console.log(`Číslování tras: zkontrolováno ${r.checked}, přejmenováno ${r.renamed}`); }).catch(e => console.error('Číslování tras:', e.message));
   })
   .catch(err => {
     console.error('Databáze není připravená (připojení nebo migrace):', err.message || err);

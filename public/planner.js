@@ -847,7 +847,7 @@ function joinApply(){
   if(editing && editing.id) joinedHidden.add(Number(editing.id));
   joinedHidden.add(Number(r.id));
   const base = (editing && editing.name) || '';
-  editing = { id:null, name:(base ? base + ' + ' : '') + (r.name || ''), description:'', route_type:(editing && editing.route_type) || r.route_type || '', merged };
+  editing = { id:null, name:(base ? base + ' + ' : '') + (base ? String(r.name || '').replace(/^O\s*\d+\/\d+\s*/i, '') : (r.name || '')), description:'', route_type:(editing && editing.route_type) || r.route_type || '', merged };
   setJoinMode(false);
   dirty = true;
   changed();

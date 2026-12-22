@@ -8,7 +8,8 @@ const { readMigrations, checksum } = require('../db/migrate');
 // Proběhlé migrace se nesmí měnit – server by na ostré databázi nenaběhl.
 // Tady jsou otisky všech migrací, které už jsou na produkci. Novou migraci sem přidej po nasazení.
 const DEPLOYED = {
-  1: '9b9c8ec487e7aa0908da4d5b41d0e0ba40ea6d6dd2c8d4fbdde8838ae6d2a47e'   // 001_baseline.sql (v5.185)
+  1: '9b9c8ec487e7aa0908da4d5b41d0e0ba40ea6d6dd2c8d4fbdde8838ae6d2a47e',   // 001_baseline.sql (v5.185)
+  2: '4e02484a79fb6f93ee0b22a647daecb8b244feb7a551b0ebec0a8ae244deb68a'   // 002_grid_code.sql (v5.290)
 };
 
 const tmp = files => {
