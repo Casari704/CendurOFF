@@ -1409,3 +1409,9 @@ body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); h
 #locate-btn .map-btn-icon img{visibility:hidden;}
 #locate-btn .map-btn-icon{background:#2F7FE8;-webkit-mask:url(img/gps-arrow.png) center/contain no-repeat;mask:url(img/gps-arrow.png) center/contain no-repeat;}
 #locate-btn.active{border-color:#2F7FE8;box-shadow:0 0 0 2px #2F7FE8,0 3px 10px rgba(0,0,0,.3);}
+
+/* v5.276: texty v tlačítkách Navigovat / Roadbook se vždy vejdou (menší písmo, menší mezera, nic nepřesahuje) */
+.detail-go .go-atlas,.detail-go .go-rb{font-size:var(--fs-md);gap:6px;padding:6px 8px;overflow:hidden;white-space:nowrap;}
+.detail-go .t{min-width:0;}
+.detail-go small{font-size:var(--fs-xs);}
+@media (max-width:480px){ .detail-go .go-atlas,.detail-go .go-rb{font-size:var(--fs-sm);gap:5px;padding:6px 6px;} .detail-go small{font-size:10px;} }
