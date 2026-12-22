@@ -10,21 +10,16 @@
   const map = L.map('pv-map', { zoomControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false, zoomSnap:0.25, attributionControl:true, preferCanvas:true });
   map.setView([49.9, 17.5], 7);
 
-  const BASES = {
-    gray: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:18, maxNativeZoom:16, crossOrigin:true, attribution:'Tiles © Esri' }),
-    esri: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:12, maxNativeZoom:8, crossOrigin:true, attribution:'Tiles © Esri' }),
-    osm:  () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, crossOrigin:true, attribution:'© OpenStreetMap' })
-  };
-  let baseLayer = null;
-  function setBase(k){ if(baseLayer) map.removeLayer(baseLayer); baseLayer = BASES[k](); baseLayer.addTo(map); try{ localStorage.setItem('pv.base', k); }catch(e){} }
+  const ATTR = 'Tiles © Esri';
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:18, maxNativeZoom:16, crossOrigin:true, attribution:ATTR }).addTo(map);
   let routes = [];
 
-  const net = CendurNet.create(map, { routes: () => routes, only: () => $('pv-only').checked, numbers: () => $('pv-num').checked, hidden: t => typeOff.has(t) });
+  const net = CendurNet.create(map, { routes: () => routes, numbers: () => $('pv-num').checked, hidden: t => typeOff.has(t) });
   const { render, typeOf } = net;
 
-  // ---------- filtr typů (v5.283) – jako v Atlasu: klepnutím se typ skryje / zobrazí; platí i pro PNG ----------
-  const typeOff = new Set(), typesEl = $('pv-types');
-  typesEl.innerHTML = CendurDiff.ORDER.map(t => '<button type="button" class="dif-flt on" data-t="' + t + '" aria-pressed="true" title="Zobrazit / skrýt: ' + CendurDiff.LABEL[t] + '">' + CendurDiff.img(t) + '<span class="dif-flt-t">' + CendurDiff.LABEL[t] + ' <small></small></span></button>').join('');
+  // ---------- filtr typů (v5.283) – jako v Atlasu: klepnutím se typ skryje / zobrazí; platí i pro PNG. Po otevření jen transportní síť (v5.299) ----------
+  const typeOff = new Set(['cenduro', 'offroad']), typesEl = $('pv-types');
+  typesEl.innerHTML = CendurDiff.ORDER.map(t => '<button type="button" class="dif-flt' + (typeOff.has(t) ? '' : ' on') + '" data-t="' + t + '" aria-pressed="' + !typeOff.has(t) + '" title="Zobrazit / skrýt: ' + CendurDiff.LABEL[t] + '">' + CendurDiff.img(t) + '<span class="dif-flt-t">' + CendurDiff.LABEL[t] + ' <small></small></span></button>').join('');
   typesEl.addEventListener('click', e => {
     const b = e.target.closest('[data-t]'); if(!b) return;
     const t = b.dataset.t, on = typeOff.has(t);
@@ -95,29 +90,27 @@
     });
     render(ctx, s.x, s.y, k);
     ctx.font = (11 * k) + 'px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillStyle = 'rgba(30,42,30,.75)';
-    ctx.fillText('CendurOFF · cenduroff.cz · podklad: ' + (baseLayer.options.attribution || '').replace(/<[^>]+>/g, ''), out.width - 8 * k, out.height - 6 * k);
+    ctx.fillText('CendurOFF · cenduroff.cz · podklad: ' + ATTR, out.width - 8 * k, out.height - 6 * k);
     try{
       out.toBlob(b => {
         if(!b){ alert('Obrázek se nepodařilo vytvořit.'); return; }
         const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cenduroff-prehled-tras.png';
         document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
       }, 'image/png');
-    }catch(e){ alert('Tento podklad nedovolil uložení obrázku. Zkus jiný podklad (Světlý nebo OpenStreetMap).'); }
+    }catch(e){ alert('Obrázek se nepodařilo uložit. Zkus to prosím znovu.'); }
   }
 
   // ---------- spuštění ----------
   $('pv-save').addEventListener('click', save);
-  ['pv-only', 'pv-num'].forEach(id => $(id).addEventListener('input', later));
-  $('pv-base').addEventListener('change', () => { setBase($('pv-base').value); });
-  try{ const b = localStorage.getItem('pv.base'); if(b && BASES[b]) $('pv-base').value = b; localStorage.removeItem('pv.pre'); }catch(e){}
-  setBase($('pv-base').value);
+  $('pv-num').addEventListener('input', later);
+  try{ ['pv.pre', 'pv.base'].forEach(k => localStorage.removeItem(k)); }catch(e){}   // zrušené volby
 
   fetch(API + '/api/routes').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(list => {
     routes = (list || []).filter(r => r.scope === 'online' && Array.isArray(r.points) && r.points.length > 1);
     if(!routes.length){ msg.textContent = 'Nejsou žádné trasy.'; return; }
     msg.hidden = true;
     typeCounts();
-    const b = L.latLngBounds([]); routes.forEach(r => r.points.forEach((p, i) => { if(i % 5 === 0) b.extend([p[0], p[1]]); }));
+    const b = L.latLngBounds([]), shown = routes.filter(r => !typeOff.has(typeOf(r))); (shown.length ? shown : routes).forEach(r => r.points.forEach((p, i) => { if(i % 5 === 0) b.extend([p[0], p[1]]); }));
     map.fitBounds(b, { padding:[30, 30] });
     redraw();
   }).catch(e => { msg.textContent = 'Trasy se nepodařilo načíst. ' + (e && e.message ? e.message : ''); });

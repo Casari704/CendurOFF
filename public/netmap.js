@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------
 // CendurOFF – kreslení sítě tras se štítky na plátno (v5.292, vyčleněno z prehled.js)
 // Používá Přehled tras (public/prehled.js) i mapa na úvodní stránce (public/uvod-mapa.js), aby obě vypadaly stejně.
-//   CendurNet.create(map, { routes(), only(), numbers(), hidden(typ) }) → { render, typeOf, labelOf, prefixes }
+//   CendurNet.create(map, { routes(), numbers(), hidden(typ) }) → { render, typeOf, labelOf, prefixes }
 // ---------------------------------------------------------------
 window.CendurNet = (function(){
   'use strict';
@@ -83,8 +83,8 @@ window.CendurNet = (function(){
 
   function render(ctx, W, H, k, hot){   // k = násobek pro ostřejší export, hot = trasa pod myší (do PNG se nezvýrazňuje)
     ctx.clearRect(0, 0, W * k, H * k);
-    const pres = prefixes(), only = opt.only(), numCol = opt.numbers() ? numPalette(pres) : null;
-    const list = opt.routes().filter(r => !opt.hidden(typeOf(r))).map(r => ({ r, label: labelOf(r.name, pres) })).filter(x => !only || x.label);
+    const pres = prefixes(), numCol = opt.numbers() ? numPalette(pres) : null;
+    const list = opt.routes().filter(r => !opt.hidden(typeOf(r))).map(r => ({ r, label: labelOf(r.name, pres) }));
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const drawn = [];
     ORDER.forEach(type => {

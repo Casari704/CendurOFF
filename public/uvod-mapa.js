@@ -40,7 +40,7 @@
       let ok = false;
       tiles.on('tileload', () => { ok = true; });
       tiles.on('load', () => { if(ok) box.classList.add('on'); });
-      net = CendurNet.create(map, { routes: () => routes.filter(isNet), only: () => false, numbers: () => true, hidden: () => false });
+      net = CendurNet.create(map, { routes: () => routes.filter(isNet), numbers: () => true, hidden: () => false });
       new ResizeObserver(() => { if(uvod.hidden) return; map.invalidateSize({ pan:false }); fit(); draw(); }).observe(box);
       if(document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     }
