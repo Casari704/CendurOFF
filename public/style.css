@@ -1419,3 +1419,9 @@ body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); h
 /* v5.277: Dojet na trasu – menší písmo a nižší tlačítko */
 .detail-reach{font-size:var(--fs-sm);min-height:32px;padding:0 14px;}
 .detail-reach span{font-size:var(--fs-lg);}
+
+/* v5.281: aktuální rychlost vpravo dole na mapě, vedle tlačítek zoomu */
+#gps-speed{position:absolute;right:84px;bottom:30px;z-index:850;pointer-events:none;font-family:'Exo 2',sans-serif;font-weight:800;font-size:var(--fs-xl);line-height:1;color:rgba(20,30,15,.62);text-shadow:0 0 4px rgba(255,255,255,.9),0 0 2px rgba(255,255,255,.9);text-align:right;}
+#gps-speed small{display:block;font-size:var(--fs-xs);font-weight:800;letter-spacing:.04em;margin-top:1px;}
+#gps-speed[hidden]{display:none;}
+body.ride-ui #gps-speed{right:calc(var(--rr) + var(--rz, 56px) + 12px);bottom:calc(var(--rbm) + 6px);}

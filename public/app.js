@@ -2147,6 +2147,17 @@ function feedHeading(rawDeg, alpha, thresholdDeg, minUpdateMs){
   }
 }
 
+// v5.281: aktuální rychlost v rohu mapy (malé tučné průhledné písmo), dokud běží GPS
+let speedEl = null;
+function showSpeed(kmh){
+  if(!speedEl){
+    speedEl = document.createElement('div'); speedEl.id = 'gps-speed'; speedEl.setAttribute('aria-hidden', 'true');
+    document.getElementById('map').parentElement.appendChild(speedEl);
+  }
+  if(kmh == null){ speedEl.hidden = true; return; }
+  speedEl.hidden = false;
+  speedEl.innerHTML = Math.round(kmh) + '<small>km/h</small>';
+}
 function onPosition(pos){
   const latlng = [pos.coords.latitude, pos.coords.longitude];
   lastLatLng = latlng;
@@ -2154,6 +2165,7 @@ function onPosition(pos){
 
   // rychlost v km/h (GPS coords.speed je v m/s); chybějící/neplatnou hodnotu bereme jako 0
   currentSpeedKmh = (pos.coords.speed != null && !isNaN(pos.coords.speed)) ? pos.coords.speed * 3.6 : 0;
+  showSpeed(currentSpeedKmh);
 
   // Nad prahovou rychlostí bereme směr z GPS kurzu (na motorce za jízdy stabilnější než kompas).
   // Pod prahem (stání, pomalá technická pasáž) je GPS kurz nespolehlivý - směr pak dodává kompas
@@ -2297,7 +2309,7 @@ function stopGpsWatch(){
     if(gpsAccuracyCircle){ map.removeLayer(gpsAccuracyCircle); }
   }
   gpsMarker = null; gpsAccuracyCircle = null;
-  currentSpeedKmh = 0;
+  currentSpeedKmh = 0; showSpeed(null);
 }
 function startGpsWatch(){
   if(!navigator.geolocation && !(window.CendurApp && window.CendurApp.startGps)){ toast('Prohlížeč nepodporuje GPS polohu.'); return false; }
