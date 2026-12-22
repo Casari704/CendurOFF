@@ -616,6 +616,26 @@ onTap(routeListTab, ()=>{
 });
 // detail trasy se zavírá jazýčkem se šipkou (nahrazuje dřívější křížek)
 onTap(document.getElementById('detail-panel-tab'), closeDetail);
+// v5.278: panely se dají schovat přejetím prstu na tu stranu, kam se zasouvají (seznam tras doleva, detail trasy doprava)
+(function(){
+  function swipeHide(el, dir, fn){
+    let x0 = 0, y0 = 0, t0 = 0, on = false;
+    el.addEventListener('touchstart', e => {
+      on = e.touches.length === 1 && !e.target.closest('input, textarea, select, canvas, [data-noswipe]');
+      if(!on) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive:true });
+    el.addEventListener('touchend', e => {
+      if(!on) return; on = false;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if(Date.now() - t0 < 700 && dx * dir > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) fn();
+    }, { passive:true });
+  }
+  swipeHide(routeListEl, -1, () => {
+    if(routeListEl.classList.contains('collapsed') || routeListEl.classList.contains('selecting')) return;
+    routeListEl.classList.add('collapsed'); localStorage.setItem('routeListCollapsed', '1');
+  });
+  swipeHide(detailPanelEl, 1, () => { if(detailPanelEl.classList.contains('open')) closeDetail(); });
+})();
 window.addEventListener('resize', syncMobilePanelTabs);
 
 // okna „O projektu“ a „Můj účet“ (změna hesla, odhlášení) obsluhuje společná hlavička – public/header.js
