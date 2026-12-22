@@ -21,6 +21,19 @@
   function setBase(k){ if(baseLayer) map.removeLayer(baseLayer); baseLayer = BASES[k](); baseLayer.addTo(map); try{ localStorage.setItem('pv.base', k); }catch(e){} }
   let routes = [];
 
+  // ---------- filtr typů (v5.283) – jako v Atlasu: klepnutím se typ skryje / zobrazí; platí i pro PNG ----------
+  const typeOff = new Set(), typesEl = $('pv-types');
+  const typeOf = r => COLORS[r.route_type] ? r.route_type : 'offroad';
+  typesEl.innerHTML = CendurDiff.ORDER.map(t => '<button type="button" class="dif-flt on" data-t="' + t + '" aria-pressed="true" title="Zobrazit / skrýt: ' + CendurDiff.LABEL[t] + '">' + CendurDiff.img(t) + '<span class="dif-flt-t">' + CendurDiff.LABEL[t] + ' <small></small></span></button>').join('');
+  typesEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if(!b) return;
+    const t = b.dataset.t, on = typeOff.has(t);
+    if(on) typeOff.delete(t); else typeOff.add(t);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    later();
+  });
+  function typeCounts(){ typesEl.querySelectorAll('[data-t]').forEach(b => { b.querySelector('small').textContent = routes.filter(r => typeOf(r) === b.dataset.t).length; }); }
+
   // ---------- kód z názvu ----------
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function prefixes(){
@@ -74,11 +87,11 @@
   function render(ctx, W, H, k){   // k = násobek pro ostřejší export
     ctx.clearRect(0, 0, W * k, H * k);
     const pres = prefixes(), only = $('pv-only').checked;
-    const list = routes.map(r => ({ r, label: labelOf(r.name, pres) })).filter(x => !only || x.label);
+    const list = routes.filter(r => !typeOff.has(typeOf(r))).map(r => ({ r, label: labelOf(r.name, pres) })).filter(x => !only || x.label);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const drawn = [];
     ORDER.forEach(type => {
-      list.filter(x => (x.r.route_type || 'offroad') === type).forEach(x => {
+      list.filter(x => typeOf(x.r) === type).forEach(x => {
         const pts = project(x.r, W); if(pts.length < 4) return;
         drawn.push({ x, pts });
         pathOn(ctx, pts, k); ctx.strokeStyle = 'rgba(16,24,16,.30)'; ctx.lineWidth = 6.2 * k; ctx.stroke();
@@ -159,6 +172,7 @@
     routes = (list || []).filter(r => r.scope === 'online' && Array.isArray(r.points) && r.points.length > 1);
     if(!routes.length){ msg.textContent = 'Nejsou žádné trasy.'; return; }
     msg.hidden = true;
+    typeCounts();
     const b = L.latLngBounds([]); routes.forEach(r => r.points.forEach((p, i) => { if(i % 5 === 0) b.extend([p[0], p[1]]); }));
     map.fitBounds(b, { padding:[30, 30] });
     redraw();

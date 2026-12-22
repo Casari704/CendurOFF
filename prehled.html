@@ -6,7 +6,7 @@
 <title>CendurOFF Přehled tras</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="public/theme.css?v=5.282">
+<link rel="stylesheet" href="public/theme.css?v=5.283">
 <style>
   html,body{height:100%;margin:0;}
   body{display:flex;flex-direction:column;background:#E9E2CB;font-family:'Exo 2',system-ui,sans-serif;color:#1E2A1E;}
@@ -17,6 +17,10 @@
   .pv-bar input[type=text]{width:190px;}
   .pv-btn{font:inherit;font-size:var(--fs-sm);font-weight:700;padding:5px 12px;border:1px solid #C79A3E;border-radius:var(--r-sm);background:linear-gradient(145deg,#4F7048,#3B5736);color:#fff;cursor:pointer;}
   .pv-btn:hover{filter:brightness(1.1);}
+  /* v5.283: filtr typů – stejná tlačítka jako v Atlasu, jen na šířku a na tmavé liště */
+  #pv-types{display:flex;gap:6px;}
+  #pv-types .dif-flt{flex:none;flex-direction:row;gap:6px;padding:3px 9px 3px 6px;background:#FBF8EE;color:#1E2A1E;border-radius:var(--r-sm);font-family:inherit;}
+  #pv-types .dif-flt .dif-ico{height:22px;}
   .pv-info{font-size:var(--fs-xs);color:#C9D2BF;margin-left:auto;}
   #pv-wrap{position:relative;flex:1;min-height:0;}
   #pv-map{position:absolute;inset:0;background:#DDE6D0;}
@@ -29,6 +33,7 @@
 <body>
 <div class="pv-bar">
   <h1>Přehled tras</h1>
+  <div id="pv-types" role="group" aria-label="Zobrazené typy tras"></div>
   <label>Značky <input type="text" id="pv-pre" value="TCT, TET, TPT, TST, T, C, S, O" title="Začátky názvů tras oddělené čárkou. Čísla se vezmou z názvu."></label>
   <label><input type="checkbox" id="pv-only"> jen označené trasy</label>
   <label>Podklad
@@ -50,7 +55,8 @@
 </div>
 <div id="pv-wrap"><div id="pv-map"></div><canvas id="pv-cv"></canvas><div id="pv-msg">Načítám trasy…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.282"></script>
-<script src="public/prehled.js?v=5.282"></script>
+<script src="public/config.js?v=5.283"></script>
+<script src="public/difficulty.js?v=5.283"></script>
+<script src="public/prehled.js?v=5.283"></script>
 </body>
 </html>
