@@ -136,6 +136,8 @@
   let raf = 0;
   const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
   map.on('move zoom resize', later);
+  // v5.284: lišta se po načtení může zalomit na víc řádků – mapa i plátno se přizpůsobí zbylé výšce (jinak posuvníky okna)
+  if(window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({ pan:false })).observe($('pv-wrap'));
 
   // ---------- uložení PNG ----------
   function save(){
