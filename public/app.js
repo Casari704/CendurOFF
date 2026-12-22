@@ -1910,7 +1910,8 @@ const HEADING_SPEED_THRESHOLD_KMH = 5;     // nad touto rychlostí bereme směr 
 const HEADING_FILTER_ALPHA_GPS = 0.35;     // vyhlazení GPS kurzu (0-1, vyšší = pružnější reakce)
 const HEADING_FILTER_ALPHA_COMPASS = 0.06; // vyhlazení kompasu (silný filtr - magnetometr je v klidu i za jízdy dost "cukavý")
 const HEADING_UPDATE_THRESHOLD_DEG_GPS = 2;      // GPS kurz: změny menší než toto se ignorují (v4.31: z 4°, otočení je teď plynulé)
-const HEADING_UPDATE_THRESHOLD_DEG_COMPASS = 5;   // kompas: práh (v5.05: z 3° na 5° – klidnější mapa při pomalé jízdě)
+let gpsHdgActive = false;                         // v5.282: zdroj směru s hysterezí – GPS kurz od 7 km/h, zpět na kompas až pod 3 km/h (kolem 5 km/h se zdroj nepřepíná sem a tam)
+const HEADING_UPDATE_THRESHOLD_DEG_COMPASS = 10;   // kompas: práh (v5.05: z 3° na 5° – klidnější mapa při pomalé jízdě)
 const HEADING_MIN_UPDATE_MS_GPS = 0;             // GPS: kurz chodí ~1× za s, každý se použije (v4.31)
 const HEADING_MIN_UPDATE_MS_COMPASS = 66;        // kompas: přepočet max ~15x/s (v4.30)
 const HEADING_COMPASS_TAU_MS = 500;              // časová konstanta vyhlazení kompasu (v5.05: z 0,25 s na 0,5 s – méně cukání)
@@ -2174,11 +2175,12 @@ function onPosition(pos){
   const nowTs = performance.now();
   const fixGap = lastFixTs ? Math.max(300, Math.min(1500, nowTs - lastFixTs)) : 1000;
   lastFixTs = nowTs;
-  const gpsCourse = currentSpeedKmh > HEADING_SPEED_THRESHOLD_KMH && pos.coords.heading != null && !isNaN(pos.coords.heading);
+  if(currentSpeedKmh > 7) gpsHdgActive = true; else if(currentSpeedKmh < 3) gpsHdgActive = false;
+  const gpsCourse = gpsHdgActive && pos.coords.heading != null && !isNaN(pos.coords.heading);
   // otočení mapy podle GPS kurzu se rozprostře na celý interval (plynule), u kompasu krátký přechod
   setRotationGlide(gpsCourse && navOn ? fixGap : 150);
   if(gpsCourse){
-    feedHeading(pos.coords.heading, gpsHeadingAlpha(currentSpeedKmh), HEADING_UPDATE_THRESHOLD_DEG_GPS, HEADING_MIN_UPDATE_MS_GPS);
+    feedHeading(pos.coords.heading, gpsHeadingAlpha(currentSpeedKmh), currentSpeedKmh < 12 ? 4 : HEADING_UPDATE_THRESHOLD_DEG_GPS, HEADING_MIN_UPDATE_MS_GPS);
   }
 
   freeUpdate(latlng);
@@ -2309,7 +2311,7 @@ function stopGpsWatch(){
     if(gpsAccuracyCircle){ map.removeLayer(gpsAccuracyCircle); }
   }
   gpsMarker = null; gpsAccuracyCircle = null;
-  currentSpeedKmh = 0; showSpeed(null);
+  currentSpeedKmh = 0; gpsHdgActive = false; showSpeed(null);
 }
 function startGpsWatch(){
   if(!navigator.geolocation && !(window.CendurApp && window.CendurApp.startGps)){ toast('Prohlížeč nepodporuje GPS polohu.'); return false; }
@@ -3030,7 +3032,7 @@ function startOrientation(){
     // přednost GPS kurz, který se zpracovává v onPosition().
     if(isAbs) gotAbsolute = true;
     else if(gotAbsolute) return;
-    if(currentSpeedKmh > HEADING_SPEED_THRESHOLD_KMH) return;
+    if(gpsHdgActive) return;
     let heading = null;
     if(e.webkitCompassHeading != null) heading = e.webkitCompassHeading;          // iPhone
     else if(e.alpha != null && (isAbs || e.absolute === true)) heading = 360 - e.alpha;
@@ -3045,7 +3047,7 @@ function startOrientation(){
     const dt = lastCompassTs ? Math.min(1000, now - lastCompassTs) : 16;
     lastCompassTs = now;
     const a = 1 - Math.exp(-dt / HEADING_COMPASS_TAU_MS);
-    feedHeading(heading, a, HEADING_UPDATE_THRESHOLD_DEG_COMPASS, HEADING_MIN_UPDATE_MS_COMPASS);
+    feedHeading(heading, a, currentSpeedKmh < 3 ? 20 : HEADING_UPDATE_THRESHOLD_DEG_COMPASS, HEADING_MIN_UPDATE_MS_COMPASS);   // v5.282: ve stoje šipka drží směr – kompas ji pohne až od 20°
   };
   orientAbs = e => handler(e, true);
   orientRel = e => handler(e, false);
