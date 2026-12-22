@@ -6,7 +6,7 @@
 // Stav je v sessionStorage (jen v tomhle okně prohlížeče).
 // ---------------------------------------------------------------
 window.CendurPrechod = (function(){
-  const IN = 'cendur.edit', OUT = 'cendur.back';
+  const IN = 'cendur.edit', OUT = 'cendur.back', LOST = 'cendur.lost';
   const get = k => { try{ return JSON.parse(sessionStorage.getItem(k) || 'null'); }catch(e){ return null; } };
   const put = (k, v) => { try{ if(v) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k); }catch(e){} };
 
@@ -40,10 +40,21 @@ window.CendurPrechod = (function(){
   }
   function back(map, o){
     const id = o && o.route;
-    put(IN, null); put(OUT, { v: viewOf(map), route: id || null, msg: (o && o.msg) || '' });
+    put(IN, null); put(OUT, { v: viewOf(map), route: id || null, msg: (o && o.msg) || '' }); put(LOST, o && o.lost ? { id: id || null, d: o.lost } : null);
     location.replace('index.html?atlas=1' + (id ? '&trasa=' + id : ''));
   }
-  function arrived(){ const b = get(OUT); put(OUT, null); return b; }
+  function arrived(){ const b = get(OUT); put(OUT, null); const l = get(LOST); put(LOST, null); if(b && l) offerUndo(l); return b; }
+  // plánování ukončené bez uložení: Atlas chvíli nabízí návrat, neptá se předem
+  function offerUndo(l){
+    const el = document.createElement('div'); el.className = 'toast pr-undo'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span>Změny se neuložily</span><button type="button">Vrátit</button>';
+    el.querySelector('button').addEventListener('click', () => {
+      if(blocked()) return;
+      try{ localStorage.setItem('cenduroff.planner.draft', JSON.stringify(l.d)); }catch(e){}
+      start('planovac.html?vratit=1' + (l.id ? '&trasa=' + l.id : ''), l.id);
+    });
+    document.body.appendChild(el); setTimeout(() => el.remove(), 8000);
+  }
 
   return { attachAtlas: a => { atlas = a; }, blocked, start, mark, remember, enter, back, arrived, viewOf, apply };
 })();
