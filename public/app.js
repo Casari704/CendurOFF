@@ -1440,7 +1440,7 @@ async function openDetail(id){
     <div class="detail-chips"><div class="type-chip">${diffIco(typeOf(route)) || typeDot(typeOf(route))}${typeInfo(route).label} trasa</div><a class="rb-chip" id="detail-rb" hidden></a></div>
     <div class="detail-go one" id="detail-go">
       <button type="button" class="go-atlas" id="detail-go-atlas">▶ <span class="t">Navigovat<small>Atlas NAVI</small></span></button>
-      <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Roadbook<small>Roadbook NAVI</small></span></button>
+      <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Navigovat<small>Roadbook NAVI</small></span></button>
     </div>
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
     ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit problém</button>'}
