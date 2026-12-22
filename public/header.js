@@ -34,7 +34,7 @@ window.CendurPickGpx = function(){
 // a načíst tento skript (po public/config.js). Skript doplní:
 //   - logo + název stránky u loga,
 //   - MENU: Úvod, Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Facebook | Můj účet,
-//   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas, Přehled tras) nebo „+ Nahrát GPX“ (plánovač) a tlačítko uživatele,
+//   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas, Přehled tras) nebo „+ Nahrát GPX“ (plánovač) a „Přihlásit se“ (účet je v MENU),
 //   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla + odhlášení).
 // Stránka pak zavolá CendurHeader.setUser(user) – nebo setUser(null) pro nepřihlášeného.
 // Merch si přihlášení ověří sám (data-auth="auto").
@@ -98,7 +98,6 @@ window.CendurPickGpx = function(){
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
       <button class="btn hdr-menu" id="hdr-menu" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>MENU</span></button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
-      <button class="btn user-btn hdr-wide" id="user-chip" type="button" hidden></button>
       <a class="btn hdr-wide" id="login-link" href="index.html${page==='atlas' ? '?atlas=1' : '?next=' + encodeURIComponent(current.href)}" hidden>Přihlásit se</a>
     </div>`;
 
@@ -324,7 +323,6 @@ window.CendurPickGpx = function(){
   }
 
   const aboutOverlay = document.getElementById('about-overlay');
-  const userBtn = document.getElementById('user-chip');
   const loginLink = document.getElementById('login-link');
   // v4.2: přihlášení – v Atlasu nad mapou (window.CendurLogin z app.js), jinde přes Atlas a zpět sem
   function goLogin(){
@@ -350,10 +348,6 @@ window.CendurPickGpx = function(){
   document.getElementById('about-close').addEventListener('click', ()=> aboutOverlay.classList.remove('open'));
   closeOnBackdrop(aboutOverlay);
 
-  userBtn.addEventListener('click', ()=>{
-    if(!user) return;
-    if(page !== 'nastaveni') location.href = 'nastaveni.html';
-  });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') aboutOverlay.classList.remove('open'); });
 
   // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u Komunity v menu); dotaz jednou za minutu, jen když je stránka vidět
@@ -519,9 +513,7 @@ window.CendurPickGpx = function(){
     showScope();
     if(user){ refreshPoints(); startUnread(); } else { setPoints(null); refreshUnread(); }
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
-    userBtn.hidden = !user;
     loginLink.hidden = !!user;
-    if(user) userBtn.textContent = user.displayName + ({ admin:' · admin', moderator:' · moderátor' }[user.role] || '');
     const tu = document.getElementById('sm-user');
     if(tu) tu.textContent = user ? user.displayName + ({ admin:' · admin', moderator:' · moderátor' }[user.role] || '') : '';
     const ta = document.querySelector('#sm-account span');

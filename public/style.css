@@ -674,7 +674,7 @@ header.topbar .brand-link .brand{margin-right:0;margin-left:0;}
   header.topbar{gap:6px 5px;}
   .brand-link{gap:6px;margin-right:0;order:0;}
   .site-actions{display:contents;}
-  #user-chip,#login-link{order:1;margin-left:auto;}
+  #login-link{order:1;margin-left:auto;}
   .site-nav{order:2;gap:5px;}
   #open-upload{order:3;}
   #open-about{order:4;}
@@ -708,8 +708,6 @@ header.topbar{
 .login-side{ padding-top:calc(32px + env(safe-area-inset-top, 0px)); }
 
 /* dlouhé jméno uživatele (např. e-mail) se zkrátí */
-.user-btn{ display:inline-block; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-@media (max-width:760px){ .user-btn{ max-width:150px; } }
 
 /* ---------- sbalený panel záznamu (všude) ---------- */
 .rec-toggle{ border:none; background:none; color:var(--ink-soft); font-size:var(--fs-lg); width:36px; height:36px;
