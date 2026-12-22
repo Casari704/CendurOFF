@@ -127,7 +127,7 @@
   // jízdní režim (v1.46): tlačítko ☰ a sbalení panelu záznamu
   if(!document.getElementById('menu-btn')){
     const fb = document.getElementById('satellite-btn');
-    if(fb) fb.insertAdjacentHTML('beforebegin', `<button class="map-btn map-btn-square" id="menu-btn" type="button" title="Menu" aria-label="Zobrazit / skrýt menu" aria-expanded="false"><svg class="menu-grid" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>`);
+    if(fb) fb.insertAdjacentHTML('beforebegin', `<button class="map-btn map-btn-square" id="menu-btn" type="button" title="Menu" aria-label="Zobrazit / skrýt menu" aria-expanded="false"><svg class="menu-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="menu-t">MENU</span></button>`);
   }
   if(!document.getElementById('lightbox')){
     document.body.insertAdjacentHTML('beforeend', `
@@ -1479,7 +1479,7 @@ async function openDetail(id){
     <div class="gpx-actions">
       <button class="ghost-btn" id="download-gpx-btn" type="button">Stáhnout GPX</button>
       <button class="ghost-btn" id="share-route-btn" type="button">🔗 Sdílet odkaz</button>
-      ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit v GPX planneru</a>` : ''}
+      ${isOwner ? `<a class="ghost-btn planner-link" href="planovac.html?trasa=${route.id}">✏️ Upravit trasu</a>` : ''}
     </div>
     <div class="detail-terrain" id="detail-terrain">${renderTerrainBox(terrainCache[route.id] || null)}</div>
     <div class="elev-profile">
@@ -1806,19 +1806,7 @@ function closeDetail(){
 const overlay = document.getElementById('upload-overlay');
 // v4.3.3: tlačítko vytváří header.js – když se nenačte (např. robot Googlu), Atlas nesmí spadnout
 // v4.18: totéž tlačítko i v seznamu tras (na mobilu, kde hlavička není)
-document.getElementById('list-upload')?.addEventListener('click', ()=> document.getElementById('open-upload')?.click());
-document.getElementById('open-upload')?.addEventListener('click', ()=>{
-  // v5.190: trasy se nahrávají přes plánovač (výběr z více tras v souboru, úpravy, uložení veřejně / soukromě)
-  if(window.CendurPickGpx) window.CendurPickGpx(); else location.href = 'planovac.html?nahrat=1';
-  return;
-  if(!requireLogin('nahrání trasy')) return;
-  document.getElementById('gpx-file').value='';
-  document.getElementById('route-name').value='';
-  document.getElementById('route-desc').value='';
-  document.getElementById('route-type').value='';
-  document.getElementById('upload-msg').textContent='';
-  overlay.classList.add('open');
-});
+document.getElementById('list-upload')?.addEventListener('click', e=> window.CendurHeader && CendurHeader.openAdd(e.currentTarget));   // v5.297: Nakreslit / Nahrát GPX
 document.getElementById('cancel-upload').addEventListener('click', ()=> overlay.classList.remove('open'));
 
 let pendingPoints = null;
@@ -2028,9 +2016,9 @@ function applyRideUi(){
   }
   positionFloatingMapButtons();
 }
-// v2.11: ☰ otevře dlaždicové menu přes celou obrazovku (místo vysunutí hlavičky)
+// MENU (v5.297) – v jízdním režimu tlačítko vpravo nahoře
 if(menuBtn) menuBtn.addEventListener('click', ()=>{
-  if(window.CendurHeader && CendurHeader.openTiles) CendurHeader.openTiles();
+  if(window.CendurHeader && CendurHeader.openMenu) CendurHeader.openMenu();
   else setHeaderOpen(!document.body.classList.contains('header-open'));
 });
 // přiblížení + / − a indikátor úrovně přiblížení (v5.153: bez tlačítek +3 / −3)

@@ -50,7 +50,7 @@
       h += '<h4 class="tr-h">Správa trasy' + (isAdmin && !isReal ? ' <span class="tr-tag">admin</span>' : '') + '</h4>' +
         (isAdmin && !isReal ? '<p class="tr-hint">Upravuješ jako admin – trasa patří uživateli ' + esc(r.owner_display) + '.</p>' : '') +
         '<div class="tr-d-act">' +
-          '<a class="k-btn k-ghost" href="planovac.html?trasa=' + r.id + '">Upravit v plánovači</a>' +
+          '<a class="k-btn k-ghost" href="planovac.html?trasa=' + r.id + '">Upravit na mapě</a>' +
           '<button type="button" class="k-btn k-ghost" data-a="edit">Upravit vlastnosti trasy</button>' +
         '</div>' +
         '<div class="tr-edit" hidden>' +

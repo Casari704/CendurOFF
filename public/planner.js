@@ -1448,7 +1448,7 @@ document.addEventListener('keydown', e=>{
   if(e.key !== 'Escape' || (!wps.length && !editing)) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   const busy = typing || popupOpen || joinMode || splitMode || cutoutMode || crossMode || sheet.classList.contains('open') ||
-    document.body.classList.contains('pl-pickmode') || document.querySelector('.modal-overlay.open');
+    document.body.classList.contains('pl-pickmode') || document.querySelector('.modal-overlay.open,#site-menu.open,.c-ask:not([hidden])');
   if(busy) return;
   clearAll();
 }, true);   // zachytávací fáze: stav se zjistí dřív, než ho ostatní Esc obsluhy změní

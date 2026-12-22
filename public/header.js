@@ -28,14 +28,13 @@ window.CendurPickGpx = function(){
 };
 // ---------------------------------------------------------------
 // Společná hlavička pro Atlas (index.html), Plánovač (planovac.html), Merch (komunita.html #merch)
-// a od v2.0 i Roadbook editor / Roadbook NAVI. Stránky jsou v dlaždicovém menu přes celou obrazovku.
+// a od v2.0 i Roadbook editor / Roadbook NAVI. Stránky jsou v MENU (v5.297: vysouvací seznam místo dlaždic).
 //
 // Na stránce stačí prázdný <header class="topbar" data-page="atlas|planovac|merch"></header>
 // a načíst tento skript (po public/config.js). Skript doplní:
 //   - logo + název stránky u loga,
-//   - dlaždice (v4.18): ATLAS (mapa, navigace, roadbook, stopař) | příprava: 1 GPX planner → 2 Roadbook editor
-//     | Nastavení účtu · FAQ · Merch (aktivní stránka má zlatý obrys); Roadbook NAVI se spouští z Atlasu,
-//   - tlačítko „+ Nahrát trasu“ (Atlas a GPX planner), „O projektu“ a tlačítko uživatele,
+//   - MENU: Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Nápověda, Facebook, Úvod | Můj účet,
+//   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas) nebo „+ Nahrát GPX“ (plánovač) a tlačítko uživatele,
 //   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla + odhlášení).
 // Stránka pak zavolá CendurHeader.setUser(user) – nebo setUser(null) pro nepřihlášeného.
 // Merch si přihlášení ověří sám (data-auth="auto").
@@ -56,15 +55,15 @@ window.CendurPickGpx = function(){
       const wrap = document.createElement('div');
       wrap.className = 'k-wrap k-navbar';
       wrap.style.paddingBottom = '0';
-      wrap.innerHTML = '<div class="k-apps" aria-label="Navigace"><span>Navigace:</span><a href="index.html?atlas=1">Atlas</a><a href="planovac.html">Plánovač</a><a href="roadbook-planner.html">Roadbook</a></div>' +
-        '<nav class="k-tabs" aria-label="Web"><span class="k-nav-l">Web:</span>' + TABS.map(t => '<a class="k-tab" href="komunita.html#' + t[0] + '">' + t[1] + '</a>').join('') + '</nav>';
+      wrap.innerHTML = '<div class="k-apps" aria-label="Navigace"><span>Navigace:</span><a href="index.html?atlas=1">Atlas</a><a href="planovac.html">Nakreslit trasu</a><a href="roadbook-planner.html">Roadbook</a></div>' +
+        '<nav class="k-tabs" aria-label="Komunita"><span class="k-nav-l">Komunita:</span>' + TABS.map(t => '<a class="k-tab" href="komunita.html#' + t[0] + '">' + t[1] + '</a>').join('') + '</nav>';
       header.insertAdjacentElement('afterend', wrap);
     }catch(e){}
   }
   // pořadí v nabídce: Atlas | Roadbook | Merch + FAQ (skupiny oddělené čárou)
   const PAGES = [
     { id:'atlas',    label:'Atlas',         href:'index.html?atlas=1' },
-    { id:'planovac', label:'GPX planner', href:'planovac.html' }
+    { id:'planovac', label:'Plánovač', href:'planovac.html' }
   ];
   // stránky Roadbooku (v2.0)
   const MENU_PAGES = [
@@ -72,7 +71,7 @@ window.CendurPickGpx = function(){
     // v4.26: Roadbook NAVI už není samostatná stránka – jízda podle roadbooku se otevírá v Atlasu (public/rb-ride.js)
   ];
   const HELP_PAGES = [
-    { id:'komunita', label:'Web',      href:'komunita.html' },
+    { id:'komunita', label:'Komunita',      href:'komunita.html' },
     { id:'zpravy',   label:'Zprávy',        href:'komunita.html#zpravy' },
     { id:'merch', label:'Merch',          href:'komunita.html#merch' },
     { id:'faq',   label:'Nápověda', href:'komunita.html#napoveda' }
@@ -86,216 +85,216 @@ window.CendurPickGpx = function(){
   const SETTINGS_PAGE = { id:'nastaveni', label:'Můj účet', href:'nastaveni.html' };
   const current = ALL_PAGES.find(p=>p.id===page) || (page === 'admin' ? ADMIN_PAGE : page === 'nastaveni' ? SETTINGS_PAGE : PAGES[0]);
 
-  // v2.11: hlavička je jen tenký pruh – „← Zpět“ na dlaždice, název stránky a tlačítka stránky.
-  // Všechny stránky, účet, FAQ a nahrání trasy jsou v dlaždicovém menu přes celou obrazovku.
+  // v2.11: hlavička je jen tenký pruh – název stránky, tlačítka stránky a MENU.
   header.innerHTML = `
-    <a class="brand-link" href="#" id="hdr-brand" title="Úvodní dlaždice">
+    <a class="brand-link" href="#" id="hdr-brand" title="Menu">
       <img class="brand-logo" src="public/img/pms-logo.png" alt="">
       <span class="brand">CendurOFF <span class="brand-sub">${current.label}</span></span>
     </a>
     <div class="site-actions">
-      ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">+ Nahrát<span class="hdr-up-l"> ' + (page==='planovac' ? 'GPX' : 'trasu') + '</span></button>' : ''}
+      ${page==='atlas' || page==='planovac' ? '<button class="btn solid hdr-up" id="open-upload" type="button">' + (page==='planovac' ? '+ Nahrát<span class="hdr-up-l"> GPX</span>' : '+ Přidat<span class="hdr-up-l"> trasu</span> <span class="hdr-up-v" aria-hidden="true">▾</span>') + '</button>' : ''}
       <a class="btn hdr-msg" id="hdr-msg" href="komunita.html#zpravy" title="Zprávy" aria-label="Zprávy" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="hdr-msg-n" id="hdr-msg-n" hidden></span></a>
       <button class="btn hdr-pts" id="hdr-pts" type="button" title="Tvoje body (kredity)" hidden></button>
-      <button class="btn hdr-back" id="hdr-back" type="button" title="Úvodní dlaždice" aria-label="Zpět na úvodní dlaždice"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="hb-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C8A62"/><stop offset="1" stop-color="#26442F"/></linearGradient><linearGradient id="hb-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A7A3E"/><stop offset="1" stop-color="#3B3820"/></linearGradient><linearGradient id="hb-g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A7A66"/><stop offset="1" stop-color="#25352B"/></linearGradient><linearGradient id="hb-g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D07A43"/><stop offset="1" stop-color="#8F4A26"/></linearGradient></defs><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g1)"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g2)"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g3)"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.2" fill="url(#hb-g4)"/></svg></button>
+      <button class="btn hdr-menu" id="hdr-menu" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>MENU</span></button>
       <button class="btn" id="open-about" type="button" hidden>O projektu</button>
       <button class="btn user-btn hdr-wide" id="user-chip" type="button" hidden></button>
       <a class="btn hdr-wide" id="login-link" href="index.html${page==='atlas' ? '?atlas=1' : '?next=' + encodeURIComponent(current.href)}" hidden>Přihlásit se</a>
     </div>`;
 
-  // --- dlaždicové menu přes celou obrazovku ---
+  // --- MENU: panel vysunutý zprava (v5.297) ---
   if(!document.getElementById('nav-menu-style')){
     document.head.insertAdjacentHTML('beforeend', `<style id="nav-menu-style">
       header.topbar{flex-wrap:nowrap;}
-      .hdr-back{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);border:1px solid rgba(199,154,62,.55);border-radius:8px;} .hdr-back svg{display:block;} .hdr-back:hover{border-color:#D9BC74;}
+      .hdr-menu{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.06em;border:1px solid rgba(199,154,62,.75);} .hdr-menu svg{display:block;} .hdr-menu:hover{border-color:#D9BC74;}
+      @media (max-width:760px){ .hdr-menu svg{display:none;} .hdr-menu{letter-spacing:.03em;} }
       .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
       .hdr-msg{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
       .hdr-msg[hidden]{display:none;}
       .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:#A8572E;color:#fff;font-size:var(--fs-xs);font-weight:800;line-height:18px;text-align:center;}
       .hdr-msg-n[hidden]{display:none;}
-      .tm-s{position:relative;}
-      /* v5.209: Web = jemně do zlatohnědé, Facebook = jemně do modré (stejné přechody a ohraničení jako ostatní dlaždice) */
-      .tm-s.tm-web{background:linear-gradient(145deg,#3A3322 0%,#2B261A 55%,#211E15 100%);border-color:#5E5030;}
-      .tm-s.tm-fb{background:linear-gradient(145deg,#25384F 0%,#1B2A3D 55%,#152131 100%);border-color:#36506F;}
-      .tm-s[data-n]::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:7px;background:#A8572E;color:#fff;font-size:var(--fs-xs);font-weight:800;line-height:20px;text-align:center;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
       header.topbar .brand-link{min-width:0;overflow:hidden;}
       header.topbar .brand{overflow:hidden;text-overflow:ellipsis;}
       header.topbar .site-actions{flex-wrap:nowrap;margin-left:auto;}
       @media (max-width:760px){ header.topbar .hdr-wide{display:none !important;} header.topbar .site-actions{display:flex;} }
-      #tile-menu{position:fixed;inset:0;z-index:5000;background:radial-gradient(75% 85% at 50% 22%,#22372A 0%,#19271E 48%,#101713 100%) #101713;color:#F1EEE2;display:none;
-        padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);
-        box-sizing:border-box;font-family:'Roboto',sans-serif;}
-      #tile-menu.open{display:grid;}
-      #tile-menu{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto 1fr auto;gap:10px;}
-      .tm-head{display:flex;align-items:center;gap:10px;}
-      .tm-head img{height:34px;border-radius:3px;}
-      .tm-head b{font-family:'Exo 2',sans-serif;font-size:var(--fs-xl);font-weight:700;}
-      .tm-head span{margin-left:auto;font-size:var(--fs-sm);color:#C9B87A;text-align:right;}
-      .tm-head .tm-uv{margin-left:auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:1px 10px;}
-      .tm-head .tm-uv .tm-ver{order:1;} .tm-head .tm-uv #tm-user{order:2;}
-      .tm-head .tm-uv span{margin-left:0;}
-      .tm-ver{font-size:var(--fs-xs);color:#8E9A86;letter-spacing:0.02em;}
-      .tm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
-      .tm-lbl{font-size:var(--fs-xs);letter-spacing:0.2em;color:#C79A3E;font-weight:700;margin:2px 2px -4px;}
-      .tm-grp{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;}
-      .tm-tile{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-        gap:4px;padding:10px;text-decoration:none;font-family:'Exo 2',sans-serif;font-weight:800;font-size:var(--fs-lg);line-height:1.1;
-        border:1px solid #3A5041;box-sizing:border-box;min-height:0;transition:filter .15s,border-color .15s;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.22);}
-      .tm-tile:hover,.tm-s:hover{border-color:#D9BC74;}
-      .tm-tile small{font-family:'Roboto',sans-serif;font-weight:500;font-size:var(--fs-sm);color:#C3CBBE;}
-      .tm-tile:active{filter:brightness(1.1);}
-      .tm-an{background:linear-gradient(135deg,#2C523A 0%,#233D2D 50%,#1B2C21 100%);border-color:#6A8159;color:#F6F3E8;font-size:var(--fs-3xl);letter-spacing:0.18em;} .tm-an small{letter-spacing:normal;font-size:var(--fs-sm);} .tm-ap{background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);color:#F6F3E8;}
-      .tm-rp{background:linear-gradient(145deg,#3B3820 0%,#262B1C 55%,#191F17 100%);border-color:#6E6035;color:#F6F3E8;}
-      .tm-grp.tm-one{grid-template-columns:1fr !important;}
-      /* příprava: 1 → 2 (šipka mezi dlaždicemi) */
-      .tm-steps{position:relative;}
-      .tm-steps::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;box-sizing:border-box;
-        border:1px solid rgba(199,154,62,.6);box-shadow:0 0 0 4px rgba(16,23,19,.55),0 4px 10px rgba(0,0,0,.35);pointer-events:none;
-        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23E0C27A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9.5 4l4 4-4 4'/%3E%3C/svg%3E") center/16px 16px no-repeat,linear-gradient(145deg,#2B3326,#141D17);}
-      .tm-tile .tm-n{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;font-size:var(--fs-sm);
-        background:rgba(199,154,62,.16);border:1px solid rgba(199,154,62,.45);box-sizing:border-box;color:#E0C27A;margin-bottom:2px;}
-      .tm-side{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
-      .tm-s{border-radius:8px;background:linear-gradient(145deg,#25352B 0%,#1C2A20 55%,#162019 100%);border:1px solid #34483A;color:#F1EEE2;display:flex;align-items:center;justify-content:center;transition:border-color .15s;letter-spacing:0.02em;
-        text-align:center;padding:12px 8px;font-weight:700;font-size:var(--fs-md);text-decoration:none;font-family:inherit;cursor:pointer;min-height:48px;box-sizing:border-box;}
-      /* na šířku: nahoře ATLAS přes dva sloupce, pod ním příprava (1 → 2); vpravo podélné dlaždice
-         začínající ve stejné linii jako ATLAS */
-      @media (orientation:landscape){
-        #tile-menu.open{grid-template-columns:1fr 1fr minmax(150px,0.62fr);grid-template-rows:auto auto 1fr auto 1fr;gap:8px 10px;}
-        .tm-head{grid-column:1 / -1;}
-        .tm-col{display:contents;}
-        .tm-col .tm-lbl{grid-column:1 / 3;margin:0 2px;}
-        .tm-col .tm-grp{grid-column:1 / 3;grid-template-columns:1fr 1fr;}
-        #tile-menu > .tm-col:nth-child(2) > .tm-lbl{grid-row:2;}
-        #tile-menu > .tm-col:nth-child(2) > .tm-grp{grid-row:3;}
-        #tile-menu > .tm-col:nth-child(3) > .tm-lbl{grid-row:4;}
-        #tile-menu > .tm-col:nth-child(3) > .tm-grp{grid-row:5;}
-        .tm-side{grid-column:3;grid-row:3 / 6;grid-template-columns:1fr;grid-auto-rows:1fr;}
-      }
-      /* velký displej (PC): větší a zvýrazněné logo */
-      @media (min-width:900px) and (min-height:600px){
-        .tm-head{gap:16px;margin-bottom:8px;}
-        .tm-head img{height:84px;width:84px;object-fit:cover;border-radius:50%;border:2px solid rgba(199,154,62,.7);box-shadow:0 0 0 4px rgba(199,154,62,.12);}
-        .tm-head b{font-size:2.3rem;letter-spacing:0.06em;}
-      }
-      @media (orientation:portrait){ .tm-col{display:contents;} }
+      #site-menu{position:fixed;inset:0;z-index:5000;visibility:hidden;background:rgba(10,16,12,0);transition:background .18s,visibility 0s .18s;font-family:'Roboto',sans-serif;}
+      #site-menu.open{visibility:visible;background:rgba(10,16,12,.55);transition:background .18s;}
+      .sm-box{position:absolute;top:0;right:0;bottom:0;width:min(340px,88vw);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;color:#F1EEE2;
+        background:linear-gradient(165deg,#25382C 0%,#1A271F 50%,#121A15 100%);border-left:1px solid rgba(199,154,62,.55);box-shadow:-10px 0 30px rgba(0,0,0,.4);
+        padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 14px) 12px;
+        transform:translateX(100%);transition:transform .18s ease-out;display:flex;flex-direction:column;}
+      #site-menu.open .sm-box{transform:none;}
+      @media (prefers-reduced-motion:reduce){ #site-menu,.sm-box{transition:none !important;} }
+      .sm-head{display:flex;align-items:center;gap:10px;padding:0 0 10px 6px;}
+      .sm-head img{width:40px;height:40px;object-fit:cover;border-radius:50%;border:1px solid rgba(199,154,62,.7);}
+      .sm-head div{flex:1;min-width:0;} .sm-head b{display:block;font:700 var(--fs-lg)/1.2 'Exo 2',sans-serif;}
+      .sm-head span{display:block;font-size:var(--fs-sm);color:#C9B87A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .sm-x{flex:none;width:44px;height:44px;border:0;border-radius:7px;background:none;color:#F1EEE2;font-size:26px;line-height:1;cursor:pointer;}
+      .sm-x:hover{background:rgba(255,255,255,.08);}
+      .sm-sep{border:0;border-top:1px solid rgba(199,154,62,.28);margin:7px 6px;width:auto;}
+      .sm-i{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:7px;background:none;color:#F1EEE2;
+        font:700 var(--fs-md)/1.2 'Roboto',sans-serif;text-align:left;text-decoration:none;cursor:pointer;}
+      .sm-i svg{flex:none;width:22px;height:22px;fill:none;stroke:#E0C27A;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+      .sm-i span{flex:1;min-width:0;} .sm-i small{display:block;margin-top:2px;font-weight:400;font-size:var(--fs-xs);color:#B9C3B3;}
+      .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:rgba(199,154,62,.18);}
+      .sm-i:focus-visible,.sm-x:focus-visible{outline:2px solid #E0C27A;outline-offset:-2px;}
+      .sm-i[data-n]::after{content:attr(data-n);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:7px;background:#A8572E;color:#fff;font-size:var(--fs-xs);line-height:20px;text-align:center;}
+      .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#8E9A86;} .sm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
+      @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
+      /* + Přidat trasu: Nakreslit / Nahrát GPX */
+      .add-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(199,154,62,.6);border-radius:9px;background:linear-gradient(165deg,#25382C,#141D17);box-shadow:0 10px 26px rgba(0,0,0,.45);}
+      .add-pop[hidden]{display:none;}
+      body.uvod-in #uvod [data-uv="login"]{display:none !important;} body:not(.uvod-in) #uvod .uv-close{display:none !important;}
     </style>`);
   }
-  if(!document.getElementById('tile-menu')){
-    const T = (cls, id, href, title, sub) =>
-      `<a class="tm-tile ${cls}${id===page ? ' cur' : ''}" href="${href}" data-page="${id}">${title}${sub ? '<small>' + sub + '</small>' : ''}</a>`;
+  const ICON = {
+    atlas:'<path d="m9 4-6 2.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/>', add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    draw:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14 7l3 3"/>', gpx:'<path d="M12 15V4M8 8l4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+    prehled:'<path d="M5 19c0-6 14-4 14-14"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>', roadbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM9 9h6M9 13h6"/>',
+    komunita:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 0 1 0 5.6M17.5 14c2.1.7 3.5 2.5 3.5 5"/>',
+    faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/>', fb:'<path d="M14 21v-7h3l.5-3.5H14V8.3c0-1 .4-1.8 1.9-1.8h1.8V3.3A20 20 0 0 0 15 3.1c-2.7 0-4.5 1.6-4.5 4.7v2.7h-3V14h3v7z"/>',
+    uvod:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', ucet:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>'
+  };
+  const inner = (ic, title, sub) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[ic] + '</svg><span>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</span>';
+  const ATLAS_URL = 'index.html?atlas=1', UVOD_URL = 'index.html?uvod=1';
+  if(!document.getElementById('site-menu')){
+    const M = (id, ic, href, title, sub, ext) => '<a class="sm-i' + (id === page ? ' cur' : '') + '" data-page="' + id + '" href="' + href + '"' + (id === page ? ' aria-current="page"' : '') + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner(ic, title, sub) + '</a>';
     document.body.insertAdjacentHTML('beforeend', `
-<div id="tile-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
-  <div class="tm-head"><img src="public/img/pms-logo.png" alt=""><b>CendurOFF</b><div class="tm-uv"><span id="tm-user"></span><small class="tm-ver" id="tm-ver"></small>
-</div></div>
-  <div class="tm-col"><div class="tm-lbl">NAVIGACE</div><div class="tm-grp tm-one">
-    ${T('tm-an','atlas','index.html','ATLAS','mapa, navigace, roadbook, stopař')}
-  </div></div>
-  <div class="tm-col"><div class="tm-lbl">PŘÍPRAVA TRASY</div><div class="tm-grp tm-steps">
-    ${T('tm-ap','planovac','planovac.html','<span class="tm-n">1</span>GPX planner','naplánuj, uprav nebo nahraj trasu')}
-    ${T('tm-rp','roadbook','roadbook-planner.html','<span class="tm-n">2</span>Roadbook editor','vytvoř k trase roadbook · jen na PC')}
-  </div></div>
-  <div class="tm-side">
-    <button class="tm-s${page==='nastaveni' ? ' cur' : ''}" id="tm-account" type="button">Můj účet</button>
-    <a class="tm-s tm-web${page==='komunita' ? ' cur' : ''}" href="komunita.html">Web</a>
-    <a class="tm-s tm-fb" href="https://www.facebook.com/groups/1752507855311941" target="_blank" rel="noopener">Facebook</a>
-    <a class="tm-s${page==='faq' ? ' cur' : ''}" href="komunita.html#napoveda">Nápověda</a>
-  </div>
+<div id="site-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
+  <nav class="sm-box">
+    <div class="sm-head"><img src="public/img/pms-logo.png" alt=""><div><b>CendurOFF</b><span id="sm-user"></span></div><button class="sm-x" id="sm-close" type="button" aria-label="Zavřít menu">×</button></div>
+    ${M('atlas','atlas',ATLAS_URL,'Atlas','mapa tras a navigace')}
+    <button class="sm-i" id="sm-add" type="button">${inner('add','Přidat trasu','nakreslit nebo nahrát GPX')}</button>
+    ${M('prehled','prehled','prehled.html','Přehled tras','celá síť s čísly na jedné mapě')}
+    ${M('roadbook','roadbook','roadbook-planner.html','Roadbook editor','jen na počítači')}
+    <hr class="sm-sep">
+    ${M('komunita','komunita','komunita.html','Komunita','aktuality, zprávy, akce, merch')}
+    ${M('faq','faq','komunita.html#napoveda','Nápověda')}
+    ${M('fb','fb','https://www.facebook.com/groups/1752507855311941','Facebook','',true)}
+    ${M('uvod','uvod',UVOD_URL,'Úvod','co je CendurOFF a jak funguje')}
+    <hr class="sm-sep">
+    <button class="sm-i${page==='nastaveni' ? ' cur' : ''}" id="sm-account" type="button">${inner('ucet','Můj účet')}</button>
+    <div class="sm-ver" id="sm-ver"></div>
+  </nav>
 </div>`);
   }
-  const tiles = document.getElementById('tile-menu');
-  // v3.0: dlaždice jsou úvodní stránka webu i aplikace = index.html bez parametrů.
-  // Atlas NAVI má adresu index.html?atlas=1 (sdílené odkazy ?trasa=… a přihlášení ?next=… vedou rovnou do Atlasu).
-  const ATLAS_URL = 'index.html?atlas=1';
-  const isHomeUrl = () => page === 'atlas' && !location.search && !location.hash;
+  const menu = document.getElementById('site-menu'), menuBtns = () => document.querySelectorAll('#hdr-menu,#menu-btn');
   let user = null;   // přihlášený uživatel (nastaví setUser)
-  let tilesPushed = false, tilesHome = false;
-  function openTiles(){
-    if(tiles.classList.contains('open')) return;
-    tiles.classList.add('open');
+  let menuPushed = false;
+  const menuOpen = () => menu.classList.contains('open');
+  function openMenu(){
+    if(menuOpen()) return;
+    closeAdd();
+    menu.classList.add('open'); menuBtns().forEach(b => b.setAttribute('aria-expanded', 'true'));
     appVersionInfo();
-    // tlačítko Zpět v telefonu zavře dlaždice (vrátí na stránku)
-    try{ history.pushState({ cendurTiles: 1 }, ''); tilesPushed = true; }catch(e){}
+    // tlačítko Zpět v telefonu zavře menu (vrátí na stránku)
+    try{ history.pushState({ cendurMenu: 1 }, ''); menuPushed = true; }catch(e){}
   }
-  // v5.288: nepřihlášený vidí místo dlaždic úvodní stránku (#uvod v index.html). Kdo má uložené přihlášení, dostane rovnou
-  // dlaždice – i když server zrovna neodpovídá (telefon bez signálu).
+  function closeMenu(fromPop){
+    if(!menuOpen()) return;
+    menu.classList.remove('open'); menuBtns().forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if(menuPushed && !fromPop){ menuPushed = false; try{ history.back(); }catch(e){} }
+    menuPushed = false;
+  }
+
+  // v5.297: index.html bez parametrů → přihlášený vidí rovnou mapu, nepřihlášený Úvod (#uvod v index.html).
+  // Úvod si z menu otevře každý: index.html?uvod=1. Atlas má adresu index.html?atlas=1 (sdílené odkazy ?trasa=… vedou rovnou do něj).
+  // Kdo má uložené přihlášení, dostane mapu hned – i když server zrovna neodpovídá (telefon bez signálu).
+  const isHomeUrl = () => page === 'atlas' && !location.search && !location.hash;
+  const isUvodUrl = () => page === 'atlas' && new URLSearchParams(location.search).get('uvod') === '1';
   const uvod = page === 'atlas' ? document.getElementById('uvod') : null;
   const hasLogin = () => { try{ return !!localStorage.getItem('cenduroff.token'); }catch(e){ return false; } };
+  let home = '';   // '' = Atlas, 'auto' = Úvod jen pro nepřihlášené, 'uvod' = Úvod pro všechny
   function syncHome(){
-    const lp = !!uvod && tilesHome && !user && !hasLogin();
-    if(uvod) uvod.hidden = !lp;
-    document.body.classList.toggle('uvod-on', lp);
-    tiles.classList.toggle('open', tilesHome && !lp);
-    tiles.classList.toggle('home', tilesHome && !lp);
+    if(!uvod) return;
+    const known = !!user || hasLogin(), show = home === 'uvod' || (home === 'auto' && !known);
+    uvod.hidden = !show;
+    document.body.classList.toggle('uvod-on', show);
+    document.body.classList.toggle('uvod-in', known);
+  }
+  function setHome(v){ home = v; syncHome(); if(v) window.scrollTo(0, 0); }
+  // z Úvodu do Atlasu bez nového načítání stránky – Atlas už pod ním běží
+  function leaveHomeToAtlas(){
+    setHome('');
+    try{ history.pushState(null, '', ATLAS_URL); }catch(e){}
+    window.dispatchEvent(new Event('resize'));
   }
   if(uvod){
     uvod.addEventListener('click', e=>{
       const a = e.target.closest('[data-uv]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if(a.dataset.uv === 'jak'){ e.preventDefault(); document.getElementById('uv-jak').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
       else if(a.dataset.uv === 'atlas'){ e.preventDefault(); leaveHomeToAtlas(); }
-      else if(window.CendurLogin){ e.preventDefault(); window.CendurLogin(); }
+      else if(window.CendurLogin){ e.preventDefault(); home = 'auto'; window.CendurLogin(); }   // po přihlášení rovnou mapa
     });
     // „Prohlížet trasy bez přihlášení“ na přihlašovací obrazovce vede z úvodní stránky do mapy
     const lc = document.getElementById('login-close');
     if(lc) lc.addEventListener('click', ()=>{ if(!uvod.hidden) leaveHomeToAtlas(); });
   }
-  function openHome(){
-    tilesHome = true; tilesPushed = false;
-    syncHome();
-    setTimeout(appVersionInfo, 400);
-  }
-  function closeTiles(fromPop){
-    if(!tiles.classList.contains('open') || tilesHome) return;
-    tiles.classList.remove('open');
-    if(tilesPushed && !fromPop){ tilesPushed = false; try{ history.back(); }catch(e){} }
-    tilesPushed = false;
-  }
-  // z úvodu (index.html) do Atlasu bez nového načítání stránky – Atlas už pod dlaždicemi běží
-  function leaveHomeToAtlas(){
-    tilesHome = false;
-    syncHome();
-    try{ history.pushState(null, '', ATLAS_URL); }catch(e){}
-    window.dispatchEvent(new Event('resize'));
-  }
   window.addEventListener('popstate', ()=>{
-    if(isHomeUrl()){ openHome(); return; }            // Zpět v telefonu z Atlasu → úvodní dlaždice
-    if(tiles.classList.contains('open')) closeTiles(true);
+    closeMenu(true);
+    setHome(isUvodUrl() ? 'uvod' : isHomeUrl() ? 'auto' : '');
   });
-  document.getElementById('hdr-back').addEventListener('click', openTiles);
-  document.getElementById('hdr-brand').addEventListener('click', e=>{ e.preventDefault(); openTiles(); });
-  // dlaždice aktuální stránky = jen zavřít menu
-  tiles.querySelectorAll('[data-page]').forEach(a=>{
-    if(a.dataset.page === 'atlas') a.setAttribute('href', ATLAS_URL);
-    a.addEventListener('click', e=>{
-      if(a.dataset.page !== page) return;
+  menu.addEventListener('click', e=>{ if(e.target === menu) closeMenu(); });
+  document.getElementById('sm-close').addEventListener('click', ()=> closeMenu());
+  document.getElementById('hdr-menu').addEventListener('click', openMenu);
+  document.getElementById('hdr-brand').addEventListener('click', e=>{ e.preventDefault(); openMenu(); });
+  menu.querySelectorAll('a[data-page]').forEach(a=> a.addEventListener('click', e=>{
+    if(e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if(a.dataset.page === 'uvod' && uvod){   // v Atlasu bez načítání stránky; položka historie po menu se využije pro Úvod
       e.preventDefault();
-      if(tilesHome) leaveHomeToAtlas(); else closeTiles();
-    });
-  });
-  tiles.querySelectorAll('a.tm-s').forEach(a=> a.addEventListener('click', e=>{
-    if(a.classList.contains('cur')){ e.preventDefault(); closeTiles(); }
+      const reuse = menuPushed; closeMenu(true);
+      try{ history[reuse ? 'replaceState' : 'pushState'](null, '', UVOD_URL); }catch(x){}
+      uvod.scrollTop = 0; setHome('uvod'); uvod.scrollTop = 0;
+      return;
+    }
+    if(a.dataset.page === page){ e.preventDefault(); closeMenu(); }   // tahle stránka = jen zavřít menu
+    else if(a.dataset.page === 'fb') closeMenu();
   }));
-  // v5.190: „+ Nahrát trasu“ vede do plánovače (nahrává se tam)
-  // v4.92: v plánovači „+ Nahrát GPX“ otevře soubor z zařízení do plánovače (neukládá se, dokud neklepneš na Uložit)
-  if(page !== 'atlas'){
+
+  // --- + Přidat trasu: Nakreslit novou / Nahrát GPX ---
+  let addPop = null, addAnchor = null;
+  function closeAdd(){ if(addPop && !addPop.hidden){ addPop.hidden = true; if(addAnchor) addAnchor.setAttribute('aria-expanded', 'false'); } }
+  function placeAdd(){
+    const r = addAnchor.getBoundingClientRect(), w = 270, h = addPop.offsetHeight;
+    addPop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+    addPop.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8)) + 'px';
+  }
+  function openAdd(anchor){
+    if(!addPop){
+      addPop = document.createElement('div'); addPop.className = 'add-pop'; addPop.hidden = true; addPop.setAttribute('role', 'menu');
+      addPop.innerHTML = '<a class="sm-i" role="menuitem" href="planovac.html">' + inner('draw', 'Nakreslit novou', 'klikáním do mapy') + '</a>' +
+        '<button class="sm-i" role="menuitem" type="button">' + inner('gpx', 'Nahrát GPX', 'soubor z telefonu nebo počítače') + '</button>';
+      document.body.appendChild(addPop);
+      addPop.querySelector('a').addEventListener('click', e=>{ if(page === 'planovac'){ e.preventDefault(); closeMenu(); } closeAdd(); });
+      addPop.querySelector('button').addEventListener('click', ()=>{ closeAdd(); closeMenu(); pickGpx(); });
+      document.addEventListener('click', e=>{ if(!addPop.contains(e.target) && !(addAnchor && addAnchor.contains(e.target))) closeAdd(); });
+      window.addEventListener('resize', closeAdd);
+    }
+    if(!addPop.hidden){ closeAdd(); return; }
+    addAnchor = anchor; anchor.setAttribute('aria-haspopup', 'true'); anchor.setAttribute('aria-expanded', 'true');
+    addPop.hidden = false; placeAdd();
+  }
+  // v4.92: v plánovači se soubor otevře rovnou do plánu (neukládá se, dokud neklepneš na Uložit)
+  function pickGpx(){ const f = page === 'planovac' && document.getElementById('pl-gpx-file'); if(f) f.click(); else window.CendurPickGpx(); }
+  {
     const up = document.getElementById('open-upload');
-    if(up) up.addEventListener('click', ()=>{
-      const f = page === 'planovac' && document.getElementById('pl-gpx-file');
-      if(f) f.click(); else window.CendurPickGpx();
-    });
+    if(up) up.addEventListener('click', ()=>{ if(page === 'planovac') pickGpx(); else openAdd(up); });
+    const sa = document.getElementById('sm-add'); sa.addEventListener('click', ()=> openAdd(sa));
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html
-  document.getElementById('tm-account').addEventListener('click', ()=>{
+  document.getElementById('sm-account').addEventListener('click', ()=>{
     if(!user){ goLogin(); return; }
-    if(page === 'nastaveni'){ closeTiles(); return; }
+    if(page === 'nastaveni'){ closeMenu(); return; }
     location.href = 'nastaveni.html';
   });
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && tiles.classList.contains('open') && !document.querySelector('.modal-overlay.open')) closeTiles(); });
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Escape' || document.querySelector('.modal-overlay.open')) return;
+    if(addPop && !addPop.hidden) closeAdd(); else closeMenu();
+  });
 
-  // úvodní stránka: index.html bez parametrů = dlaždice
-  if(isHomeUrl()) openHome();
+  if(isUvodUrl()) setHome('uvod'); else if(isHomeUrl()) setHome('auto');
+  if(page === 'atlas') setTimeout(()=> appVersionInfo(true), 1500);   // nabídka nové verze aplikace po spuštění
 
   // --- okna (vloží se jen jednou) ---
   if(!document.getElementById('about-overlay')){
@@ -324,7 +323,7 @@ window.CendurPickGpx = function(){
   const loginLink = document.getElementById('login-link');
   // v4.2: přihlášení – v Atlasu nad mapou (window.CendurLogin z app.js), jinde přes Atlas a zpět sem
   function goLogin(){
-    if(typeof window.CendurLogin === 'function'){ closeTiles(); window.CendurLogin(); return; }
+    if(typeof window.CendurLogin === 'function'){ closeMenu(); window.CendurLogin(); return; }
     location.href = page === 'atlas' ? 'index.html?login=1' : 'index.html?next=' + encodeURIComponent(current.href);
   }
   if(loginLink) loginLink.addEventListener('click', e=>{ e.preventDefault(); goLogin(); });
@@ -352,13 +351,13 @@ window.CendurPickGpx = function(){
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') aboutOverlay.classList.remove('open'); });
 
-  // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u dlaždice Web); dotaz jednou za minutu, jen když je stránka vidět
+  // v5.48: počet nepřečtených zpráv a upozornění (odznak u obálky v hlavičce a u Komunity v menu); dotaz jednou za minutu, jen když je stránka vidět
   const msgBtn = document.getElementById('hdr-msg'), msgN = document.getElementById('hdr-msg-n');
   let unreadT = 0;
   function setUnread(n){
     n = Number(n) || 0;
     if(msgN){ msgN.textContent = n > 99 ? '99+' : String(n); msgN.hidden = !n; }
-    document.querySelectorAll('.tm-s[href="komunita.html"], .k-tab[data-tab="zpravy"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
+    document.querySelectorAll('#site-menu [data-page="komunita"], .k-tab[data-tab="zpravy"]').forEach(kt => { if(n) kt.dataset.n = n > 99 ? '99+' : n; else delete kt.dataset.n; });
   }
   // v5.56: při vstupu do aplikace / na web vyskočí okno, že přibyly zprávy nebo upozornění (jen když je přibylo od posledního upozornění)
   const onZpravy = () => page === 'komunita' && /^#zpravy/.test(location.hash);
@@ -511,29 +510,29 @@ window.CendurPickGpx = function(){
   }
   function setUser(u){
     user = u || null;
-    if(tilesHome) syncHome();
+    syncHome();
     showScope();
     if(user){ refreshPoints(); startUnread(); } else { setPoints(null); refreshUnread(); }
     if(user && user.mustChangePassword && page !== 'nastaveni'){ location.replace('nastaveni.html?zmena=1'); return; }   // v4.60: dočasné heslo
     userBtn.hidden = !user;
     loginLink.hidden = !!user;
     if(user) userBtn.textContent = user.displayName + ({ admin:' · admin', moderator:' · moderátor' }[user.role] || '');
-    const tu = document.getElementById('tm-user');
+    const tu = document.getElementById('sm-user');
     if(tu) tu.textContent = user ? user.displayName + ({ admin:' · admin', moderator:' · moderátor' }[user.role] || '') : '';
-    const ta = document.getElementById('tm-account');
+    const ta = document.querySelector('#sm-account span');
     if(ta) ta.textContent = user ? 'Můj účet' : 'Přihlásit se';
     window.dispatchEvent(new Event('resize')); // hlavička mohla změnit výšku (mobil)
   }
 
-  // v4.20: verze v rohu úvodních dlaždic (web · aplikace) a kontrola nové verze aplikace pro Android
+  // v4.20: verze dole v menu (web · aplikace) a kontrola nové verze aplikace pro Android
   //  nejnovější verzi říká download/app-version.json ({"version":"3.0"}) – mění se spolu s download/CendurOFF.apk
   // jiná doména (GitHub raw) → stáhne Chrome (i aplikace 3.0); název souboru je ve verzi: download/app-version.json → apk
   const APK_BASE = 'https://github.com/Casari704/CendurOFF/raw/main/download/';
   const apkUrl = d => APK_BASE + ((d && d.apk) || 'CendurOFF.apk');
   const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
     for(let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i] || 0) - (y[i] || 0); if(d) return d; } return 0; };
-  function appVersionInfo(){
-    const el = document.getElementById('tm-ver'); if(!el) return;
+  function appVersionInfo(offer){
+    const el = document.getElementById('sm-ver'); if(!el) return;
     let app = null; try{ if(window.CendurApp && window.CendurApp.version) app = String(window.CendurApp.version()); }catch(e){}
     const web = window.CENDUROFF_WEB_VERSION || '';
     el.textContent = 'web ' + web + (app ? ' · aplikace ' + app : '');
@@ -543,9 +542,9 @@ window.CendurPickGpx = function(){
       el.innerHTML = '';
       el.append('web ' + web + ' · aplikace ' + app + ' · ');
       const a = document.createElement('a'); a.href = apkUrl(d); a.textContent = '⬆ nová ' + d.version; el.append(a);
-      // nabídka jednou za verzi, jen na úvodních dlaždicích (ne při jízdě)
+      // nabídka jednou za verzi, po spuštění (ne při jízdě)
       let seen = null; try{ seen = localStorage.getItem('cenduroff.appUpdateAsked'); }catch(e){}
-      if(seen === d.version || !tilesHome) return;
+      if(!offer || seen === d.version || ridingNow()) return;
       try{ localStorage.setItem('cenduroff.appUpdateAsked', d.version); }catch(e){}
       ask({ title: 'Nová verze aplikace ' + d.version, msg: 'Máš verzi ' + app + '. Stáhni novou a nainstaluj ji přes starou – účet i nastavení zůstanou.',
         yes: { label: 'Stáhnout', fn: () => { location.href = apkUrl(d); } }, no: { label: 'Později' } });
@@ -664,7 +663,7 @@ window.CendurPickGpx = function(){
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { userLink, addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openTiles, closeTiles, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { userLink, addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openMenu, closeMenu, openAdd, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

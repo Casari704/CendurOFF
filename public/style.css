@@ -1072,10 +1072,10 @@ a.rb-chip:hover{background:#E4DCC6;}
 #route-list.collapsed #route-list-tab .tab-arrow{display:none;}
 #route-list.collapsed #route-list-tab .tab-txt{display:block;}
 #route-list-tab{height:96px;}
-/* tlačítko základního menu: čtyři dlaždice jako úvodní obrazovka */
-.menu-grid{width:1em;height:1em;fill:currentColor;display:block;}
-#menu-btn .menu-grid{width:0.62em;height:0.62em;}
-body.ride-ui #menu-btn .menu-grid{width:calc(var(--rb) * 0.54);height:calc(var(--rb) * 0.54);}
+/* tlačítko MENU v jízdním režimu: tři čárky a nápis */
+body.ride-ui #menu-btn{ flex-direction:column; gap:2px; }
+#menu-btn .menu-lines{width:calc(var(--rb) * 0.46);height:calc(var(--rb) * 0.46);display:block;}
+#menu-btn .menu-t{font:700 calc(var(--rb) * 0.21)/1 'Exo 2',Roboto,sans-serif;letter-spacing:.03em;}
 /* na šířku: výběr mapy a navigace stejně velké jako tlačítka přiblížení */
 @media (orientation:landscape){
   body.ride-ui #satellite-btn{ width:var(--rz); height:var(--rz); border-radius:11px; }
