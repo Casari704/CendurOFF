@@ -331,3 +331,26 @@ body.pl-join-mode .pl-crossbar:not(.pl-joinask),body.pl-split-mode .pl-crossbar{
 @media (max-width:760px){.pl-crossbar{bottom:212px;font-size:var(--fs-sm);} .pl-crossbar button{padding:0 11px;} body.pl-cross-mode.planner-page .toast{bottom:276px;} body.pl-join-mode.planner-page .toast,body.pl-split-mode.planner-page .toast{bottom:96px;}}
 @media (max-height:520px) and (orientation:landscape){.pl-crossbar{bottom:62px;} .pl-joinbar.pl-joinask{padding:8px 12px;gap:6px;} body.pl-join-mode.planner-page .toast{bottom:auto;top:8px;}}
 @media (prefers-reduced-motion:reduce){.pl-crossbar{animation:none;}}
+
+/* v5.293: režim úseku (Terén / Mix / Silnice / Rovně) – barva úseku je i na tlačítku */
+.lg-mix{border-color:#0097A7;} .lg-road{border-color:#263238;}
+.pl-sw{display:inline-block;width:16px;height:5px;border-radius:3px;background:var(--sc,#1E64D6);flex:none;margin-right:7px;vertical-align:middle;}
+.pl-seg button.active .pl-sw{box-shadow:0 0 0 1.5px #fff;}
+.pl-seg .pl-narrow{display:none;}
+.pl-seg button{white-space:nowrap;}
+#pl-pref-pop{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;min-width:210px;background:#FBF8EE;border:1px solid #C79A3E;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);overflow:hidden;z-index:950;}
+#pl-pref-pop[hidden]{display:none;}
+#pl-pref-pop button{display:flex;align-items:center;gap:4px;min-height:52px;padding:6px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:700 var(--fs-md) Roboto,sans-serif;color:#1E2A1E;cursor:pointer;}
+#pl-pref-pop button:last-child{border-bottom:0;}
+#pl-pref-pop button.active{background:rgba(79,112,72,.16);}
+#pl-pref-pop small{display:block;font-weight:400;font-size:var(--fs-xs);color:#6b7568;}
+.pl-popup .pl-pop-btns button[data-mode]{border-bottom:3px solid var(--sc);padding:7px 4px;}
+@media (max-width:980px),(max-height:520px) and (orientation:landscape){
+  .pl-seg .pl-wide{display:none;} .pl-seg .pl-narrow{display:block;}
+}
+@media (max-width:760px){
+  .pl-seg button{flex-direction:row !important;gap:0 !important;font-size:var(--fs-sm) !important;}
+  .pl-seg .pl-sw{width:10px;margin-right:5px;}
+}
+@media (max-height:520px) and (orientation:landscape){#pl-quickbar .pl-seg button{width:96px;} .pl-seg .pl-sw{width:10px;margin-right:5px;} #pl-pref-pop button{min-height:40px;}}
+@media (max-height:520px) and (orientation:landscape){body.pl-popup-open #pl-quickbar,body.pl-popup-open #pl-head{display:none;} #pl-quickbar .pl-qb-save span{display:none;}}

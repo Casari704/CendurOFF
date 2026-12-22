@@ -23,7 +23,9 @@ const ROUTE_TYPES = {
   cenduro:   { label:'Cenduro',     color:'#FF8800' },
   offroad:   { label:'Offroad',     color:'#FF1744' }
 };
-const COLORS = { route:'#1E64D6', straight:'#E9851C', raw:'#6A3FB5', error:'#D32F2F', loading:'#7A8A7A' };
+// v5.293: každý úsek po cestách má vlastní režim (Terén / Mix / Silnice) a barvu
+const PREFS = { teren:{ label:'Terén', color:'#1E64D6' }, mix:{ label:'Mix', color:'#0097A7' }, silnice:{ label:'Silnice', color:'#263238' } };
+const COLORS = { straight:'#E9851C', raw:'#6A3FB5', error:'#D32F2F', loading:'#7A8A7A' };
 
 // ---------------------------------------------------------------
 // Pomocné funkce
@@ -194,7 +196,7 @@ function snapshot(){
   return {
     wps: wps.map(w=>Object.assign({}, w)),
     // pts se nikdy nemění "na místě" (vždy nové pole), proto stačí mělká kopie
-    segs: segs.map(s=>({ mode:s.mode, pts:s.pts, error:!!s.error, needsRoute: s.mode==='route' && (s.loading || !s.pts) })),
+    segs: segs.map(s=>({ mode:s.mode, pref:s.pref, pts:s.pts, error:!!s.error, needsRoute: s.mode==='route' && (s.loading || !s.pts) })),
     editing: editing ? Object.assign({}, editing) : null,
     hidden: Array.from(joinedHidden)
   };
@@ -209,7 +211,7 @@ function restore(snap){
   wps = snap.wps.map(w=>Object.assign({}, w));
   // staré výpočty zahodit a obnovit úseky jako nové objekty (s počítadlem požadavků)
   segs.forEach(s=>{ s.req = (s.req||0) + 1; });
-  segs = snap.segs.map(s=>{ const n = newSeg(s.mode, s.needsRoute ? null : s.pts); n.error = s.error; return n; });
+  segs = snap.segs.map(s=>{ const n = newSeg(s.mode, s.needsRoute ? null : s.pts, s.pref); n.error = s.error; return n; });
   if(splitMode) setSplitMode(false);
   editing = snap.editing ? Object.assign({}, snap.editing) : null;
   if(editing && editing.id && archivedIds.has(Number(editing.id))) editing.id = null;   // původní trasa už je v archivu – uloží se jako nová
@@ -236,7 +238,7 @@ function updateUndoButtons(){
   const r = document.getElementById('pl-redo'); if(r) r.disabled = !redoStack.length;
 }
 
-function newSeg(mode, pts){ return { mode, pts: pts || null, error:false, loading:false, req:0 }; }
+function newSeg(mode, pts, pref){ return { mode, pref: PREFS[pref] ? pref : settings.pref, pts: pts || null, error:false, loading:false, req:0 }; }
 
 // geometrie úseku pro vykreslení / export
 function segGeometry(i){
@@ -281,12 +283,12 @@ function assemble(){
 // ---------------------------------------------------------------
 let profileCache = Object.assign({}, (()=>{ try{ return JSON.parse(sessionStorage.getItem(PROFILE_CACHE_KEY) || '{}'); }catch(e){ return {}; } })());
 const profilePromises = {};
-function profileKey(){ return settings.pref + (settings.allowPaths ? '_p' : '_np'); }
-async function getProfileId(forceNew){
-  const key = profileKey();
+function profileKey(pref){ return pref + (settings.allowPaths ? '_p' : '_np'); }
+async function getProfileId(forceNew, pref){
+  const key = profileKey(pref);
   if(!forceNew && profileCache[key]) return profileCache[key];
   if(!forceNew && profilePromises[key]) return profilePromises[key];
-  const text = window.CendurBRouterProfile(settings.pref, settings.allowPaths);
+  const text = window.CendurBRouterProfile(pref, settings.allowPaths);
   profilePromises[key] = (async ()=>{
     // text/plain = "jednoduchý" požadavek, prohlížeč nemusí posílat CORS preflight
     const res = await fetch(BROUTER_URL + '/profile', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:text });
@@ -343,8 +345,8 @@ async function mapyElevation(coords){
   }
   return ele;
 }
-async function fetchRouteMapy(a, b){
-  const type = MAPY_TYPES[settings.pref] || 'foot_hiking';
+async function fetchRouteMapy(a, b, pref){
+  const type = MAPY_TYPES[pref] || 'foot_hiking';
   const url = `${MAPY_API}/routing/route?start=${a.lng.toFixed(6)},${a.lat.toFixed(6)}&end=${b.lng.toFixed(6)},${b.lat.toFixed(6)}` +
               `&routeType=${type}&format=geojson&lang=cs&apikey=${encodeURIComponent(mapyKey())}`;
   const ctrl = new AbortController();
@@ -369,9 +371,9 @@ async function fetchRouteMapy(a, b){
   return coords.map((c, i) => [c[1], c[0], ele && ele[i] != null ? Math.round(ele[i] * 10) / 10 : null]);
 }
 
-async function fetchRoute(a, b, retried){
+async function fetchRoute(a, b, pref){
   if(settings.engine !== 'osm' && Date.now() > mapyDown && mapyKey()){
-    try{ return await fetchRouteMapy(a, b); }
+    try{ return await fetchRouteMapy(a, b, pref); }
     catch(e){
       if(!e.mapyDown && !/Failed to fetch|NetworkError|Load failed|timeout/i.test(e.message)) throw e;
       // Mapy.com nedostupné / došel limit → 10 minut hledat přes OpenStreetMap
@@ -379,10 +381,10 @@ async function fetchRoute(a, b, retried){
       toast('Mapy.com teď cestu nenašly (' + e.message + ') – plánuju podle OpenStreetMap.', 5000);
     }
   }
-  return fetchRouteOsm(a, b, retried);
+  return fetchRouteOsm(a, b, pref);
 }
-async function fetchRouteOsm(a, b, retried){
-  const profile = await getProfileId(!!retried);
+async function fetchRouteOsm(a, b, pref, retried){
+  const profile = await getProfileId(!!retried, pref);
   const url = `${BROUTER_URL}?lonlats=${a.lng.toFixed(6)},${a.lat.toFixed(6)}|${b.lng.toFixed(6)},${b.lat.toFixed(6)}` +
               `&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
   const ctrl = new AbortController();
@@ -396,7 +398,7 @@ async function fetchRouteOsm(a, b, retried){
   }finally{ clearTimeout(timer); }
   if(!res.ok){
     // vlastní profily server po čase maže - zkusíme ho jednou nahrát znovu
-    if(!retried && /profile/i.test(text)) return fetchRouteOsm(a, b, true);
+    if(!retried && /profile/i.test(text)) return fetchRouteOsm(a, b, pref, true);
     throw new Error(text.trim() || ('HTTP ' + res.status));
   }
   const data = JSON.parse(text);
@@ -428,7 +430,7 @@ function requestRoute(seg){
     }
     const a = { lat:wps[i].lat, lng:wps[i].lng }, b = { lat:wps[i+1].lat, lng:wps[i+1].lng };
     try{
-      const pts = await fetchRoute(a, b);
+      const pts = await fetchRoute(a, b, seg.pref);
       if(seg.req !== myReq || segs.indexOf(seg) < 0) return;
       seg.pts = pts;
       seg.error = false;
@@ -438,7 +440,7 @@ function requestRoute(seg){
       seg.error = true;
       if(Date.now() - errorToastShown > 4000){
         errorToastShown = Date.now();
-        toast('Úsek se nepodařilo najít po cestách (' + brouterErrorText(String(e.message||e)) + '). Je nakreslený rovně červeně – přepni ho na „Rovně“, nebo posuň bod.', 6000);
+        toast('Úsek se nepodařilo najít po cestách (' + brouterErrorText(String(e.message||e)) + '). Je nakreslený rovně červeně – zkus jiný režim, přepni ho na „Rovně“, nebo posuň bod.', 6000);
       }
     }
     seg.loading = false;
@@ -499,8 +501,8 @@ const wpLayer = L.layerGroup().addTo(map);
 
 let gpxPickMode = false;   // v5.192: výběr tras z GPX v mapě – běžné klepání do mapy je vypnuté
 let popupOpen = false, lastPopupClose = 0;
-map.on('popupopen', ()=>{ popupOpen = true; });
-map.on('popupclose', ()=>{ popupOpen = false; lastPopupClose = Date.now(); });
+map.on('popupopen', ()=>{ popupOpen = true; document.body.classList.add('pl-popup-open'); });
+map.on('popupclose', ()=>{ popupOpen = false; document.body.classList.remove('pl-popup-open'); lastPopupClose = Date.now(); });
 
 map.on('click', e=>{
   if(gpxPickMode) return;
@@ -529,7 +531,7 @@ function addPoint(ll){
 // po posunutí/smazání bodu: sousední úseky se přepočítají (původní GPX úsek se převede
 // na aktuální režim kreslení, protože jeho geometrie už k bodům nesedí)
 function touchSeg(s){
-  if(s.mode==='raw') s.mode = settings.drawMode;
+  if(s.mode==='raw'){ s.mode = settings.drawMode; s.pref = settings.pref; }
   if(s.mode==='route'){ s.pts = null; requestRoute(s); }
   else { s.pts = null; s.error = false; s.loading = false; s.req++; }
 }
@@ -556,7 +558,7 @@ function deleteWaypoint(i){
       merged = newSeg('straight');
     } else {
       const mode = (s1.mode==='route' || s2.mode==='route' || settings.drawMode==='route') ? 'route' : 'straight';
-      merged = newSeg(mode);
+      merged = newSeg(mode, null, s1.mode==='route' ? s1.pref : s2.mode==='route' ? s2.pref : null);
     }
     wps.splice(i, 1);
     segs.splice(i-1, 2, merged);
@@ -574,8 +576,8 @@ function insertOnSeg(i, ll){
   const p = [n.lat, n.lng, n.ele];
   const pts1 = g.slice(0, n.k+1).concat([p]);
   const pts2 = [p].concat(g.slice(n.k+1));
-  const s1 = newSeg(s.mode, s.mode==='straight' ? null : pts1);
-  const s2 = newSeg(s.mode, s.mode==='straight' ? null : pts2);
+  const s1 = newSeg(s.mode, s.mode==='straight' ? null : pts1, s.pref);
+  const s2 = newSeg(s.mode, s.mode==='straight' ? null : pts2, s.pref);
   s1.error = s2.error = s.error;
   s.req++; // případný běžící výpočet starého úseku zahodit
   wps.splice(i+1, 0, { lat:n.lat, lng:n.lng, ele:n.ele, small:false });
@@ -601,11 +603,12 @@ function trimRoute(i, part){
   changed();
 }
 
-function setSegMode(i, mode){
-  if(!segs[i] || segs[i].mode === mode) return;
+function setSegMode(i, mode, pref){
+  if(!segs[i] || (segs[i].mode === mode && (mode !== 'route' || segs[i].pref === pref))) return;
   pushUndo();
   const s = segs[i];
   s.mode = mode;
+  if(pref) s.pref = pref;
   s.req++;
   s.loading = false;
   s.error = false;
@@ -638,8 +641,8 @@ function setCrossMode(on){
 function splitSegAt(k, n){
   const g = segGeometry(k), s = segs[k];
   const p = [n.lat, n.lng, n.ele];
-  const s1 = newSeg(s.mode, s.mode==='straight' ? null : g.slice(0, n.k+1).concat([p]));
-  const s2 = newSeg(s.mode, s.mode==='straight' ? null : [p].concat(g.slice(n.k+1)));
+  const s1 = newSeg(s.mode, s.mode==='straight' ? null : g.slice(0, n.k+1).concat([p]), s.pref);
+  const s2 = newSeg(s.mode, s.mode==='straight' ? null : [p].concat(g.slice(n.k+1)), s.pref);
   s1.error = s2.error = s.error;
   s.req++;
   wps.splice(k+1, 0, { lat:n.lat, lng:n.lng, ele:n.ele, small:true });
@@ -684,7 +687,7 @@ function crossAt(ll){
   // a = T1 (dřívější), b = T2 (pozdější); obrátit vše mezi nimi
   const T1 = wps[a], T2 = wps[b];
   const mid = segs.slice(a, b).reverse().map(s=>{
-    const r = newSeg(s.mode, s.pts ? s.pts.slice().reverse() : null);
+    const r = newSeg(s.mode, s.pts ? s.pts.slice().reverse() : null, s.pref);
     r.error = s.error; if(s.loading) s.req++;
     return r;
   });
@@ -1034,7 +1037,7 @@ function reverseRoute(){
   pushUndo();
   wps = wps.slice().reverse();
   segs = segs.slice().reverse().map(s=>{
-    const r = newSeg(s.mode, s.pts ? s.pts.slice().reverse() : null);
+    const r = newSeg(s.mode, s.pts ? s.pts.slice().reverse() : null, s.pref);
     r.error = s.error;
     if(s.loading){ s.req++; }
     return r;
@@ -1119,7 +1122,7 @@ function segStyle(s){
   if(s.mode==='route' && s.error) return { color:COLORS.error, weight:5, opacity:1, dashArray:'8 6' };
   if(s.mode==='straight') return { color:COLORS.straight, weight:6, opacity:1, dashArray:'10 7' };
   if(s.mode==='raw') return { color:COLORS.raw, weight:6, opacity:1 };
-  return { color:COLORS.route, weight:6, opacity:1 };
+  return { color:PREFS[s.pref].color, weight:6, opacity:1 };
 }
 
 let segLines = [];
@@ -1227,7 +1230,7 @@ function renderWps(){
   });
 }
 
-function segModeLabel(mode){ return mode==='route' ? 'po cestách' : mode==='straight' ? 'rovně' : 'původní GPX'; }
+function segModeLabel(mode, pref){ return mode==='route' ? PREFS[pref].label : mode==='straight' ? 'rovně' : 'původní GPX'; }
 
 function openWpPopup(i, marker){
   const el = document.createElement('div');
@@ -1238,11 +1241,11 @@ function openWpPopup(i, marker){
   if(i > 0) rows.push({ seg:i-1, label:'Úsek sem' });
   if(i < segs.length) rows.push({ seg:i, label:'Úsek dál' });
   rows.forEach(r=>{
-    const mode = segs[r.seg].mode;
-    html += `<div class="pl-pop-row"><span>${r.label}: <i>${segModeLabel(mode)}</i></span>
+    const mode = segs[r.seg].mode, pref = segs[r.seg].pref;
+    html += `<div class="pl-pop-row"><span>${r.label}: <i>${segModeLabel(mode, pref)}</i></span>
       <div class="pl-pop-btns">
-        <button type="button" data-seg="${r.seg}" data-mode="route" ${mode==='route'?'disabled':''}>🛣 Po cestách</button>
-        <button type="button" data-seg="${r.seg}" data-mode="straight" ${mode==='straight'?'disabled':''}>📏 Rovně</button>
+        ${Object.keys(PREFS).map(k=>`<button type="button" data-seg="${r.seg}" data-mode="route" data-pref="${k}" style="--sc:${PREFS[k].color}" ${mode==='route' && pref===k ? 'disabled' : ''}>${PREFS[k].label}</button>`).join('')}
+        <button type="button" data-seg="${r.seg}" data-mode="straight" style="--sc:${COLORS.straight}" ${mode==='straight'?'disabled':''}>Rovně</button>
       </div></div>`;
   });
   if(i > 0 && i < wps.length-1){
@@ -1258,7 +1261,7 @@ function openWpPopup(i, marker){
   html += `<button type="button" class="pl-pop-del">🗑 Smazat bod</button>`;
   el.innerHTML = html;
   el.querySelectorAll('button[data-seg]').forEach(b=>{
-    b.addEventListener('click', ()=>{ map.closePopup(); setSegMode(Number(b.dataset.seg), b.dataset.mode); });
+    b.addEventListener('click', ()=>{ map.closePopup(); setSegMode(Number(b.dataset.seg), b.dataset.mode, b.dataset.pref); });
   });
   el.querySelectorAll('button[data-trim]').forEach(b=>{
     b.addEventListener('click', ()=>{ map.closePopup(); trimRoute(i, b.dataset.trim); });
@@ -1266,7 +1269,9 @@ function openWpPopup(i, marker){
   const two = el.querySelector('.pl-pop-two');
   if(two) two.addEventListener('click', ()=>{ map.closePopup(); setSplitMode(true); if(splitMode) splitAt(L.latLng(wps[i].lat, wps[i].lng), i); });
   el.querySelector('.pl-pop-del').addEventListener('click', ()=>{ map.closePopup(); deleteWaypoint(i); });
-  L.popup({ offset:[0,-6], closeButton:true, autoPanPadding:[30,30] }).setLatLng(marker.getLatLng()).setContent(el).openOn(map);
+  // okno nesmí zajet pod tlačítka a štítek nahoře ani pod spodní lištu; na nízkém displeji se posouvá uvnitř
+  const mh = map.getSize().y, top = mh < 420 ? 10 : window.innerWidth <= 760 ? 134 : 96, bottom = mh < 420 ? 10 : 70;
+  L.popup({ offset:[0,-6], closeButton:true, autoPanPaddingTopLeft:[16,top], autoPanPaddingBottomRight:[16,bottom], maxHeight:Math.max(150, mh - top - bottom - 40) }).setLatLng(marker.getLatLng()).setContent(el).openOn(map);
 }
 
 // výškový profil (stejný vzhled jako v detailu trasy)
@@ -1335,7 +1340,7 @@ function saveDraftSoon(){
     if(!wps.length && !editing){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} return; }
     lsSet(DRAFT_KEY, {
       v:1, wps, editing, dirty,
-      segs: segs.map(s=>({ mode:s.mode, pts: s.mode==='straight' ? null : s.pts, error:!!s.error }))
+      segs: segs.map(s=>({ mode:s.mode, pref:s.pref, pts: s.mode==='straight' ? null : s.pts, error:!!s.error }))
     });
   }, 600);
 }
@@ -1354,14 +1359,24 @@ function changed(fromRouting){
 // ---------------------------------------------------------------
 // Ovládání
 // ---------------------------------------------------------------
-function setDrawMode(mode){
+// v5.293: dole se vybírá, čím se kreslí NOVÉ úseky (Terén / Mix / Silnice / Rovně); hotové úseky se nemění.
+// Na úzkém displeji je místo tří tlačítek jedno, které otevře malou nabídku.
+const prefPop = document.getElementById('pl-pref-pop'), modeBtn = document.getElementById('mode-route');
+function setDrawMode(mode, pref){
   settings.drawMode = mode;
+  if(PREFS[pref]) settings.pref = pref;
   saveSettings();
-  document.getElementById('mode-route').classList.toggle('active', mode==='route');
+  document.querySelectorAll('[data-draw]').forEach(b=>{ const on = mode==='route' && b.dataset.draw===settings.pref; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  modeBtn.classList.toggle('active', mode==='route');
+  modeBtn.style.setProperty('--sc', PREFS[settings.pref].color);
+  document.getElementById('mode-route-t').textContent = PREFS[settings.pref].label;
   document.getElementById('mode-straight').classList.toggle('active', mode==='straight');
 }
-document.getElementById('mode-route').addEventListener('click', ()=>{ setDrawMode('route'); toast('Nové úseky se povedou po cestách.'); });
-document.getElementById('mode-straight').addEventListener('click', ()=>{ setDrawMode('straight'); toast('Nové úseky se kreslí rovně – nezávisle na mapě.'); });
+function togglePrefPop(on){ prefPop.hidden = !on; modeBtn.setAttribute('aria-expanded', String(on)); }
+modeBtn.addEventListener('click', e=>{ e.stopPropagation(); togglePrefPop(prefPop.hidden); });
+document.querySelectorAll('[data-draw]').forEach(b=> b.addEventListener('click', ()=>{ setDrawMode('route', b.dataset.draw); togglePrefPop(false); toast('Nové úseky: ' + PREFS[b.dataset.draw].label + '.'); }));
+document.getElementById('mode-straight').addEventListener('click', ()=>{ setDrawMode('straight'); togglePrefPop(false); toast('Nové úseky se kreslí rovně, nezávisle na mapě.'); });
+document.addEventListener('click', e=>{ if(!prefPop.hidden && !prefPop.contains(e.target)) togglePrefPop(false); });
 setDrawMode(settings.drawMode);
 
 // v4.7: v nabídce jen nenápadně ukázat, podle čeho se hledá (mění se v Nastavení)
@@ -1369,25 +1384,26 @@ setDrawMode(settings.drawMode);
   const h = document.getElementById('pl-engine-hint'), pc = document.getElementById('pl-paths');
   const mapy = settings.engine !== 'osm';
   if(h) h.innerHTML = mapy
-    ? 'Hledá se po cestách z <b>Mapy.com</b> (Terén = turistické stezky). Kde cesta chybí, přepni dole na <b>📏 Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.'
-    : 'Hledá se po cestách z <b>OpenStreetMap</b>. Kde cesta v mapě chybí, přepni dole na <b>📏 Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.';
+    ? 'Hledá se po cestách z <b>Mapy.com</b> (Terén = turistické stezky). Kde cesta chybí, přepni dole na <b>Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.'
+    : 'Hledá se po cestách z <b>OpenStreetMap</b>. Kde cesta v mapě chybí, přepni dole na <b>Rovně</b>. <a href="nastaveni.html#s-plan">Podklad změníš v Nastavení</a>.';
   if(pc && mapy) pc.closest('label').style.setProperty('display', 'none', 'important');   // pěšiny jdou nastavit jen u OSM
 })();
-const prefEl = document.getElementById('pl-pref');
 const pathsEl = document.getElementById('pl-paths');
-prefEl.value = settings.pref;
 pathsEl.checked = !!settings.allowPaths;
-function onPrefChange(){
-  settings.pref = prefEl.value;
+// v5.293: „Přepočítat celou trasu“ – všechny úseky po cestách dostanou stejný režim (Zpět to vrátí)
+function rerouteWhole(pref){
+  if(!segs.some(s=>s.mode==='route')){ setDrawMode('route', pref); syncPrefSeg(); toast(wps.length > 1 ? 'Trasa nemá úseky po cestách. Nové úseky: ' + PREFS[pref].label + '.' : 'Nové úseky: ' + PREFS[pref].label + '.'); return; }
+  pushUndo();
+  segs.forEach(s=>{ if(s.mode==='route'){ s.pref = pref; s.pts = null; requestRoute(s); } });
+  setDrawMode('route', pref);
+  changed(); syncPrefSeg();
+  toast('Celá trasa se přepočítává: ' + PREFS[pref].label + '.');
+}
+pathsEl.addEventListener('change', ()=>{
   settings.allowPaths = pathsEl.checked;
   saveSettings();
-  if(segs.some(s=>s.mode==='route')){
-    rerouteAll();
-    toast('Úseky po cestách se přepočítávají podle nové preference.');
-  }
-}
-prefEl.addEventListener('change', onPrefChange);
-pathsEl.addEventListener('change', onPrefChange);
+  if(segs.some(s=>s.mode==='route')){ rerouteAll(); toast('Úseky po cestách se přepočítávají.'); }
+});
 
 document.getElementById('pl-undo').addEventListener('click', undo);
 document.getElementById('pl-redo').addEventListener('click', redo);
@@ -1452,13 +1468,11 @@ document.addEventListener('keydown', e=>{
   if(busy) return;
   clearAll();
 }, true);   // zachytávací fáze: stav se zjistí dřív, než ho ostatní Esc obsluhy změní
-function syncPrefSeg(){
-  document.querySelectorAll('.pl-pref-seg button').forEach(b=> b.classList.toggle('active', b.dataset.pref === prefEl.value));
+function syncPrefSeg(){   // zvýrazní režim, jen když ho má celá trasa stejný
+  const used = new Set(segs.filter(x=>x.mode==='route').map(x=>x.pref)), one = used.size === 1 ? [...used][0] : used.size ? '' : settings.pref;
+  document.querySelectorAll('.pl-pref-seg button').forEach(b=> b.classList.toggle('active', b.dataset.pref === one));
 }
-document.querySelectorAll('.pl-pref-seg button').forEach(b=> b.addEventListener('click', ()=>{
-  if(prefEl.value === b.dataset.pref) return;
-  prefEl.value = b.dataset.pref; syncPrefSeg(); onPrefChange();
-}));
+document.querySelectorAll('.pl-pref-seg button').forEach(b=> b.addEventListener('click', ()=> rerouteWhole(b.dataset.pref)));
 syncPrefSeg();
 
 // poloha – v4.0.2: stejná šipka a stejný zdroj polohy jako Atlas NAVI (public/gps.js);
@@ -1838,7 +1852,7 @@ function restoreDraft(){
   if(!d || !Array.isArray(d.wps) || !Array.isArray(d.segs) || d.segs.length !== Math.max(0, d.wps.length-1)) return false;
   if(d.dirty === false){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} return false; }
   wps = d.wps;
-  segs = d.segs.map(s=>newSeg(s.mode, s.pts));
+  segs = d.segs.map(s=>newSeg(s.mode, s.pts, s.pref));
   segs.forEach((s,i)=>{ s.error = !!d.segs[i].error; if(s.mode==='route' && !s.pts) requestRoute(s); });
   editing = d.editing || null;
   // rozpracovaná úprava cizí trasy (např. z dřívější verze nebo po odhlášení) se nepovoluje
