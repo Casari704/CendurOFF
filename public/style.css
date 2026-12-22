@@ -1437,3 +1437,10 @@ body.uvod-on #app-screen{visibility:hidden;}
 /* v5.291: čísla transportních tras v Atlasu (public/route-numbers.js); při otočené mapě zůstávají rovně */
 .route-num{background:none;border:0;overflow:visible;}
 .route-num span{position:absolute;transform:translate(-50%,-50%) rotate(var(--map-rot,0deg));white-space:nowrap;background:#fff;color:#1E2A1E;border:2px solid #1E7A3C;border-radius:5px;padding:0 5px;font:700 13px/17px 'Exo 2',Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+
+/* v5.292: živá mapa na úvodní stránce přes uložený obrázek */
+.uv-map-w{position:relative;}
+.uv-map{position:absolute;inset:1px;border-radius:7px;overflow:hidden;background:#EEE;opacity:0;pointer-events:none;transition:opacity .4s;isolation:isolate;}
+.uv-map.on{opacity:1;}
+.uv-map-l{position:absolute;inset:0;background:#EEE;}
+.uv-map canvas{position:absolute;inset:0;width:100%;height:100%;z-index:500;}

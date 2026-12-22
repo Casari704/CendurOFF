@@ -700,6 +700,7 @@ async function loadRoutes(){
     // seznam tras abecedně podle názvu (česká abeceda: Č po C, Ch po H; čísla podle hodnoty)
     routes.sort((a,b)=> String(a.name||'').localeCompare(String(b.name||''), 'cs', { sensitivity:'base', numeric:true }));
     if(window.CendurRides) window.CendurRides.setRoutes(routes);   // v2.5: počítání projetí tras
+    window.dispatchEvent(new CustomEvent('cendur:routes', { detail: routes }));   // v5.292: živá mapa na úvodní stránce
   }catch(e){
     listEl.innerHTML = '<div class="empty-note">Trasy se nepodařilo načíst ze serveru.</div>';
     return;
