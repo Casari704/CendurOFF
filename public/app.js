@@ -640,9 +640,12 @@ window.addEventListener('resize', syncMobilePanelTabs);
 
 // okna „O projektu“ a „Můj účet“ (změna hesla, odhlášení) obsluhuje společná hlavička – public/header.js
 
+const arrived = CendurPrechod.arrived();   // návrat z plánovače: výřez mapy, trasa a hláška
 function initMap(){
   if(map) return;
   map = L.map('map', { zoomControl:false }).setView([49.8711, 17.8756], 11); // výchozí pohled: Hradec nad Moravicí
+  CendurPrechod.attachAtlas({ map: () => map, busy: () => navOn || rec.state !== 'idle' });   // v5.300: přechod do plánovače a zpět
+  if(arrived) CendurPrechod.apply(map, arrived.v);
   map.on('zoomend', () => navZoomEnd());   // v5.179: ruční změna přiblížení při navigaci se zapamatuje
   window.CendurZoom.indicator(map, 'zoom-in-btn');   // v5.153: indikátor úrovně přiblížení (mapa vzniká až po přihlášení, proto tady)
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
@@ -1542,6 +1545,7 @@ async function openDetail(id){
   });
   // v4.85: Dojet na trasu – k začátku, na konec nebo na nejbližší bod trasy (terénem / po cestách)
   inner.querySelector('#detail-go-reach').addEventListener('click', () => reachRoute(route));
+  { const pl = inner.querySelector('.planner-link'); if(pl) pl.addEventListener('click', e => { if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if(!CendurPrechod.blocked()) CendurPrechod.start(pl.getAttribute('href'), route.id); }); }
   { const ib = inner.querySelector('#detail-issue'); if(ib){ ib.hidden = !currentUser; ib.addEventListener('click', () => window.CendurIssues && CendurIssues.report(route)); } }
   refreshRidden();
   // v4.3: odznak a motorka autora trasy (veřejný profil jezdce)
@@ -3558,7 +3562,7 @@ if(recBtn){
       }));
     }catch(e){ toast('Záznam se nepodařilo předat plánovači (plné úložiště prohlížeče).'); return; }
     recClear();
-    location.href = 'planovac.html?import=1';
+    CendurPrechod.start('planovac.html?import=1');
   });
   document.getElementById('ride-save').addEventListener('click', async ()=>{
     const msg = document.getElementById('ride-msg');
@@ -3678,7 +3682,7 @@ async function enterApp(){
   initMap();
   applyRideUi();
   loadPaid();
-  setTimeout(()=>map.invalidateSize(), 50);
+  setTimeout(()=>{ map.invalidateSize(); if(arrived) CendurPrechod.apply(map, arrived.v); }, 50);
   if(!enterApp._fuelBound){
     enterApp._fuelBound = true;
     CendurMapMenu.layers(mapMenu, { map, user: () => currentUser, routes: () => routesCache, pos: () => lastLatLng, nav: () => navOn, toast,
@@ -3709,15 +3713,18 @@ async function enterApp(){
     pendingLinkId = null;
     const linkAct = pendingAction; pendingAction = null;
     try{ const u = new URL(location.href); if(u.searchParams.has('akce')){ u.searchParams.delete('akce'); history.replaceState(null, '', u); } }catch(e){}
+    const back = arrived && arrived.route === linked;   // z plánovače: mapa zůstane, kde byla
     if(routesCache[linked]){
       const layer = layersById[linked];
-      if(layer) map.fitBounds(layer.getBounds(), {maxZoom:14});
+      if(layer && !back) map.fitBounds(layer.getBounds(), {maxZoom:14});
       openDetail(linked).then(() => runLinkAction(linkAct, linked));
     } else {
       setUrlRoute(null);
-      toast('Trasa z odkazu už neexistuje.', 5000);
+      if(!back) toast('Trasa z odkazu už neexistuje.', 5000);
+      else arrived.msg += ' Uvidíš ji, když ve vrstvách mapy přepneš Zobrazené trasy na Vše.';
     }
   }
+  if(arrived && arrived.msg){ toast(arrived.msg, 5000); arrived.msg = ''; }
   rbAfterLogin();   // v4.26: „Přihlásit se“ ze simulace roadbooku → po přihlášení rovnou jízda
 }
 

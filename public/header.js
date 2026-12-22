@@ -22,7 +22,7 @@ window.CendurPickGpx = function(){
         };
       });
     }catch(e){}
-    location.href = 'planovac.html?nahrat=1';
+    if(window.CendurPrechod) CendurPrechod.start('planovac.html?nahrat=1'); else location.href = 'planovac.html?nahrat=1';
   });
   inp.click();
 };
@@ -262,12 +262,16 @@ window.CendurPickGpx = function(){
     addPop.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8)) + 'px';
   }
   function openAdd(anchor){
+    if(window.CendurPrechod && CendurPrechod.blocked()) return;
     if(!addPop){
       addPop = document.createElement('div'); addPop.className = 'add-pop'; addPop.hidden = true; addPop.setAttribute('role', 'menu');
       addPop.innerHTML = '<a class="sm-i" role="menuitem" href="planovac.html">' + inner('draw', 'Nakreslit novou', 'klikáním do mapy') + '</a>' +
         '<button class="sm-i" role="menuitem" type="button">' + inner('gpx', 'Nahrát GPX', 'soubor z telefonu nebo počítače') + '</button>';
       document.body.appendChild(addPop);
-      addPop.querySelector('a').addEventListener('click', e=>{ if(page === 'planovac'){ e.preventDefault(); closeMenu(); } closeAdd(); });
+      addPop.querySelector('a').addEventListener('click', e=>{ closeAdd();
+        if(page === 'planovac'){ e.preventDefault(); closeMenu(); }
+        else if(window.CendurPrechod && !(e.ctrlKey || e.metaKey || e.shiftKey)){ e.preventDefault(); CendurPrechod.start('planovac.html'); }   // z Atlasu na stejné místo mapy
+      });
       addPop.querySelector('button').addEventListener('click', ()=>{ closeAdd(); closeMenu(); pickGpx(); });
       document.addEventListener('click', e=>{ if(!addPop.contains(e.target) && !(addAnchor && addAnchor.contains(e.target))) closeAdd(); });
       window.addEventListener('resize', closeAdd);

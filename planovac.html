@@ -16,9 +16,10 @@
 <title>CendurOFF GPX planner</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.299">
-<link rel="stylesheet" href="public/planner.css?v=5.299">
-<link rel="stylesheet" href="public/theme.css?v=5.299">
+<link rel="stylesheet" href="public/style.css?v=5.300">
+<link rel="stylesheet" href="public/planner.css?v=5.300">
+<link rel="stylesheet" href="public/theme.css?v=5.300">
+<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto;}}</style><!-- plynulé prolnutí Atlas ↔ plánovač -->
 </head>
 <body class="planner-page auth-pending">
 
@@ -33,6 +34,7 @@
     <div id="pl-mapctl-tl">
       <button class="map-btn map-btn-square" id="pl-maps-btn" type="button" title="Změnit mapu a vrstvy" aria-label="Změnit mapu a vrstvy" aria-haspopup="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button>
       <button class="map-btn map-btn-square" id="pl-search-btn" type="button" title="Hledat místo (Mapy.com i OpenStreetMap)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+      <button class="map-btn pl-exit pl-exit-top" type="button" title="Ukončit plánování a vrátit se do Atlasu">✕ Ukončit</button>
     </div>
     <!-- vpravo: přiblížení -->
     <div id="pl-mapctl">
@@ -66,6 +68,7 @@
       <button class="map-btn map-btn-square pl-qb" id="pl-redo" type="button" title="Krok znovu (Ctrl+Y)">↷</button>
       <button class="map-btn map-btn-square pl-qb" id="pl-more" type="button" title="Trasa, GPX, nastavení">⋯</button>
       <button class="map-btn pl-qb pl-qb-save" id="pl-save-qb" type="button">💾<span> Uložit</span></button>
+      <button class="map-btn pl-qb pl-exit pl-exit-bar" type="button" title="Ukončit plánování a vrátit se do Atlasu (Esc)">✕ Ukončit plánování</button>
     </div>
   </main>
 </div>
@@ -98,7 +101,6 @@
       <button type="button" id="pl-cutout">✂ Vyříznout úsek</button>
       <button type="button" id="pl-reverse">⇄ Otočit směr</button>
       <button type="button" id="pl-cross">✂ Přepojit křížení</button>
-      <button type="button" id="pl-clear">✕ Zrušit plánování</button>
       <button type="button" id="pl-download" class="pl-ok">⬇ Uložit jako GPX</button>
       <button type="button" id="pl-delete-route" class="pl-danger" hidden>Odstranit trasu</button>
     </div>
@@ -120,7 +122,7 @@
         <li><b>Klepnutí na čáru trasy</b> vloží nový bod.</li>
         <li><b>Klepnutí na bod</b> – smazat bod, vybrat pro úsek Offroad / Silnice / Rovně, <b>✂ smazat začátek nebo konec trasy</b>.</li>
         <li><b>Rozdělit na dvě</b> (v nabídce ⋯) – klepni na místo v trase a obě části pojmenuj. Původní trasa se po uložení odstraní.</li>
-        <li><b>Zrušit plánování</b> (nebo klávesa Esc) – zavře rozpracovanou trasu a vrátí úvodní mapu. Uložená trasa se nezmění.</li>
+        <li><b>Ukončit plánování</b> (nebo klávesa Esc) – vrátí tě do Atlasu na stejné místo mapy. Neuložené změny se zahodí, uložená trasa zůstane.</li>
         <li><b>Připojit trasu</b> – spojí dvě trasy do jedné. Původní se po uložení odstraní.</li>
         <li><b>Klepnutí na jinou trasu</b> – <b>Upravit tuto trasu</b> (svoje trasy, admin všechny).</li>
         <li><b>↶ ↷</b> dole – krok zpět / znovu.</li>
@@ -163,28 +165,29 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.299"></script>
-<script src="public/errors.js?v=5.299"></script>
-<script src="public/rider.js?v=5.299"></script>
-<script src="public/header.js?v=5.299"></script>
-<script src="public/pwa.js?v=5.299"></script>
-<script src="public/planner-profile.js?v=5.299"></script>
-<script src="public/regiondata.js?v=5.299"></script>
-<script src="public/fuel.js?v=5.299"></script>
-<script src="public/osmpoints.js?v=5.299"></script>
-<script src="public/chko.js?v=5.299"></script>
-<script src="public/issues.js?v=5.299"></script>
-<script src="public/places-layer.js?v=5.299"></script>
-<script src="public/route-numbers.js?v=5.299"></script>
-<script src="public/grid-layer.js?v=5.299"></script>
-<script src="public/zoom.js?v=5.299"></script>
-<script src="public/basemaps.js?v=5.299"></script>
-<script src="public/map-menu.js?v=5.299"></script>
-<script src="public/placesearch.js?v=5.299"></script>
-<script src="public/route-alpha.js?v=5.299"></script>
-<script src="public/status.js?v=5.299"></script>
-<script src="public/gps.js?v=5.299"></script>
-<script src="public/difficulty.js?v=5.299"></script>
-<script src="public/planner.js?v=5.299"></script>
+<script src="public/config.js?v=5.300"></script>
+<script src="public/errors.js?v=5.300"></script>
+<script src="public/rider.js?v=5.300"></script>
+<script src="public/header.js?v=5.300"></script>
+<script src="public/pwa.js?v=5.300"></script>
+<script src="public/planner-profile.js?v=5.300"></script>
+<script src="public/regiondata.js?v=5.300"></script>
+<script src="public/fuel.js?v=5.300"></script>
+<script src="public/osmpoints.js?v=5.300"></script>
+<script src="public/chko.js?v=5.300"></script>
+<script src="public/issues.js?v=5.300"></script>
+<script src="public/places-layer.js?v=5.300"></script>
+<script src="public/route-numbers.js?v=5.300"></script>
+<script src="public/grid-layer.js?v=5.300"></script>
+<script src="public/zoom.js?v=5.300"></script>
+<script src="public/basemaps.js?v=5.300"></script>
+<script src="public/map-menu.js?v=5.300"></script>
+<script src="public/placesearch.js?v=5.300"></script>
+<script src="public/route-alpha.js?v=5.300"></script>
+<script src="public/status.js?v=5.300"></script>
+<script src="public/gps.js?v=5.300"></script>
+<script src="public/difficulty.js?v=5.300"></script>
+<script src="public/prechod.js?v=5.300"></script>
+<script src="public/planner.js?v=5.300"></script>
 </body>
 </html>

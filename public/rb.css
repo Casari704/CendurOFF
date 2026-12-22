@@ -318,3 +318,5 @@ body.rb-mobile-blocked #rb-main{align-items:center;justify-content:center;paddin
  #rb-locate{width:44px;height:44px}
  #rb-maps-btn{width:44px;height:44px}
 }
+/* v5.300: při výběru jiné trasy patří seznam i úpravy k té předchozí → ztlumit a neklikat */
+body.rb-picking #rb-list,body.rb-picking #rb-editor{opacity:.35;pointer-events:none;}

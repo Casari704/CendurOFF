@@ -455,6 +455,11 @@ function requestRoute(seg){
 // ---------------------------------------------------------------
 const HOME_VIEW = { center:[49.8711, 17.8756], zoom:12 };   // úvodní mapa plánovače
 const map = L.map('map', { zoomControl:false }).setView(HOME_VIEW.center, HOME_VIEW.zoom);
+// v5.300: z Atlasu se přechází na stejné místo mapy a po uložení / zrušení se jde zpátky (public/prechod.js)
+const fromAtlas = CendurPrechod.enter();
+let enterView = fromAtlas && fromAtlas.id ? fromAtlas.v : null;   // první otevření trasy z Atlasu mapou nehýbe
+if(fromAtlas){ CendurPrechod.apply(map, fromAtlas.v); document.body.classList.remove('auth-pending'); }
+function leaveToAtlas(o){ CendurPrechod.back(map, o); }
 window.CendurPlannerMap = map;   // pro testy / ladění
 // v3.8: podkladové mapy – turistická Mapy.com a satelit (public/basemaps.js), společné s Atlasem
 const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
@@ -1006,9 +1011,8 @@ async function splitSave(){
   wps = []; segs = []; editing = null;
   changed(); dirty = false;
   try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-  loadRouteList();
-  if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
-  toast('Uloženo: „' + parts[0].name + '“ a „' + parts[1].name + '“.' + (points ? ' +' + points + ' b.' : '') + (failed.length ? ' Původní trasu „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.' : ''), failed.length ? 8000 : 5000);
+  const done = 'Uloženo: „' + parts[0].name + '“ a „' + parts[1].name + '“.' + (points ? ' +' + points + ' b.' : '') + (failed.length ? ' Původní trasu „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.' : '');
+  leaveToAtlas({ route: saved[0] && saved[0].id, msg: done });
 }
 
 function reverseRoute(){
@@ -1026,24 +1030,18 @@ function reverseRoute(){
   toast('Směr trasy otočen.');
 }
 
-// v5.296: Zrušit plánování = zpět na úvodní mapu plánovače: prázdný plán, všechny trasy zase v mapě (i ta, co se upravovala).
-// Uložená trasa se nemění. Ptá se jen při neuložených změnách; omylem zrušený plán vrátí ↶ Zpět.
-function clearAll(){
-  if(wps.length || editing){
-    if(dirty && wps.length && !confirm(editing && editing.id
-      ? 'Zrušit plánování? Neuložené změny trasy „' + (editing.name || 'trasa') + '“ se neuloží, uložená trasa zůstane beze změny.'
-      : 'Zrušit plánování? Rozpracovaná trasa se neuloží.')) return;
-    pushUndo();
-    joinedHidden.clear();
-    segs.forEach(s=>s.req++);
-    wps = []; segs = []; editing = null;
-    changed(); dirty = false;
-    try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-    drawOthers();
-    toast('Plánování zrušeno. Klepni do mapy a kresli novou trasu, nebo klepni na trasu a uprav ji.', 4500);
-  }
-  map.closePopup();
-  map.setView(HOME_VIEW.center, HOME_VIEW.zoom);
+// v5.300: Ukončit plánování (tlačítko i Esc) = zpět do Atlasu na stejné místo mapy, u upravované trasy rovnou do jejího detailu.
+// Uložená trasa se nemění. Ptá se jen při neuložených změnách.
+function endPlanning(){
+  const id = editing && editing.id || (fromAtlas && fromAtlas.id) || null;
+  if(dirty && wps.length && !confirm(editing && editing.id
+    ? 'Ukončit plánování? Neuložené změny trasy „' + (editing.name || 'trasa') + '“ se zahodí, uložená trasa zůstane beze změny.'
+    : 'Ukončit plánování? Rozpracovaná trasa se neuloží.')) return;
+  segs.forEach(s=>s.req++);
+  wps = []; segs = []; editing = null; dirty = false;
+  changed(); dirty = false;
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+  leaveToAtlas({ route: id });
 }
 
 function rerouteAll(){
@@ -1089,6 +1087,10 @@ function loadPoints(points, meta){
 
 function fitToRoute(){
   const pts = assemble();
+  if(enterView){
+    const v = enterView; enterView = null;
+    if(CendurPrechod.apply(map, v) && pts.length >= 2 && map.getBounds().intersects(L.latLngBounds(pts.map(p=>[p[0],p[1]])))) return;
+  }
   if(pts.length >= 2) map.fitBounds(L.latLngBounds(pts.map(p=>[p[0],p[1]])), { padding:[40,40], maxZoom:16 });
   else if(pts.length===1) map.setView([pts[0][0], pts[0][1]], 15);
 }
@@ -1397,7 +1399,7 @@ document.getElementById('pl-cross').addEventListener('click', ()=>{
   if(segs.length < 1){ toast('Nejdřív potřebuješ trasu.'); return; }
   setCrossMode(true);
 });
-document.getElementById('pl-clear').addEventListener('click', ()=>{ closeSheet(); clearAll(); });
+document.querySelectorAll('.pl-exit').forEach(b=> b.addEventListener('click', endPlanning));
 document.getElementById('pl-cutout').addEventListener('click', ()=>{
   closeSheet();
   if(segs.length < 1){ toast('Nejdřív potřebuješ trasu.'); return; }
@@ -1424,9 +1426,7 @@ document.getElementById('pl-delete-route').addEventListener('click', async ()=>{
   changed();
   dirty = false;
   try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-  loadRouteList();
-  drawOthers();
-  toast('Trasa "' + name + '" byla odstraněna.', 4500);
+  leaveToAtlas({ msg: 'Trasa "' + name + '" byla odstraněna.' });
 });
 document.addEventListener('keydown', e=>{
   if(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -1443,14 +1443,14 @@ document.getElementById('pl-head').addEventListener('click', openSheet);
 document.getElementById('pl-sheet-close').addEventListener('click', closeSheet);
 sheet.addEventListener('click', e=>{ if(e.target === sheet) closeSheet(); });
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeSheet(); });
-// v5.206: Esc v klidovém stavu (nic otevřeného, žádný režim) = Zrušit plánování (stejně jako tlačítko; jde vrátit Zpět)
+// v5.206: Esc v klidovém stavu (nic otevřeného, žádný režim) = Ukončit plánování (stejně jako tlačítko)
 document.addEventListener('keydown', e=>{
   if(e.key !== 'Escape' || (!wps.length && !editing)) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   const busy = typing || popupOpen || joinMode || splitMode || cutoutMode || crossMode || sheet.classList.contains('open') ||
     document.body.classList.contains('pl-pickmode') || document.querySelector('.modal-overlay.open,#site-menu.open,.c-ask:not([hidden])');
   if(busy) return;
-  clearAll();
+  endPlanning();
 }, true);   // zachytávací fáze: stav se zjistí dřív, než ho ostatní Esc obsluhy změní
 function syncPrefSeg(){   // zvýrazní režim, jen když ho má celá trasa stejný
   const used = new Set(segs.filter(x=>x.mode==='route').map(x=>x.pref)), one = used.size === 1 ? [...used][0] : used.size ? '' : settings.pref;
@@ -1596,7 +1596,7 @@ async function openRouteById(id, askFirst){
   dirty = false; saveDraftSoon();
   drawOthers();
   const own = currentUser && currentUser.id === r.owner_id;
-  toast(own ? 'Trasa otevřena – můžeš ji upravit a uložit změny.' : 'Trasa otevřena jako admin (patří uživateli ' + (r.owner_display || '?') + ').', 5000);
+  if(!fromAtlas) toast(own ? 'Trasa otevřena – můžeš ji upravit a uložit změny.' : 'Trasa otevřena jako admin (patří uživateli ' + (r.owner_display || '?') + ').', 5000);
   return true;
 }
 // v5.190: GPX s více trasami nebo body – nabídka, co načíst (jedna trasa / spojit vybrané za sebou / body spojené po cestách)
@@ -1794,20 +1794,16 @@ async function doSave(overwrite){
     editing = { id:saved.id, name:saved.name, description:saved.description || '', route_type:saved.route_type,
                 owner_id: overwrite ? editing.owner_id : currentUser.id, owner_display: overwrite ? editing.owner_display : currentUser.displayName };
     saveOverlay.classList.remove('open');
-    loadRouteList();
-    // v4.13: po uložení plánovač začne novou trasu (uloženou jde vrátit tlačítkem ↶ Zpět)
+    // po uložení zpět do Atlasu na uloženou trasu (v5.300)
     pushUndo();
     segs.forEach(sg=>sg.req++);
     wps = []; segs = []; editing = null;
     changed();
     dirty = false;
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-    drawOthers();
-    if(!overwrite && saved.pointsAwarded) toast('Trasa uložena, +' + saved.pointsAwarded + ' b. Díky.', 3500);
-    if(window.CendurHeader && window.CendurHeader.refreshPoints) window.CendurHeader.refreshPoints();
-    toast(failed.length ? 'Trasa uložena, ale původní „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.'
-      : mergedFrom.length ? 'Sloučená trasa uložena, původní jsou odstraněné.'
-      : (overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.') + ' Můžeš kreslit novou trasu nebo otevřít GPX.', failed.length ? 8000 : 4500);
+    const done = failed.length ? 'Trasa uložena, ale původní „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.'
+      : mergedFrom.length ? 'Sloučená trasa uložena, původní jsou odstraněné.' : overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.';
+    leaveToAtlas({ route: saved.id, msg: done + (!overwrite && saved.pointsAwarded ? ' +' + saved.pointsAwarded + ' b.' : '') });
   }catch(e){
     msg.textContent = e.message || 'Trasu se nepodařilo uložit.';
   }finally{
@@ -1878,8 +1874,8 @@ function restoreDraft(){
   if(window.CendurHeader) window.CendurHeader.setUser(currentUser);
 
   const params = new URLSearchParams(location.search);
-  const routeId = Number(params.get('trasa'));
   const hadDraft = restoreDraft();
+  const routeId = Number(params.get('trasa')) || (!hadDraft && fromAtlas && fromAtlas.id) || 0;   // po obnovení stránky se trasa z Atlasu otevře znovu
   const listPromise = loadRouteList();
 
   if(params.get('import')){

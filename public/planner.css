@@ -353,3 +353,9 @@ body.pl-join-mode .pl-crossbar:not(.pl-joinask),body.pl-split-mode .pl-crossbar{
 @media (max-height:520px) and (orientation:landscape){body.pl-popup-open #pl-quickbar,body.pl-popup-open #pl-head{display:none;} #pl-quickbar .pl-qb-save span{display:none;}}
 /* v5.294: okno uložení se na nízkém displeji posouvá, ať jsou tlačítka dosažitelná */
 #pl-save-overlay .modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;}
+/* v5.300: Ukončit plánování – na počítači ve spodní liště, na telefonu nahoře vedle hledání (dole není místo) */
+.pl-exit{width:auto;min-width:0;padding:0 16px;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;}
+#pl-mapctl-tl .pl-exit-top{display:none;height:auto;align-self:stretch;}
+@media (max-width:1000px),(max-height:520px){ #pl-quickbar .pl-exit-bar{display:none;} #pl-mapctl-tl .pl-exit-top{display:flex;border-radius:8px;padding:0 13px;} }
+body.pl-split-mode .pl-exit,body.pl-cross-mode .pl-exit,body.pl-pickmode .pl-exit{display:none !important;}
+#pl-delete-route{grid-column:1 / -1;}

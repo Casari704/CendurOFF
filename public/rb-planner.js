@@ -663,8 +663,8 @@ function setPickMode(on){
     ? 'Klikni na trasu na mapě. Zelená = Ready, žlutá = Ke kontrole, oranžová = rozpracovaný, šedá = Auto (bez uloženého roadbooku), čárkovaná = neuložené změny.'
     : 'Klikni na trasu – vloží se nová instrukce. Body instrukcí jde přetáhnout po trase.';
   $('rb-add').hidden = on || !canEdit;
-  markerLayer.eachLayer(m => m.setOpacity && m.setOpacity(on ? 0.35 : 1));
-  if(routeLine) routeLine.setStyle({ opacity: on ? 0.35 : .95 });
+  // v5.300: při výběru jiné trasy body i čára té otevřené zmizí (kreslí ji výběr jako ostatní); „Zpět k roadbooku“ je vrátí
+  [markerLayer, routeLine, routeHit].forEach(l => { if(!l) return; if(on) map.removeLayer(l); else l.addTo(map); });
   drawAllRoutes();
   if(on && routes.length){
     const all = routes.filter(r => Array.isArray(r.points) && r.points.length > 1).map(r => L.polyline(r.points.map(p => [p[0], p[1]])).getBounds());
