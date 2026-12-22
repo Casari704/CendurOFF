@@ -1032,7 +1032,7 @@ body.ride-ui .leaflet-bottom.leaflet-left .leaflet-control{margin-left:0 !import
 /* v4.15: velká tlačítka navigace v detailu trasy */
 .detail-go{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0 6px;}
 .detail-go.one{grid-template-columns:1fr;}
-.detail-go .go-atlas,.detail-go .go-rb{appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:6px 10px;border-radius:8px;border:2px solid #111;font-family:'Exo 2',sans-serif;font-weight:800;font-size:var(--fs-lg);cursor:pointer;text-decoration:none;touch-action:manipulation;}
+.detail-go .go-atlas,.detail-go .go-rb{box-sizing:border-box;appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:6px 10px;border-radius:8px;border:2px solid #111;font-family:'Exo 2',sans-serif;font-weight:800;font-size:var(--fs-lg);cursor:pointer;text-decoration:none;touch-action:manipulation;}
 .detail-go .go-rb[hidden]{display:none;}
 .detail-go .go-atlas{background:var(--moss,#4F7048);border-color:var(--moss,#4F7048);color:#fff;}
 .detail-go .go-rb{background:#111;color:#fff;}
@@ -1105,7 +1105,7 @@ body.ride-ui.panel-open #menu-btn, body.ride-ui.panel-open #satellite-btn, body.
   .c-ask-rwb{min-height:44px;}
 }
 /* tlačítko „Dojet na trasu“ v detailu trasy */
-.detail-reach{appearance:none;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;margin:0 0 6px;padding:0 16px;border-radius:8px;border:2px solid var(--moss,#4F7048);background:#fff;color:var(--moss-dark,#2F4A22);font-family:'Exo 2',sans-serif;font-weight:700;font-size:var(--fs-md);cursor:pointer;}
+.detail-reach{appearance:none;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:38px;margin:0 0 6px;padding:0 16px;border-radius:8px;border:2px solid var(--moss,#4F7048);background:#fff;color:var(--moss-dark,#2F4A22);font-family:'Exo 2',sans-serif;font-weight:700;font-size:var(--fs-md);cursor:pointer;}
 .detail-reach:active{transform:scale(.99);}
 .detail-reach span{font-size:var(--fs-xl);line-height:1;}
 
