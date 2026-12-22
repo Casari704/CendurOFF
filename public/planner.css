@@ -155,9 +155,7 @@ body.auth-pending #app-screen{visibility:hidden;}
 .pl-grid button.pl-danger{color:#8b1111;border-color:#8b1111;}
 .pl-grid button.pl-danger:hover{background:#8b1111;color:#fff;}
 .pl-grid button.pl-danger[hidden]{display:none;}
-/* v5.200: dvojice dole – Zahodit (rudá, stejné barvy jako Odstranit trasu) a Uložit jako GPX (zelená) */
-.pl-grid button.pl-warn{color:#8b1111;border-color:#8b1111;}
-.pl-grid button.pl-warn:hover{background:#8b1111;color:#fff;}
+/* v5.200: Uložit jako GPX (zelená) */
 .pl-grid button.pl-ok{color:var(--moss-dark);border-color:var(--moss-dark);}
 .pl-grid button.pl-ok:hover{background:var(--moss-dark);color:#fff;}
 .pl-h{font-size:var(--fs-md);margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line);}

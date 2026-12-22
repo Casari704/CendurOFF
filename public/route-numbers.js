@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------
-// CendurOFF – vrstva „Čísla tras“ v Atlasu (v5.291)
+// CendurOFF – vrstva „Čísla tras“ v Atlasu (v5.291) a v plánovači (v5.296)
 // Štítek s číslem (T02A, TPT 08B …) přímo na čáře, jen u transportních tras. Číslo se bere ze začátku názvu.
 // Každá viditelná trasa má v aktuálním výřezu jeden štítek; štítky se nepřekrývají a nezajíždějí pod boční panely.
 // Vrstva nic nestahuje, ve výchozím stavu je vypnutá.
@@ -28,8 +28,8 @@
   // viditelné kusy trasy jako body po STEP px; end = opravdový začátek / konec trasy
   function runsOf(r, size){
     const pad = 40, pts = r.points, runs = [];
-    if(!r._bb){ let s = 90, n = -90, w = 180, e = -180; pts.forEach(p => { if(p[0] < s) s = p[0]; if(p[0] > n) n = p[0]; if(p[1] < w) w = p[1]; if(p[1] > e) e = p[1]; }); r._bb = [s, n, w, e]; }
-    const b = map.getBounds().pad(.1), bb = r._bb;
+    if(!r._numBox){ let s = 90, n = -90, w = 180, e = -180; pts.forEach(p => { if(p[0] < s) s = p[0]; if(p[0] > n) n = p[0]; if(p[1] < w) w = p[1]; if(p[1] > e) e = p[1]; }); r._numBox = [s, n, w, e]; }
+    const b = map.getBounds().pad(.1), bb = r._numBox;
     if(bb[0] > b.getNorth() || bb[1] < b.getSouth() || bb[2] > b.getEast() || bb[3] < b.getWest()) return runs;
     const S = b.getSouth(), N = b.getNorth(), W = b.getWest(), E = b.getEast();
     let run = null, prev = null, prevIn = false;
@@ -174,7 +174,7 @@
       group = L.layerGroup().addTo(map);
       addToggle(menu);
       map.on('moveend zoomend resize', later);
-      map.on('layeradd layerremove', e => { if(!busy && e.layer instanceof L.Polyline) later(); });   // filtr typů, skrytí trasy, nové načtení
+      map.on('layeradd layerremove', e => { if(!busy && e.layer instanceof L.Polyline && !/^(pl-route|casing-449)$/.test(e.layer.options.pane)) later(); });   // filtr typů, skrytí trasy, nové načtení
       // otevření / zavření bočního panelu: až dojede animace, štítky se přeskládají
       const mo = new MutationObserver(() => setTimeout(later, 350));
       ['route-list', 'detail-panel'].forEach(id => { const el = document.getElementById(id); if(!el) return; mo.observe(el, { attributes: true, attributeFilter: ['class'] }); el.addEventListener('transitionend', e => { if(e.target === el) later(); }); });

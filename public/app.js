@@ -646,9 +646,8 @@ function initMap(){
   map.on('zoomend', () => navZoomEnd());   // v5.179: ruční změna přiblížení při navigaci se zapamatuje
   window.CendurZoom.indicator(map, 'zoom-in-btn');   // v5.153: indikátor úrovně přiblížení (mapa vzniká až po přihlášení, proto tady)
   baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
-  baseCtl.bindButton(document.getElementById('satellite-btn'), openLayerMenu);
-  baseCtl.renderMenu(document.getElementById('layer-menu'));
-  if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(document.getElementById('layer-menu'));
+  baseCtl.bindButton(document.getElementById('satellite-btn'), mapMenu.open);
+  CendurMapMenu.base(mapMenu, baseCtl);
   // v5.09: hledání míst (Mapy.com + OpenStreetMap) – po výběru nabídka navigace, stejná jako po dlouhém stisku
   const placeSearch = window.CendurSearch.init({
     map, button: document.getElementById('search-btn'), className: 'atlas',
@@ -2057,31 +2056,10 @@ if(RIDE_MQ.addEventListener) RIDE_MQ.addEventListener('change', applyRideUi); el
 // v3.8: tlačítko 🗺/🛰 přepíná podkladovou mapu (klepnutí); podržením se otevře nabídka
 // dalších vrstev (benzínky, CHKO – doplní je fuel.js / chko.js)
 const satelliteBtn = document.getElementById('satellite-btn');
-document.body.insertAdjacentHTML('beforeend', `<div id="layer-menu" role="menu">
-  <div class="layer-menu-title">Změnit mapu</div>
-</div>`);
-const layerMenu = document.getElementById('layer-menu');
 const mapsBtn = document.getElementById('maps-btn');
-function openLayerMenu(){ placeLayerMenu(); layerMenu.classList.add('open'); }
-function placeLayerMenu(){
-  // nabídka se otevře pod / vedle tlačítka „Změnit mapu“
-  const anchor = mapsBtn || satelliteBtn;   // (offsetParent u fixních tlačítek je null, proto se nepoužívá)
-  const r = anchor.getBoundingClientRect();
-  const w = layerMenu.offsetWidth || 290;
-  // telefon na výšku (tlačítka jsou ve sloupci vlevo): nabídka vedle tlačítka, ať tlačítko zůstane vidět a jde jím nabídku zavřít
-  const side = document.body.classList.contains('ride-ui') && window.innerHeight > window.innerWidth;
-  const left = side ? Math.min(Math.round(r.right + 8), Math.max(8, window.innerWidth - w - 8)) : Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8));
-  layerMenu.style.left = left + 'px';
-  layerMenu.style.right = 'auto';
-  layerMenu.style.top = Math.round(side ? r.top : r.bottom + 8) + 'px';
-  layerMenu.style.maxHeight = Math.max(160, window.innerHeight - parseFloat(layerMenu.style.top) - 8) + 'px';
-  layerMenu.style.overflowY = 'auto';
-}
-if(mapsBtn) mapsBtn.addEventListener('click', e => { e.stopPropagation(); if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open'); else openLayerMenu(); });
-document.addEventListener('click', (e)=>{
-  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== satelliteBtn && !(mapsBtn && mapsBtn.contains(e.target))) layerMenu.classList.remove('open');
-});
-window.addEventListener('resize', ()=>{ if(layerMenu.classList.contains('open')) placeLayerMenu(); });
+// telefon na výšku v jízdě (tlačítka jsou ve sloupci vlevo): nabídka vedle tlačítka, ať tlačítko zůstane vidět a jde jím nabídku zavřít
+const mapMenu = CendurMapMenu.create({ button: mapsBtn, keep: satelliteBtn, side: () => document.body.classList.contains('ride-ui') && window.innerHeight > window.innerWidth });   // v5.296: public/map-menu.js
+const layerMenu = mapMenu.el;
 
 function ensureGpsMarker(latlng, accuracy){
   if(!gpsMarker){
@@ -3715,15 +3693,8 @@ async function enterApp(){
   setTimeout(()=>map.invalidateSize(), 50);
   if(!enterApp._fuelBound){
     enterApp._fuelBound = true;
-    if(window.CendurFuel) CendurFuel.attach(map, layerMenu);
-    if(window.CendurChko) CendurChko.attach(map, layerMenu);
-    if(window.CendurOsmPoints) CendurOsmPoints.attach(map, layerMenu);
-    if(window.CendurIssues) CendurIssues.addToggle(layerMenu);
-    if(window.CendurPlaces){ CendurPlaces.addToggle(layerMenu); CendurPlaces.attach(map); }
-    if(window.CendurRouteNumbers) CendurRouteNumbers.attach(map, layerMenu, () => Object.keys(layersById).filter(id => routesCache[id] && map.hasLayer(layersById[id])).map(id => routesCache[id]), () => navOn, () => lastLatLng);   // v5.291
-    if(window.CendurGrid) CendurGrid.attach(map, layerMenu);
-    if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
-    if(window.CendurIssues) CendurIssues.attach({ map, user: () => currentUser, routes: () => routesCache, pos: () => lastLatLng, toast });
+    CendurMapMenu.layers(mapMenu, { map, user: () => currentUser, routes: () => routesCache, pos: () => lastLatLng, nav: () => navOn, toast,
+      visible: () => Object.keys(layersById).filter(id => routesCache[id] && map.hasLayer(layersById[id])).map(id => routesCache[id]) });
   }
   positionFloatingMapButtons();
   setTimeout(positionFloatingMapButtons, 100);

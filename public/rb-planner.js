@@ -88,27 +88,9 @@ const map = L.map('rb-map', { zoomControl:false }).setView([49.8711, 17.8756], 1
 window.CendurZoom.bind(map, { in1:'rb-zoom-in', out1:'rb-zoom-out' }, { min:3, max:19 });
 window.CendurZoom.indicator(map, 'rb-zoom-in');
 const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 2500) });
-const mapsBtn = $('rb-maps-btn');
-document.body.insertAdjacentHTML('beforeend', '<div id="layer-menu" role="menu"><div class="layer-menu-title">Změnit mapu</div></div>');
-const layerMenu = $('layer-menu');
-function placeLayerMenu(){
-  const r = mapsBtn.getBoundingClientRect(), w = layerMenu.offsetWidth || 290;
-  layerMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth-w-8)) + 'px';
-  layerMenu.style.right = 'auto'; layerMenu.style.top = (r.bottom+8) + 'px';
-  layerMenu.style.maxHeight = Math.max(160, window.innerHeight-r.bottom-16) + 'px';
-  layerMenu.style.overflowY = 'auto';
-}
-baseCtl.renderMenu(layerMenu);
-if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(layerMenu);
-mapsBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open');
-  else { placeLayerMenu(); layerMenu.classList.add('open'); }
-});
-document.addEventListener('click', e => {
-  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && !mapsBtn.contains(e.target)) layerMenu.classList.remove('open');
-});
-window.addEventListener('resize', () => { if(layerMenu.classList.contains('open')) placeLayerMenu(); });
+const mapMenu = CendurMapMenu.create({ button: $('rb-maps-btn') });   // v5.296: public/map-menu.js
+CendurMapMenu.base(mapMenu, baseCtl);
+const layerMenu = mapMenu.el;
 
 // Sdílená GPS služba – modrá tečka a vycentrování aktuální polohy.
 let meArrow=null, meWatch=null, meCenterNext=false;

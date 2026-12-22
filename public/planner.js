@@ -453,7 +453,8 @@ function requestRoute(seg){
 // ---------------------------------------------------------------
 // Mapa
 // ---------------------------------------------------------------
-const map = L.map('map', { zoomControl:false }).setView([49.8711, 17.8756], 12);
+const HOME_VIEW = { center:[49.8711, 17.8756], zoom:12 };   // úvodní mapa plánovače
+const map = L.map('map', { zoomControl:false }).setView(HOME_VIEW.center, HOME_VIEW.zoom);
 window.CendurPlannerMap = map;   // pro testy / ladění
 // v3.8: podkladové mapy – turistická Mapy.com a satelit (public/basemaps.js), společné s Atlasem
 const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
@@ -462,35 +463,12 @@ const baseCtl = window.CendurMaps.attach(map, { toast: t => toast(t, 1800) });
 // v3.6: společná funkce přibližování (public/zoom.js)
 window.CendurZoom.bind(map, { in1:'pl-zoom-in', out1:'pl-zoom-out' }, { min:3, max:19 });
 window.CendurZoom.indicator(map, 'pl-zoom-in');
-const layersBtn = document.getElementById('pl-layers-btn');
-document.body.insertAdjacentHTML('beforeend', `<div id="layer-menu" role="menu">
-  <div class="layer-menu-title">Změnit mapu</div>
-</div>`);
-const layerMenu = document.getElementById('layer-menu');
-// klepnutí = přepnout Mapy.com / satelit, podržení = benzínky, CHKO
-baseCtl.bindButton(layersBtn, ()=>{ placeLayerMenu(); layerMenu.classList.add('open'); });
-baseCtl.renderMenu(layerMenu);
-if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(layerMenu);   // v5.154: přepínač veřejné / soukromé trasy
-const mapsBtn = document.getElementById('pl-maps-btn');
-function placeLayerMenu(){
-  // nabídka se otevře pod tlačítkem „Změnit mapu“ (vlevo nahoře)
-  const r = mapsBtn.getBoundingClientRect(), w = layerMenu.offsetWidth || 290;
-  layerMenu.style.left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8)) + 'px';
-  layerMenu.style.right = 'auto';
-  layerMenu.style.top = Math.round(r.bottom + 8) + 'px';
-  layerMenu.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 16) + 'px';
-  layerMenu.style.overflowY = 'auto';
-}
-mapsBtn.addEventListener('click', e => { e.stopPropagation(); if(layerMenu.classList.contains('open')) layerMenu.classList.remove('open'); else { placeLayerMenu(); layerMenu.classList.add('open'); } });
-document.addEventListener('click', (e)=>{
-  if(layerMenu.classList.contains('open') && !layerMenu.contains(e.target) && e.target !== layersBtn && !mapsBtn.contains(e.target)) layerMenu.classList.remove('open');
-});
-window.addEventListener('resize', ()=>{ if(layerMenu.classList.contains('open')) placeLayerMenu(); });
-if(window.CendurFuel) CendurFuel.attach(map, layerMenu);
-if(window.CendurChko) CendurChko.attach(map, layerMenu);
-if(window.CendurGrid) CendurGrid.attach(map, layerMenu);
-if(window.CendurOsmPoints) CendurOsmPoints.attach(map, layerMenu);
-if(window.CendurRouteAlpha) CendurRouteAlpha.attach(layerMenu);
+// v5.296: nabídka map a vrstev je společná s Atlasem (public/map-menu.js)
+const mapMenu = CendurMapMenu.create({ button: document.getElementById('pl-maps-btn') });
+CendurMapMenu.base(mapMenu, baseCtl);
+const shownRoutes = () => allRoutes.filter(r => !(editing && Number(editing.id) === Number(r.id)) && !joinedHidden.has(Number(r.id)));
+CendurMapMenu.layers(mapMenu, { map, visible: shownRoutes, user: () => currentUser, routes: () => Object.fromEntries(allRoutes.map(r => [r.id, r])),
+  pos: () => meArrow && meArrow.latlng ? [meArrow.latlng.lat, meArrow.latlng.lng] : null, nav: () => false, toast });
 
 map.createPane('pl-others').style.zIndex = 405;
 map.createPane('pl-route').style.zIndex = 450;
@@ -1048,14 +1026,24 @@ function reverseRoute(){
   toast('Směr trasy otočen.');
 }
 
+// v5.296: Zrušit plánování = zpět na úvodní mapu plánovače: prázdný plán, všechny trasy zase v mapě (i ta, co se upravovala).
+// Uložená trasa se nemění. Ptá se jen při neuložených změnách; omylem zrušený plán vrátí ↶ Zpět.
 function clearAll(){
-  if(!wps.length && !editing) return;
-  if(!confirm('Vymazat celou trasu z plánovače? (Krok jde vrátit tlačítkem Zpět.)')) return;
-  pushUndo();
-  joinedHidden.clear();
-  segs.forEach(s=>s.req++);
-  wps = []; segs = []; editing = null;
-  changed();
+  if(wps.length || editing){
+    if(dirty && wps.length && !confirm(editing && editing.id
+      ? 'Zrušit plánování? Neuložené změny trasy „' + (editing.name || 'trasa') + '“ se neuloží, uložená trasa zůstane beze změny.'
+      : 'Zrušit plánování? Rozpracovaná trasa se neuloží.')) return;
+    pushUndo();
+    joinedHidden.clear();
+    segs.forEach(s=>s.req++);
+    wps = []; segs = []; editing = null;
+    changed(); dirty = false;
+    try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+    drawOthers();
+    toast('Plánování zrušeno. Klepni do mapy a kresli novou trasu, nebo klepni na trasu a uprav ji.', 4500);
+  }
+  map.closePopup();
+  map.setView(HOME_VIEW.center, HOME_VIEW.zoom);
 }
 
 function rerouteAll(){
@@ -1177,10 +1165,8 @@ function drawArrows(){
   if(settings.showRoutes || joinMode){
     const view = map.getBounds().pad(0.1);
     let left = 150;
-    for(const r of allRoutes){
+    for(const r of shownRoutes()){
       if(left <= 0) break;
-      if(editing && Number(editing.id) === Number(r.id)) continue;
-      if(joinedHidden.has(Number(r.id))) continue;
       const p = r.points;
       if(!p || p.length < 2) continue;
       if(!r._bb){ let a = 90, b = 90 * -1, c = 180, d = -180; for(let k = 0; k < p.length; k += Math.max(1, Math.floor(p.length / 300))){ a = Math.min(a, p[k][0]); b = Math.max(b, p[k][0]); c = Math.min(c, p[k][1]); d = Math.max(d, p[k][1]); } r._bb = L.latLngBounds([a, c], [b, d]); }
@@ -1219,7 +1205,7 @@ function renderSegs(){
 function renderWps(){
   wpLayer.clearLayers();
   wps.forEach((w,i)=>{
-    const m = L.marker([w.lat, w.lng], { icon:wpIcon(i), draggable:true, autoPan:true, zIndexOffset: (i===0||i===wps.length-1) ? 1000 : 0 }).addTo(wpLayer);
+    const m = L.marker([w.lat, w.lng], { icon:wpIcon(i), draggable:true, autoPan:true, zIndexOffset: (i===0||i===wps.length-1) ? 2000 : 1000 }).addTo(wpLayer);
     m.on('drag', e=>{
       // náhled: sousední úseky během tažení rovnou čarou
       const ll = e.target.getLatLng();
@@ -1457,7 +1443,7 @@ document.getElementById('pl-head').addEventListener('click', openSheet);
 document.getElementById('pl-sheet-close').addEventListener('click', closeSheet);
 sheet.addEventListener('click', e=>{ if(e.target === sheet) closeSheet(); });
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeSheet(); });
-// v5.206: Esc v klidovém stavu (nic otevřeného, žádný režim) = Zahodit trasu (se stejným potvrzením jako tlačítko; jde vrátit Zpět)
+// v5.206: Esc v klidovém stavu (nic otevřeného, žádný režim) = Zrušit plánování (stejně jako tlačítko; jde vrátit Zpět)
 document.addEventListener('keydown', e=>{
   if(e.key !== 'Escape' || (!wps.length && !editing)) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -1558,9 +1544,7 @@ function drawOthers(){
   scheduleArrows();
   othersLayer.clearLayers();
   if(!settings.showRoutes && !joinMode) return;
-  allRoutes.forEach(r=>{
-    if(editing && Number(editing.id)===Number(r.id)) return;
-    if(joinedHidden.has(Number(r.id))) return; // upravovaná trasa se kreslí jako plán
+  shownRoutes().forEach(r=>{   // upravovaná trasa se kreslí jako plán
     const color = (ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).color;
     const ll = r.points.map(p=>[p[0],p[1]]);
     const line = L.polyline(ll, { pane:'pl-others', color, weight:4, opacity:0.7, interactive:false }).addTo(othersLayer);

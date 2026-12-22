@@ -16,9 +16,9 @@
 <title>CendurOFF GPX planner</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.295">
-<link rel="stylesheet" href="public/planner.css?v=5.295">
-<link rel="stylesheet" href="public/theme.css?v=5.295">
+<link rel="stylesheet" href="public/style.css?v=5.296">
+<link rel="stylesheet" href="public/planner.css?v=5.296">
+<link rel="stylesheet" href="public/theme.css?v=5.296">
 </head>
 <body class="planner-page auth-pending">
 
@@ -98,7 +98,7 @@
       <button type="button" id="pl-cutout">✂ Vyříznout úsek</button>
       <button type="button" id="pl-reverse">⇄ Otočit směr</button>
       <button type="button" id="pl-cross">✂ Přepojit křížení</button>
-      <button type="button" id="pl-clear" class="pl-warn">Zahodit trasu</button>
+      <button type="button" id="pl-clear">✕ Zrušit plánování</button>
       <button type="button" id="pl-download" class="pl-ok">⬇ Uložit jako GPX</button>
       <button type="button" id="pl-delete-route" class="pl-danger" hidden>Odstranit trasu</button>
     </div>
@@ -120,6 +120,7 @@
         <li><b>Klepnutí na čáru trasy</b> vloží nový bod.</li>
         <li><b>Klepnutí na bod</b> – smazat bod, vybrat pro úsek Offroad / Silnice / Rovně, <b>✂ smazat začátek nebo konec trasy</b>.</li>
         <li><b>Rozdělit na dvě</b> (v nabídce ⋯) – klepni na místo v trase a obě části pojmenuj. Původní trasa se po uložení odstraní.</li>
+        <li><b>Zrušit plánování</b> (nebo klávesa Esc) – zavře rozpracovanou trasu a vrátí úvodní mapu. Uložená trasa se nezmění.</li>
         <li><b>Připojit trasu</b> – spojí dvě trasy do jedné. Původní se po uložení odstraní.</li>
         <li><b>Klepnutí na jinou trasu</b> – <b>Upravit tuto trasu</b> (svoje trasy, admin všechny).</li>
         <li><b>↶ ↷</b> dole – krok zpět / znovu.</li>
@@ -162,24 +163,28 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.295"></script>
-<script src="public/errors.js?v=5.295"></script>
-<script src="public/rider.js?v=5.295"></script>
-<script src="public/header.js?v=5.295"></script>
-<script src="public/pwa.js?v=5.295"></script>
-<script src="public/planner-profile.js?v=5.295"></script>
-<script src="public/regiondata.js?v=5.295"></script>
-<script src="public/fuel.js?v=5.295"></script>
-<script src="public/osmpoints.js?v=5.295"></script>
-<script src="public/chko.js?v=5.295"></script>
-<script src="public/grid-layer.js?v=5.295"></script>
-<script src="public/zoom.js?v=5.295"></script>
-<script src="public/basemaps.js?v=5.295"></script>
-<script src="public/placesearch.js?v=5.295"></script>
-<script src="public/route-alpha.js?v=5.295"></script>
-<script src="public/status.js?v=5.295"></script>
-<script src="public/gps.js?v=5.295"></script>
-<script src="public/difficulty.js?v=5.295"></script>
-<script src="public/planner.js?v=5.295"></script>
+<script src="public/config.js?v=5.296"></script>
+<script src="public/errors.js?v=5.296"></script>
+<script src="public/rider.js?v=5.296"></script>
+<script src="public/header.js?v=5.296"></script>
+<script src="public/pwa.js?v=5.296"></script>
+<script src="public/planner-profile.js?v=5.296"></script>
+<script src="public/regiondata.js?v=5.296"></script>
+<script src="public/fuel.js?v=5.296"></script>
+<script src="public/osmpoints.js?v=5.296"></script>
+<script src="public/chko.js?v=5.296"></script>
+<script src="public/issues.js?v=5.296"></script>
+<script src="public/places-layer.js?v=5.296"></script>
+<script src="public/route-numbers.js?v=5.296"></script>
+<script src="public/grid-layer.js?v=5.296"></script>
+<script src="public/zoom.js?v=5.296"></script>
+<script src="public/basemaps.js?v=5.296"></script>
+<script src="public/map-menu.js?v=5.296"></script>
+<script src="public/placesearch.js?v=5.296"></script>
+<script src="public/route-alpha.js?v=5.296"></script>
+<script src="public/status.js?v=5.296"></script>
+<script src="public/gps.js?v=5.296"></script>
+<script src="public/difficulty.js?v=5.296"></script>
+<script src="public/planner.js?v=5.296"></script>
 </body>
 </html>
