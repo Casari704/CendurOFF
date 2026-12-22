@@ -1415,3 +1415,7 @@ body.ride-ui .nav-grid .nav-pos{ position:fixed; z-index:960; width:var(--rb); h
 .detail-go .t{min-width:0;}
 .detail-go small{font-size:var(--fs-xs);}
 @media (max-width:480px){ .detail-go .go-atlas,.detail-go .go-rb{font-size:var(--fs-sm);gap:5px;padding:6px 6px;} .detail-go small{font-size:10px;} }
+
+/* v5.277: Dojet na trasu – menší písmo a nižší tlačítko */
+.detail-reach{font-size:var(--fs-sm);min-height:32px;padding:0 14px;}
+.detail-reach span{font-size:var(--fs-lg);}
