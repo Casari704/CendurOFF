@@ -154,7 +154,9 @@ main.mapwrap{flex:1;position:relative;overflow:hidden;}
   transform:translateX(100%);transition:transform .25s ease;
 }
 #detail-panel.open{transform:translateX(0);}
-.detail-inner{padding:22px;height:100%;overflow-y:auto;}
+.detail-inner{padding:22px;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;}   /* v5.274: panel se nesmí posouvat do stran */
+.detail-inner > *{max-width:100%;}
+.detail-go .go-atlas,.detail-go .go-rb{min-width:0;}
 .detail-close{float:right;background:none;border:none;font-size:var(--fs-xl);color:var(--ink-soft);line-height:1;}
 .detail-inner h2{margin:6px 0 4px;font-size:var(--fs-xl);}
 .detail-owner{font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:14px;}
@@ -444,7 +446,7 @@ select:focus{outline:2px solid var(--moss);outline-offset:1px;}
      závislé (viz app.js): otevření jednoho automaticky zavře ten druhý, ať se
      nikdy nepřekrývají jejich vysouvací jazýčky ani obsah. */
   #route-list{width:86vw;max-width:360px;}
-  #detail-panel{width:92vw;max-width:420px;}
+  #detail-panel{width:86vw;max-width:420px;}   /* v5.274: stejná šířka jako panel tras vlevo → jazýček má stejné odsazení od kraje */
 
   header.topbar{padding:6px 10px;gap:6px;min-height:48px;}
   header.topbar .brand{font-size:var(--fs-md);}
@@ -1028,7 +1030,7 @@ body.ride-ui .leaflet-bottom.leaflet-left .leaflet-control{margin-left:0 !import
 /* v4.14: stav roadbooku v detailu trasy */
 .detail-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
 /* v4.15: velká tlačítka navigace v detailu trasy */
-.detail-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px;}
+.detail-go{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0 6px;}
 .detail-go.one{grid-template-columns:1fr;}
 .detail-go .go-atlas,.detail-go .go-rb{appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:6px 10px;border-radius:8px;border:2px solid #111;font-family:'Exo 2',sans-serif;font-weight:800;font-size:var(--fs-lg);cursor:pointer;text-decoration:none;touch-action:manipulation;}
 .detail-go .go-rb[hidden]{display:none;}
