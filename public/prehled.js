@@ -5,6 +5,7 @@
   'use strict';
   const API = window.CENDUROFF_API_URL || '';
   const COLORS = { transport:'#00C853', cenduro:'#FF8800', offroad:'#FF1744' };
+  const COLOR_HOVER = '#7EB6FF';   // stejná jako při najetí myší v Atlasu
   const ORDER = ['offroad', 'cenduro', 'transport'];   // transportní nahoře, jako v Atlasu
   const $ = id => document.getElementById(id);
   const msg = $('pv-msg'), cv = $('pv-cv');
@@ -84,7 +85,7 @@
   }
   const overlap = (a, b, pad) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
-  function render(ctx, W, H, k){   // k = násobek pro ostřejší export
+  function render(ctx, W, H, k, hot){   // k = násobek pro ostřejší export, hot = trasa pod myší (do PNG se nezvýrazňuje)
     ctx.clearRect(0, 0, W * k, H * k);
     const pres = prefixes(), only = $('pv-only').checked;
     const list = routes.filter(r => !typeOff.has(typeOf(r))).map(r => ({ r, label: labelOf(r.name, pres) })).filter(x => !only || x.label);
@@ -98,6 +99,11 @@
         pathOn(ctx, pts, k); ctx.strokeStyle = COLORS[type] || COLORS.offroad; ctx.lineWidth = 4 * k; ctx.stroke();
       });
     });
+    const hd = hot && drawn.find(d => d.x.r === hot);   // v5.285: trasa pod myší světle modře a nad ostatními (barva a tloušťka jako v Atlasu)
+    if(hd){
+      pathOn(ctx, hd.pts, k); ctx.strokeStyle = 'rgba(16,24,16,.30)'; ctx.lineWidth = 8.2 * k; ctx.stroke();
+      pathOn(ctx, hd.pts, k); ctx.strokeStyle = COLOR_HOVER; ctx.lineWidth = 6 * k; ctx.stroke();
+    }
     // v5.273: začátek a konec každé trasy – malá černá tečka o šířce čáry (poznat, kde trasa končí a kde navazuje jiná)
     ctx.fillStyle = '#000';
     drawn.forEach(d => { const n = d.pts.length; [[0, 1], [n - 2, n - 1]].forEach(i => { ctx.beginPath(); ctx.arc(d.pts[i[0]] * k, d.pts[i[1]] * k, 2.3 * k, 0, 6.2832); ctx.fill(); }); });
@@ -117,20 +123,22 @@
       if(!pick){ const off = [[0, -h * 1.15], [0, h * 1.15], [w * .9, 0], [-w * .9, 0]];
         outer: for(const f of fr){ const c = pointAt(d.pts, f); for(const o of off){ pick = tryBox(c, o[0], o[1]); if(pick) break outer; } } }
       if(!pick){ hidden++; return; }
-      placed.push(pick.box);
+      pick.box.r = d.x.r; placed.push(pick.box);
       const b = pick.box, rad = 4 * k;
       ctx.beginPath(); ctx.moveTo(b.x + rad, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, rad); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, rad); ctx.arcTo(b.x, b.y + b.h, b.x, b.y, rad); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, rad); ctx.closePath();
       ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.lineWidth = 1.6 * k; ctx.strokeStyle = '#1E2A1E'; ctx.stroke();
       ctx.fillStyle = '#1E2A1E'; ctx.fillText(d.x.label, b.x + b.w / 2, b.y + b.h / 2 + .5 * k);
     });
-    return { routes: drawn.length, labels: labeled.length - hidden, hidden };
+    return { routes: drawn.length, labels: labeled.length - hidden, hidden, drawn, placed };
   }
 
+  let hot = null, last = null;   // v5.285: trasa pod myší a poslední vykreslení (pro hledání trasy pod myší)
   function redraw(){
     const s = map.getSize(), dpr = window.devicePixelRatio || 1;
     cv.width = s.x * dpr; cv.height = s.y * dpr; cv.style.width = s.x + 'px'; cv.style.height = s.y + 'px';
-    const st = render(cv.getContext('2d'), s.x, s.y, dpr);
+    const st = render(cv.getContext('2d'), s.x, s.y, dpr, hot);
+    last = { drawn: st.drawn, placed: st.placed, dpr };
     $('pv-info').textContent = routes.length ? (st.routes + ' tras, ' + st.labels + ' s označením' + (st.hidden ? ' · ' + st.hidden + ' štítků se nevešlo, přibliž mapu' : '')) : '';
   }
   let raf = 0;
@@ -138,6 +146,40 @@
   map.on('move zoom resize', later);
   // v5.284: lišta se po načtení může zalomit na víc řádků – mapa i plátno se přizpůsobí zbylé výšce (jinak posuvníky okna)
   if(window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({ pan:false })).observe($('pv-wrap'));
+
+  // ---------- najetí myší (v5.285): trasa pod myší (čára nebo její štítek) zmodrá a ukáže se její název ----------
+  const tip = $('pv-tip'), HIT = 6;
+  function routeAt(x, y){
+    if(!last) return null;
+    const X = x * last.dpr, Y = y * last.dpr;
+    const box = last.placed.find(b => X >= b.x && X <= b.x + b.w && Y >= b.y && Y <= b.y + b.h);
+    if(box) return box.r;
+    let best = null, bd = HIT * HIT;
+    for(const d of last.drawn){
+      const p = d.pts;
+      for(let i = 2; i < p.length; i += 2){
+        const ax = p[i - 2], ay = p[i - 1], dx = p[i] - ax, dy = p[i + 1] - ay, l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+        const ex = ax + t * dx - x, ey = ay + t * dy - y, q = ex * ex + ey * ey;
+        if(q <= bd){ bd = q; best = d.x.r; }   // při shodě vyhrává trasa kreslená výš
+      }
+    }
+    return best;
+  }
+  function setHot(r, p){
+    if(r !== hot){
+      hot = r; later();
+      tip.hidden = !r; tip.textContent = '';
+      if(r){ const b = document.createElement('b'); b.textContent = r.name || ''; tip.append(b, document.createElement('br'), CendurDiff.LABEL[typeOf(r)]); }
+    }
+    if(r && p){
+      const s = map.getSize(), w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.max(4, p.x + 14 + w > s.x ? p.x - 14 - w : p.x + 14) + 'px';
+      tip.style.top = Math.max(4, Math.min(s.y - h - 4, p.y - h / 2)) + 'px';
+    }
+  }
+  map.on('mousemove', e => { if(!map.dragging.moving()) setHot(routeAt(e.containerPoint.x, e.containerPoint.y), e.containerPoint); });
+  map.on('mouseout dragstart zoomstart', () => setHot(null));
 
   // ---------- uložení PNG ----------
   function save(){

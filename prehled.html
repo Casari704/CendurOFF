@@ -6,7 +6,7 @@
 <title>CendurOFF Přehled tras</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="public/theme.css?v=5.284">
+<link rel="stylesheet" href="public/theme.css?v=5.285">
 <style>
   html,body{height:100%;margin:0;}
   body{display:flex;flex-direction:column;background:#E9E2CB;font-family:'Exo 2',system-ui,sans-serif;color:#1E2A1E;}
@@ -25,6 +25,8 @@
   #pv-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
   #pv-map{position:absolute;inset:0;background:#DDE6D0;}
   #pv-cv{position:absolute;inset:0;pointer-events:none;z-index:500;}
+  #pv-tip{position:absolute;z-index:550;pointer-events:none;white-space:nowrap;font-size:var(--fs-xs);background:#1E2A1E;color:#EFEAD8;padding:6px 10px;border-radius:4px;}
+  #pv-tip[hidden]{display:none;}
   #pv-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;background:rgba(255,255,255,.92);padding:10px 16px;border-radius:8px;font-size:var(--fs-sm);}
   #pv-msg[hidden]{display:none;}
   .leaflet-control-attribution{font-size:10px;}
@@ -53,10 +55,10 @@
   <button class="pv-btn" id="pv-save" type="button">Stáhnout PNG</button>
   <span class="pv-info" id="pv-info"></span>
 </div>
-<div id="pv-wrap"><div id="pv-map"></div><canvas id="pv-cv"></canvas><div id="pv-msg">Načítám trasy…</div></div>
+<div id="pv-wrap"><div id="pv-map"></div><canvas id="pv-cv"></canvas><div id="pv-tip" hidden></div><div id="pv-msg">Načítám trasy…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.284"></script>
-<script src="public/difficulty.js?v=5.284"></script>
-<script src="public/prehled.js?v=5.284"></script>
+<script src="public/config.js?v=5.285"></script>
+<script src="public/difficulty.js?v=5.285"></script>
+<script src="public/prehled.js?v=5.285"></script>
 </body>
 </html>
