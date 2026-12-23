@@ -41,6 +41,7 @@
     const r = e && e.reason;
     if(r && (r.needsLogin || r.name === 'AbortError')) return;   // očekávané (přihlášení, zrušený požadavek)
     if(r && r.offline) return;                                    // bez signálu
+    if(/ViewTransition|Transition was (aborted|skipped)/i.test(String(r && r.message || r))) return;   // v5.311: prohlížeč zrušil přechod mezi stránkami – nic se nestalo, jen se neprolnuly
     report(r && r.message ? r.message : String(r), r && r.stack);
   });
   // v4.58: server omezuje nepřihlášené na mapová data; po vyčerpání limitu odpoví 429 s needsLogin

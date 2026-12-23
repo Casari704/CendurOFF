@@ -833,9 +833,12 @@ function joinApply(){
   for(let j=0;j<idx.length-1;j++) nsegs.push(newSeg('raw', pts.slice(idx[j], idx[j+1]+1)));
   pushUndo();
   const link = newSeg(o.d < 15 ? 'straight' : settings.drawMode);
-  if(o.end){ wps = wps.concat(nw); segs = segs.concat([link], nsegs); }
+  // v5.311: do prázdného plánu se připojuje bez spojnice (jinak by segmentů bylo o jeden víc než úseků a plánovač spadl na wps[i+1].lat)
+  const emptyPlan = wps.length === 0;
+  if(emptyPlan){ wps = nw; segs = nsegs; }
+  else if(o.end){ wps = wps.concat(nw); segs = segs.concat([link], nsegs); }
   else { wps = nw.concat(wps); segs = nsegs.concat([link], segs); }
-  if(link.mode === 'route') requestRoute(link);
+  if(!emptyPlan && link.mode === 'route') requestRoute(link);
   // spojená trasa se uloží jako nová a teprve po uložení se původní přesunou do archivu (doSave → archiveOriginals)
   const merged = originalsOf(editing).concat([{ id:Number(r.id), name:r.name || 'trasa', owner:r.owner_display || '', own:Number(r.owner_id) === Number(currentUser && currentUser.id) }]).filter((m, i, a)=> a.findIndex(x=>x.id === m.id) === i);
   if(editing && editing.id) joinedHidden.add(Number(editing.id));
