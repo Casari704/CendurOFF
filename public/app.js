@@ -1451,6 +1451,7 @@ async function openDetail(id){
     <div class="detail-owner">Přidal(a) ${window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(route.owner_id, route.owner_display) : escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
     ${renderRatingBlock(route)}
+    ${photos.length ? `<div class="photo-grid">${photoSlots}</div>` : ''}
     ${renderReviewsBlock(reviews)}
     ${isOwner ? `
       <div class="edit-route-form" id="edit-route-form" style="display:none;">
@@ -1489,7 +1490,6 @@ async function openDetail(id){
       <h3>Výškový profil</h3>
       ${renderElevationProfile(route.points)}
     </div>
-    <div class="photo-grid">${photoSlots}</div>
     ${currentUser && currentUser.role === 'admin' ? '<div class="admin-stats" id="admin-stats"><h3>Projetí trasy <span class="admin-tag">admin</span></h3><p class="hint">Načítám…</p></div>' : ''}
     ${isOwner ? `
       <div class="owner-controls">
