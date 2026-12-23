@@ -1500,7 +1500,7 @@ async function openDetail(id){
         ${photos.length>=3 ? '<p class="hint">Všechny 3 sloty jsou obsazené.</p>' : ''}
         <button class="ghost-btn" id="edit-route-btn" style="width:100%;margin-top:14px;">Upravit vlastnosti trasy</button>
         <h3 style="margin-top:18px;">Nahradit GPX soubor</h3>
-        <p class="hint">Nahrajte aktuálnější GPX - nahradí body, vzdálenost i převýšení současné trasy (název a popis zůstanou).</p>
+        <p class="hint">Nahraj aktuální GPX, třeba ze záznamu stopaře, a ušetři si práci s úpravami.</p>
         <input type="file" id="replace-gpx-input" accept=".gpx">
         <button class="danger-btn" id="delete-route-btn">Smazat trasu</button>
       </div>` : ''}
