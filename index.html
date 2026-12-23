@@ -16,9 +16,9 @@
 <title>CendurOFF Atlas NAVI — offroad pro cestovní endura</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.308">
-<link rel="stylesheet" href="public/rb.css?v=5.308">
-<link rel="stylesheet" href="public/theme.css?v=5.308">
+<link rel="stylesheet" href="public/style.css?v=5.309">
+<link rel="stylesheet" href="public/rb.css?v=5.309">
+<link rel="stylesheet" href="public/theme.css?v=5.309">
 <style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto;}}</style><!-- plynulé prolnutí Atlas ↔ plánovač -->
 </head>
 <body class="auth-pending">
@@ -89,9 +89,12 @@
 <section style="max-width: 1240px; margin: 0 auto; padding: 72px 24px">
 <h2 style="margin: 0 0 32px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1">Víš předem, do čeho jdeš</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 20px">
-<div style="background: #FFFDF6; border: 2px solid #1E7A3C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-easy.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #1B6B35">Transportní</h3><p style="margin: 0">Šotoliny, polňačky a zapadlé asfaltky. Zvládneš je na velkém cesťáku i s kufry.</p></div>
-<div style="background: #FFFDF6; border: 2px solid #C84B00; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-medium.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B04200">Cenduro</h3><p style="margin: 0">Terén pro cestovní enduro. Hodí se hrubší gumy a trocha zkušeností ve stupačkách.</p></div>
-<div style="background: #FFFDF6; border: 2px solid #B0120C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-hard.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B0120C">Offroad</h3><p style="margin: 0">Kameny, bahno a výjezdy. Pro jezdce na advíkách, kteří opravdu vědí, co dělají.</p></div>
+<div style="background: #FFFDF6; border: 2px solid #1E7A3C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-easy.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #1B6B35">Transportní</h3><p style="margin: 0">Očíslované spojnice CendurOFF mezi Českem a offroadem v sousedních státech.</p>
+<p style="margin: 8px 0 0; font-weight: 700">Tyhle trasy tvoříme my v rámci projektu CendurOFF. Je to sice dál, zato horší cesta.</p></div>
+<div style="background: #FFFDF6; border: 2px solid #C84B00; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-medium.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B04200">Cenduro</h3><p style="margin: 0">Hodí se hrubší gumy a trocha zkušeností ve stupačkách.</p>
+<p style="margin: 8px 0 0; font-weight: 700">Tvoří je komunita, přidej tu svou.</p></div>
+<div style="background: #FFFDF6; border: 2px solid #B0120C; border-radius: 8px; padding: 22px"><img loading="lazy" src="public/img/dif-hard.png" alt="" style="height: 72px; width: auto"><h3 style="margin: 10px 0 4px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 24px; color: #B0120C">Offroad</h3><p style="margin: 0">Pro offroďáky na advíkách, kteří vědí, co dělají.</p>
+<p style="margin: 8px 0 0; font-weight: 700">Tvoří je komunita, přidej tu svou.</p></div>
 </div>
 </section>
 
@@ -340,41 +343,41 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.308"></script>
-<script src="public/errors.js?v=5.308"></script>
-<script src="public/rider.js?v=5.308"></script>
-<script src="public/header.js?v=5.308"></script>
-<script src="public/pwa.js?v=5.308"></script>
-<script src="public/regiondata.js?v=5.308"></script>
-<script src="public/fuel.js?v=5.308"></script>
-<script src="public/osmpoints.js?v=5.308"></script>
-<script src="public/chko.js?v=5.308"></script>
-<script src="public/issues.js?v=5.308"></script>
-<script src="public/places-layer.js?v=5.308"></script>
-<script src="public/route-numbers.js?v=5.308"></script>
-<script src="public/netmap.js?v=5.308"></script>
-<script src="public/uvod-mapa.js?v=5.308"></script>
-<script src="public/grid-layer.js?v=5.308"></script>
-<script src="public/thumb.js?v=5.308"></script>
-<script src="public/exif-gps.js?v=5.308"></script>
-<script src="public/ride-stats.js?v=5.308"></script>
-<script src="public/rb-core.js?v=5.308"></script>
-<script src="public/sound.js?v=5.308"></script>
-<script src="public/zoom.js?v=5.308"></script>
-<script src="public/basemaps.js?v=5.308"></script>
-<script src="public/map-menu.js?v=5.308"></script>
-<script src="public/placesearch.js?v=5.308"></script>
-<script src="public/route-alpha.js?v=5.308"></script>
-<script src="public/roadsnap.js?v=5.308"></script>
-<script src="public/status.js?v=5.308"></script>
-<script src="public/gps.js?v=5.308"></script>
-<script src="public/route-arrows.js?v=5.308"></script>
-<script src="public/rb-ride.js?v=5.308"></script>
-<script src="public/planner-profile.js?v=5.308"></script>
-<script src="public/routing.js?v=5.308"></script>
-<script src="public/route-utils.js?v=5.308"></script>
-<script src="public/difficulty.js?v=5.308"></script>
-<script src="public/prechod.js?v=5.308"></script>
-<script src="public/app.js?v=5.308"></script>
+<script src="public/config.js?v=5.309"></script>
+<script src="public/errors.js?v=5.309"></script>
+<script src="public/rider.js?v=5.309"></script>
+<script src="public/header.js?v=5.309"></script>
+<script src="public/pwa.js?v=5.309"></script>
+<script src="public/regiondata.js?v=5.309"></script>
+<script src="public/fuel.js?v=5.309"></script>
+<script src="public/osmpoints.js?v=5.309"></script>
+<script src="public/chko.js?v=5.309"></script>
+<script src="public/issues.js?v=5.309"></script>
+<script src="public/places-layer.js?v=5.309"></script>
+<script src="public/route-numbers.js?v=5.309"></script>
+<script src="public/netmap.js?v=5.309"></script>
+<script src="public/uvod-mapa.js?v=5.309"></script>
+<script src="public/grid-layer.js?v=5.309"></script>
+<script src="public/thumb.js?v=5.309"></script>
+<script src="public/exif-gps.js?v=5.309"></script>
+<script src="public/ride-stats.js?v=5.309"></script>
+<script src="public/rb-core.js?v=5.309"></script>
+<script src="public/sound.js?v=5.309"></script>
+<script src="public/zoom.js?v=5.309"></script>
+<script src="public/basemaps.js?v=5.309"></script>
+<script src="public/map-menu.js?v=5.309"></script>
+<script src="public/placesearch.js?v=5.309"></script>
+<script src="public/route-alpha.js?v=5.309"></script>
+<script src="public/roadsnap.js?v=5.309"></script>
+<script src="public/status.js?v=5.309"></script>
+<script src="public/gps.js?v=5.309"></script>
+<script src="public/route-arrows.js?v=5.309"></script>
+<script src="public/rb-ride.js?v=5.309"></script>
+<script src="public/planner-profile.js?v=5.309"></script>
+<script src="public/routing.js?v=5.309"></script>
+<script src="public/route-utils.js?v=5.309"></script>
+<script src="public/difficulty.js?v=5.309"></script>
+<script src="public/prechod.js?v=5.309"></script>
+<script src="public/app.js?v=5.309"></script>
 </body>
 </html>
