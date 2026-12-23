@@ -36,24 +36,41 @@ function haversineM(a, b) {
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
-// Je nová trasa „odvozená“ (složená / vystřižená z existujících)? Vzorek ≤ 40 bodů, ≥ 70 % do 50 m od cizí trasy.
+// Vzdálenost bodu od úsečky v metrech (lokální rovinná aproximace, stačí na desítky metrů)
+function distToSegM(p, a, b) {
+  const kx = 111320 * Math.cos(p[0] * Math.PI / 180), ky = 110574;
+  const ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+
+// Je nová trasa „odvozená“ (složená / vystřižená / zkopírovaná z existujících)? Vzorek ≤ 80 bodů (v5.312: dřív 40),
+// ≥ 70 % do 50 m od cizí trasy. Měří se vzdálenost k ÚSEČKÁM cizí trasy (dřív jen k jejím bodům – originál s řídkými body
+// tak kopii nezachytil).
 function similarToExisting(points, others) {
   if (!Array.isArray(points) || points.length < 2) return false;
-  const step = Math.max(1, Math.floor(points.length / 40));
+  const step = Math.max(1, Math.floor(points.length / 80));
   const sample = [];
   for (let i = 0; i < points.length; i += step) sample.push(points[i]);
   let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
   sample.forEach(p => { minLat = Math.min(minLat, p[0]); maxLat = Math.max(maxLat, p[0]); minLon = Math.min(minLon, p[1]); maxLon = Math.max(maxLon, p[1]); });
   const pad = 0.002;
-  const near = others.filter(pts => pts.some(p => p[0] >= minLat - pad && p[0] <= maxLat + pad && p[1] >= minLon - pad && p[1] <= maxLon + pad));
+  const near = others.filter(pts => Array.isArray(pts) && pts.length > 1 && pts.some(p => p[0] >= minLat - pad && p[0] <= maxLat + pad && p[1] >= minLon - pad && p[1] <= maxLon + pad));
   if (!near.length) return false;
   let hit = 0;
   for (const s of sample) {
     let ok = false;
     for (const pts of near) {
-      const st = Math.max(1, Math.floor(pts.length / 2000));
-      for (let i = 0; i < pts.length; i += st) {
-        if (Math.abs(pts[i][0] - s[0]) < 0.0007 && Math.abs(pts[i][1] - s[1]) < 0.0012 && haversineM(s, pts[i]) <= 50) { ok = true; break; }
+      const st = Math.max(1, Math.floor(pts.length / 3000));
+      let prev = pts[0];
+      for (let i = st; i < pts.length + st - 1; i += st) {
+        const cur = pts[Math.min(i, pts.length - 1)];
+        // rychlé vyřazení podle ohraničení úsečky (+~0,0012° ≈ 80 m), pak přesná vzdálenost
+        if (s[0] > Math.min(prev[0], cur[0]) - 0.0008 && s[0] < Math.max(prev[0], cur[0]) + 0.0008 &&
+            s[1] > Math.min(prev[1], cur[1]) - 0.0013 && s[1] < Math.max(prev[1], cur[1]) + 0.0013 &&
+            distToSegM(s, prev, cur) <= 50) { ok = true; break; }
+        prev = cur;
       }
       if (ok) break;
     }

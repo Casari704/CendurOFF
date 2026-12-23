@@ -25,3 +25,16 @@ test('trasa vedle (200 m) odvozená není', () => {
   const side = line(49.0, 17.003, 300, 0.0003, 0);
   assert.strictEqual(_test.similarToExisting(side, [base]), false);
 });
+
+test('v5.312: kopie originálu s řídkými body (po ~300 m) je odvozená', () => {
+  const sparse = [], dense = [];
+  for (let i = 0; i <= 20; i++) sparse.push([49.0 + i * 0.0027, 17.0]);       // ~300 m mezi body
+  for (let i = 0; i <= 600; i++) dense.push([49.0 + i * 0.0000900, 17.0003]);  // kopie ~25 m vedle, hustě
+  assert.strictEqual(_test.similarToExisting(dense, [sparse]), true);
+});
+test('v5.312: trasa 120 m vedle řídkého originálu odvozená není', () => {
+  const sparse = [], side = [];
+  for (let i = 0; i <= 20; i++) sparse.push([49.0 + i * 0.0027, 17.0]);
+  for (let i = 0; i <= 600; i++) side.push([49.0 + i * 0.00009, 17.0017]);
+  assert.strictEqual(_test.similarToExisting(side, [sparse]), false);
+});
