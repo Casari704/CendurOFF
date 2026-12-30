@@ -203,6 +203,7 @@ const step=dt=>{
  const slow=Math.abs(q.vx)<22&&q.air<.1;q.still=slow?q.still+dt:0;
  if(!brk||gas||q.vx>45||q.vx<-170)q.pad=0;else if(q.still>.22)q.pad=1;
  if(q.still>1.6&&!q.tip&&q.x>400){q.tip=1;say('Drž brzdu a couvej');q.sayT=2.4}
+ if(!brk)q.ab=0;else if(q.air>.05)q.ab=.7;else q.ab=Math.max(0,(q.ab||0)-dt);const ab=Math.max(0,1-(q.ab||0)/.4);
  const go=gas&&q.fuel>0;q.th+=((go?1:0)-q.th)*Math.min(1,dt*(go?6:16));
  for(const sd of[-1,1]){
   const rx=sd*WX*ca-WY*sa,ry=sd*WX*sa+WY*ca,px=q.x+rx,py=q.y+ry,sl=slope(px),nx=Math.sin(sl),ny=-Math.cos(sl);
@@ -212,7 +213,7 @@ const step=dt=>{
    // zadní kolo táhne, přední brzdí: obojí naklápí celou motorku
    const low=sd<0?Math.max(0,1-Math.abs(vt)/280):0; // rozjezd z místa: jemnější záběr
    if(sd<0)f+=t.F*(1-LF*low)*q.th*Math.min(1,Math.max(0,1-Math.max(0,vt)/t.vm)*2.2);
-   if(sd>0&&brk&&!q.pad)f-=Math.sign(vt)*Math.min(580,Math.abs(vt)*30);
+   if(sd>0&&brk&&!q.pad)f-=ab*Math.sign(vt)*Math.min(580,Math.abs(vt)*30);
    const mx=t.mu*N;f=Math.max(-mx,Math.min(mx,f));
    const fx=nx*N+tx*f,fy=ny*N+ty*f;ax+=fx;ay+=fy;tq+=cx*fy-cy*fx;if(sd<0&&f>0)tq-=(1-t.bal+LB*low)*f*(cx*ty-cy*tx);vis=Math.min(15,pen);
    if(sd<0&&go&&Math.random()<dt*26)puff(1,px,gy(px))}
