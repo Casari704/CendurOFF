@@ -68,6 +68,11 @@ p{margin:6px 0 12px}
 .tabs button{padding:0;min-height:48px;touch-action:manipulation}.gc{font-size:18px;white-space:nowrap}
 @media(max-width:599px){.full header{flex-wrap:wrap}.tabs{order:3;flex:1 0 100%;width:auto}.tabs button{min-height:54px;font-size:20px!important}.gc{margin-right:auto;font-size:18px!important}.full header .alt{min-height:48px;padding:0 20px}}
 #vz{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font:500 14px/1.2 "Baloo 2",sans-serif;color:#fff6e2;pointer-events:none}
+#fs svg{display:block}
+@media(orientation:landscape) and (max-height:430px){.ped{width:82px;height:58px;font-size:17px;border-radius:18px;bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 0 #2b1a12;opacity:.9}.ped.on{transform:translateY(3px)}#pb{right:calc(14px + env(safe-area-inset-right,0px))}#pg{left:calc(14px + env(safe-area-inset-left,0px))}
+#fuel{width:42px;left:calc(106px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#hud{padding-top:calc(7px + env(safe-area-inset-top,0px));gap:7px}#m.pl{font-size:16px!important;min-width:70px;padding:4px 9px}#s{font-size:15px;padding:6px 11px}#hud button{min-height:40px;min-width:44px;justify-content:center;padding:0 11px}#gb span{display:none}#prog{height:8px}#pk{font-size:12px}}
+@media(orientation:landscape) and (max-height:300px){.panel{max-height:calc(100dvh - 12px);overflow-y:auto;top:6px}#menu{padding-bottom:7px}#msg{display:none}h1{font-size:32px;-webkit-text-stroke-width:6px;margin-bottom:4px}#menu .tr,#stop .tr{margin:4px auto 8px}.card{padding:6px 12px 12px}h2{font-size:24px}#num{font-size:28px;line-height:1}#over p{margin:2px 0 6px;font-size:14px;line-height:1.25}.go,.ga .go{font-size:18px;padding:6px 26px}.alt{min-height:42px;font-size:17px}.ga{padding:4px 0 8px}}
 #ls .lk{background:#d9d4ca;border-color:#d9d4ca;color:#5b564e}#ls .lk i{filter:grayscale(1);opacity:.6}#ls .lk em{background:#bdb8ae}#lt{text-align:center;font-weight:700;margin:10px auto 2px}#menu .alt{margin-top:10px}
 @media(orientation:landscape) and (max-height:520px){#levels>*{max-width:900px}#ls{grid-template-columns:repeat(2,minmax(0,1fr))}#lt{margin:4px auto 0}#menu .alt{min-height:44px;margin-top:0}}
 .tabs{display:grid;grid-template-columns:1fr 1fr;width:320px;gap:4px;margin-right:auto;background:#dcb877;border-radius:26px;padding:4px}.tabs button{min-height:44px;padding:0 20px;border-radius:22px;font-size:18px;background:none}.tabs button[aria-selected=true]{background:#c8201a;color:#fff}@media(max-width:430px){.tabs button{padding:0 13px;font-size:16px}#gc{font-size:15px}.full header{gap:8px}.full header .alt{padding:0 13px;font-size:16px}}
@@ -79,10 +84,10 @@ p{margin:6px 0 12px}
 #over button{margin:4px 2px}#over .alt{min-height:48px}
 </style></head><body>
 <canvas id="c" aria-label="Herní plocha: vlevo plyn, vpravo brzda"></canvas>
-<div id="hud"><b id="m"></b><div id="prog" role="img" aria-label="Ukazatel trati"><i id="pb1"></i><i id="pr"><span>rekord</span></i><b id="pm"></b><span id="pk"></span></div><b id="s"></b><button id="snd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path id="sx"/></svg></button><button id="gb" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h14M3 10h14M3 15.5h14"/></svg><span>Menu</span></button><button id="pau" hidden aria-label="Pauza"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="18" rx="1.5"/><rect x="12" y="2" width="5" height="18" rx="1.5"/></svg></button></div>
+<div id="hud"><b id="m"></b><div id="prog" role="img" aria-label="Ukazatel trati"><i id="pb1"></i><i id="pr"><span>rekord</span></i><b id="pm"></b><span id="pk"></span></div><b id="s"></b><button id="snd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path id="sx"/></svg></button><button id="fs" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fx"/></svg></button><button id="gb" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h14M3 10h14M3 15.5h14"/></svg><span>Menu</span></button><button id="pau" hidden aria-label="Pauza"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="18" rx="1.5"/><rect x="12" y="2" width="5" height="18" rx="1.5"/></svg></button></div>
 <div id="fuel" role="img" aria-label="Benzín"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M8 24V14a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6" fill="none" stroke="#2b1a12" stroke-width="7"/><path d="M42 20l10-12 8 6-9 12" fill="#2b1a12"/><rect x="4" y="20" width="52" height="56" rx="8" fill="#fff6e2" stroke="#2b1a12" stroke-width="5"/><clipPath id="fc"><rect x="7" y="23" width="46" height="50" rx="5"/></clipPath><rect id="fi" x="6" y="23" width="48" height="50" fill="#c8201a" clip-path="url(#fc)"/><path d="M16 34l28 28M44 34L16 62" stroke="#2b1a12" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/></svg></div>
 <div class="ped" id="pb" hidden>Brzda</div><div class="ped" id="pg" hidden>Plyn</div>
-<small id="vz">verze 0.8 · 30. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
+<small id="vz">verze 0.9 · 30. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
 
 <p class="tr" id="ml"></p><div class="two"><button class="go" id="play">JEĎ</button><button class="alt" id="mg">Menu</button></div><p id="msg" role="status">Vlevo plyn, vpravo brzda. Do kopce plyn dávkuj. Před kládou ho pusť a znovu přidej.</p></div>
 <div class="panel card" id="over" hidden><h2 id="why"></h2><b id="num"></b><p id="txt"></p><button class="go" id="nx" hidden>Další trasa</button> <button class="go" id="cpb" hidden>Od checkpointu</button> <button class="go" id="again">Znovu</button> <button class="alt" id="toMenu">Menu</button></div>
@@ -154,7 +159,7 @@ let pal=SKY[0];
 const palAt=m=>{const S=SK[L0.sky],N=S.length,u=m/(LAP/10/N),i=Math.max(0,Math.floor(u)),t=Math.max(0,(u-i-.8)/.2),a=S[i%N],b=S[(i+1)%N];return t?a.map((v,k)=>mix(v,b[k],t)):a};
 const dark=c=>{const[x,y,z]=rgb(c);return x*.3+y*.6+z*.1<100};
 let W,H,G,S;
-const size=()=>{const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);S=w>=600?Math.min(w/1000,h/720):w/820;W=w/S;H=h/S;G=H*(H>1000?.7:.66);c.width=w*d;c.height=h*d;S*=d};
+const size=()=>{const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);S=w>=600?Math.min(w/1000,Math.max(h/720,w/1300)):w/820;W=w/S;H=h/S;G=H*(H>1000?.7:H<560?.63:.66);c.width=w*d;c.height=h*d;S*=d};
 addEventListener('resize',size);size();
 const rnd=i=>{const s=Math.sin(i*127.1+11.7)*43758.5453;return s-Math.floor(s)};
 // ---- terén: top = povrch, gy = povrch i s dírami a kládami
@@ -260,7 +265,7 @@ const step=dt=>{
  for(const p of q.fx){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=700*dt}q.fx=q.fx.filter(p=>p.t>0)};
 const mt=()=>Math.max(0,Math.floor((q.max-160)/10));
 const pic=b=>`background:linear-gradient(${SK[b.sky][0][0]},${SK[b.sky][0][1]} 58%,${SK[b.sky][0][5]} 58%,${SK[b.sky][0][5]} 66%,${SK[b.sky][0][6]} 66%)`;
-const show=()=>{const p=st=='play';$('menu').hidden=st!='menu';$('over').hidden=st!='over';$('stop').hidden=st!='stop';$('garage').hidden=st!='gar';$('levels').hidden=st!='lev';$('hud').style.visibility=st=='gar'||st=='lev'?'hidden':'';if(st=='menu'||st=='stop'){const i=st=='menu'?save.lv:q.lv;$(st=='menu'?'ml':'sl').innerHTML='<i style="'+pic(LEV[i])+'"></i><span>Trasa '+(i+1)+'</span><b>'+LEV[i].n+'</b>'}$('gb').hidden=$('vz').hidden=!p;$('vz').hidden=p||st=='gar'||st=='lev';$('pau').hidden=$('pb').hidden=$('pg').hidden=!p;$('prog').hidden=$('fuel').hidden=st=='menu'||st=='over';$('snd').hidden=p;$('m').hidden=$('s').hidden=st=='over';$('hud').style.justifyContent='flex-end';$('snd').setAttribute('aria-label',save.snd?'Vypnout zvuk':'Zapnout zvuk');$('sx').setAttribute('d',save.snd?'M16 8.5a5 5 0 0 1 0 7M18.8 5.5a9 9 0 0 1 0 13':'M16.5 9.5l5 5M21.5 9.5l-5 5');onShow()};
+const show=()=>{const p=st=='play';$('menu').hidden=st!='menu';$('over').hidden=st!='over';$('stop').hidden=st!='stop';$('garage').hidden=st!='gar';$('levels').hidden=st!='lev';$('hud').style.visibility=st=='gar'||st=='lev'?'hidden':'';if(st=='menu'||st=='stop'){const i=st=='menu'?save.lv:q.lv;$(st=='menu'?'ml':'sl').innerHTML='<i style="'+pic(LEV[i])+'"></i><span>Trasa '+(i+1)+'</span><b>'+LEV[i].n+'</b>'}$('gb').hidden=$('vz').hidden=!p;$('vz').hidden=p||st=='gar'||st=='lev';$('pau').hidden=$('pb').hidden=$('pg').hidden=!p;$('prog').hidden=$('fuel').hidden=st=='menu'||st=='over';$('snd').hidden=p;fsUi(p);$('m').hidden=$('s').hidden=st=='over';$('hud').style.justifyContent='flex-end';$('snd').setAttribute('aria-label',save.snd?'Vypnout zvuk':'Zapnout zvuk');$('sx').setAttribute('d',save.snd?'M16 8.5a5 5 0 0 1 0 7M18.8 5.5a9 9 0 0 1 0 13':'M16.5 9.5l5 5M21.5 9.5l-5 5');onShow()};
 let onShow=()=>{};
 const ticks=()=>{const b=q.lap*LAP;const p=(save.bl[lv]*10-b)/LAP;$('pr').hidden=!(p>0&&p<1);$('pr').style.left=p*100+'%'};let tk='';
 const hud=()=>{if(st!='menu'){const p=Math.max(0,Math.min(1,(q.x-X0-q.lap*LAP)/LAP))*100+'%';$('pb1').style.width=$('pm').style.left=p;const k=q.lap+'/'+save.bl[lv];if(k!=tk){tk=k;ticks()}$('pk').textContent=(Math.round(LAP/1e3)/10+' km').replace('.',',');}$('m').textContent=st=='menu'?(save.bl[lv]?'Rekord '+save.bl[lv]+' m':''):mt()+' m\n'+clock(q.tm);$('m').style.fontSize=st=='menu'?'14px':'21px';$('m').className=st=='menu'?'':'pl';$('s').textContent=(innerWidth<600&&st!='menu'?'':'Šišky ')+(st=='menu'?save.cones:q.cones);$('s').title='Šišky';$('fi').setAttribute('y',73-50*q.fuel);$('fuel').classList.toggle('lo',q.fuel<.25&&st=='play');$('pg').classList.toggle('on',gas);$('pb').classList.toggle('on',brk)};
@@ -269,7 +274,14 @@ const end=(w,win)=>{const m=mt(),rec=m>save.bl[lv];let nu='';if(win){pd=0;if(sav
  $('why').textContent=w;$('num').textContent=win?clock(q.tm):m+' m';$('txt').textContent=(win?(nu?'Odemkla se trasa '+nu+'! ':'Trasa dojetá! ')+(!bt?'První změřený čas. ':fast?'Nejlepší čas, o '+(bt-q.tm).toFixed(1).replace('.',',')+' s rychlejší! ':'Nejlepší čas je '+clock(bt)+'. ')+'Odměna 200 šišek. ':'Do cíle zbývalo '+(LAP/10-m)+' m. ')+(win?'':rec?'Nový rekord! ':'Rekord '+save.bl[lv]+' m. ')+'Šišky +'+q.cones+', celkem '+save.cones+'.'+(nb?' Máš na novou motorku: '+nb.n+'!':can.length?' V garáži máš na vylepšení: '+can.join(', ').toLowerCase()+'.':'');show()};
 // návrat na checkpoint stojí 5 sekund
 const revive=()=>{const x=q.cp;if(!x)return start();Object.assign(q,{x,y:top(x)-38,a:slope(x),vx:0,vy:0,w:0,ra:0,rf:0,air:0,turn:0,fuel:1,empty:0,hj:null,hop:0,pad:0,still:0,soft:0,th:0,lg:0,lh:0,fx:[],cy:top(x),tm:q.tm+5});q.nf=Math.min(q.nf,Math.max(x+1300,q.nf-W));st='play';say('Checkpoint, +5 s');document.activeElement&&document.activeElement.blur();show()};
-const start=()=>{setLv(save.lv);q=fresh();spawn();st='play';document.activeElement&&document.activeElement.blur();show()};
+// celá obrazovka naležato: na dotykových mobilech sama při JEĎ, tlačítkem jde vypnout
+const FE=document.documentElement,fsOk=()=>!$('ed')&&document.fullscreenEnabled&&!!FE.requestFullscreen&&!matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches,full=()=>!!document.fullscreenElement;
+const fsOn=()=>{if(fsOk()&&!full())FE.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})};
+const fsAuto=()=>{if(save.fs!==false&&matchMedia('(pointer:coarse)').matches)fsOn()};
+const fsUi=p=>{$('fs').hidden=p||!fsOk();$('fs').setAttribute('aria-label',full()?'Zmenšit z celé obrazovky':'Celá obrazovka');$('fx').setAttribute('d',full()?'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5':'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5')};
+$('fs').onclick=()=>{if(full()){save.fs=false;store();document.exitFullscreen()}else{save.fs=true;store();fsOn()}};
+document.addEventListener('fullscreenchange',()=>{if(!full()&&st=='play'){st='stop';ptr.clear();sync()}show()});
+const start=()=>{setLv(save.lv);q=fresh();spawn();st='play';fsAuto();document.activeElement&&document.activeElement.blur();show()};
 const face=(cv,i)=>{const d=2,k=g;cv.width=150*d;cv.height=108*d;g=cv.getContext('2d');g.scale(d,d);g.translate(70,71);g.scale(.86,.86);bike(0,0,0,.3,BIKES[i],3,3,0);g=k};
 let from='menu';
 const riding=()=>from!='menu'&&from!='over';
@@ -293,7 +305,7 @@ $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b
  save.cones-=COST[l];up[i]++;store();if(riding()&&q.bike==look)q.t=tune(q.bike);note(m.n+': '+UP[i][0].toLowerCase()+' na úrovni '+up[i]+' ze 3.');tone(400,900,.25,'triangle',.08);shop()};
 $('act').onclick=()=>{const m=BIKES[look];if(!save.own.includes(look)){const miss=m.p-save.cones;if(miss>0)return note('Na '+m.n+' ti chybí '+miss+' šišek. Sbírej dál!');
   save.cones-=m.p;save.own.push(look);save.bike=look;store();tone(400,1200,.4,'triangle',.08);note(m.n+' je tvoje!'+(riding()?' Pojedeš na ní od nové jízdy.':''));return shop()}
- if(riding()){st='play';show()}else start()};
+ if(riding()){st='play';fsAuto();show()}else start()};
 // ---- výběr trasy: pruhy s profilem celé trati, ťuknutím se jede
 const LOCK='<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M3.5 7V4.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="7" width="12" height="8.5" rx="2" fill="currentColor"/></svg> ';
 const lev=()=>{$('ls').innerHTML=LEV.map((b,i)=>{const o=i<save.open,B=save.bl[i];return`<button id="l${i}" data-i="${i}" aria-pressed="${save.lv==i}" class="${o?'':'lk'}"><i style="${pic(b)}"></i><b>${i+1}. ${b.n}</b><span>${(b.len/1e4).toFixed(1).replace('.0','').replace('.',',')} km</span><em class="${B>=b.len/10?'ok':''}">${!o?LOCK+'Zamčeno':B>=b.len/10?(save.bt[i]?'Nejlepší '+clock(save.bt[i]):'Dojeto'):B?'Rekord '+B+' m':'Jet'}</em></button>`}).join('')};
@@ -303,7 +315,7 @@ addEventListener('resize',()=>{if(st=='lev')lev()});
 $('neu').onclick=()=>start();$('gx').onclick=$('lx').onclick=closeM;
 for(const i of['gb','mg','toMenu','sg'])$(i).onclick=()=>openM(tab);
 $('play').onclick=$('again').onclick=start;$('cpb').onclick=revive;
-$('pau').onclick=()=>{st='stop';ptr.clear();sync();show()};$('cont').onclick=()=>{st='play';show()};
+$('pau').onclick=()=>{st='stop';ptr.clear();sync();show()};$('cont').onclick=()=>{st='play';fsAuto();show()};
 $('snd').onclick=()=>{save.snd=!save.snd;store();show();tone(400,800,.15)};
 // ---- ovládání: levá půlka plyn, pravá brzda, klávesy šipky
 const ptr=new Map(),sync=()=>{const v=[...ptr.values()];const was=gas;gas=v.includes('g');if(gas&&!was)hop();brk=v.includes('b')};
