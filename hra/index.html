@@ -82,7 +82,7 @@ p{margin:6px 0 12px}
 <div id="hud"><b id="m"></b><div id="prog" role="img" aria-label="Ukazatel trati"><i id="pb1"></i><i id="pr"><span>rekord</span></i><b id="pm"></b><span id="pk"></span></div><b id="s"></b><button id="snd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path id="sx"/></svg></button><button id="gb" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h14M3 10h14M3 15.5h14"/></svg><span>Menu</span></button><button id="pau" hidden aria-label="Pauza"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="18" rx="1.5"/><rect x="12" y="2" width="5" height="18" rx="1.5"/></svg></button></div>
 <div id="fuel" role="img" aria-label="Benzín"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M8 24V14a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6" fill="none" stroke="#2b1a12" stroke-width="7"/><path d="M42 20l10-12 8 6-9 12" fill="#2b1a12"/><rect x="4" y="20" width="52" height="56" rx="8" fill="#fff6e2" stroke="#2b1a12" stroke-width="5"/><clipPath id="fc"><rect x="7" y="23" width="46" height="50" rx="5"/></clipPath><rect id="fi" x="6" y="23" width="48" height="50" fill="#c8201a" clip-path="url(#fc)"/><path d="M16 34l28 28M44 34L16 62" stroke="#2b1a12" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/></svg></div>
 <div class="ped" id="pb" hidden>Brzda</div><div class="ped" id="pg" hidden>Plyn</div>
-<small id="vz">verze 0.7 · 30. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
+<small id="vz">verze 0.8 · 30. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
 
 <p class="tr" id="ml"></p><div class="two"><button class="go" id="play">JEĎ</button><button class="alt" id="mg">Menu</button></div><p id="msg" role="status">Vlevo plyn, vpravo brzda. Do kopce plyn dávkuj. Před kládou ho pusť a znovu přidej.</p></div>
 <div class="panel card" id="over" hidden><h2 id="why"></h2><b id="num"></b><p id="txt"></p><button class="go" id="nx" hidden>Další trasa</button> <button class="go" id="cpb" hidden>Od checkpointu</button> <button class="go" id="again">Znovu</button> <button class="alt" id="toMenu">Menu</button></div>
@@ -192,7 +192,7 @@ const hop=()=>{if(st!='play'||q.fuel<=0||q.air>.12||q.hop)return;const L=nearLog
  q.vx=Math.max(q.vx,240);q.vy=Math.min(q.vy,0)-440;q.y-=2;q.hop=L;tone(200,620,.22,'triangle',.09);puff(10,q.x-25,gy(q.x))};
 const logs=()=>{if(q.lg&&q.lh!=2&&q.x>q.lg+72){if(!q.lh){q.cones+=10;say('Hop! +10');tone(500,1000,.2,'triangle',.08)}q.lh=2}const L=nearLog(q.x),d=L-q.x;if(L>1e8)return;
  if(d<1000&&d>0&&q.lg!=L){q.lg=L;q.lh=0;say((city()?'Lavička':'Kláda')+'! Pusť plyn a znovu přidej');q.sayT=2.4}
- if(q.lg==L&&!q.lh&&d<62&&d>0&&!q.hop&&q.air<.1){q.lh=1;if(q.vx>170){q.vx*=.4;say(city()?'Lavička!':'Kláda!');tone(140,50,.3,'sawtooth',.08);puff(10,q.x+30,gy(q.x))}}};
+ if(q.lg==L&&!q.lh&&d<62&&d>0&&!q.hop&&q.air<.1){q.lh=1;if(q.vx>170){q.vx*=.4;q.lk=0;say(city()?'Lavička!':'Kláda!');tone(140,50,.3,'sawtooth',.08);puff(10,q.x+30,gy(q.x))}}};
 // ---- hajní: u výjezdu se rozběhnou, na druhý nezdařený pokus tě chytí
 const chase=dt=>{const h=q.hj,e=h.e,u=q.x-e.x,foot=e.x+20;let to=h.x,sp=0;
  if(h.s=='wait'){if(u>200){h.s='run';h.pk=q.x;say(city()?(L0.sky=='opava'?'Stát, městská!':'Stát, ostraha!'):'Stůj, mládenče!');tone(900,1300,.35,'square',.05)}}
@@ -229,7 +229,7 @@ const step=dt=>{
    if(sd<0&&go&&Math.random()<dt*26)puff(1,px,gy(px))}
   if(sd<0)q.ra+=(vis-q.ra)*Math.min(1,dt*30);else q.rf+=(vis-q.rf)*Math.min(1,dt*30)}
  // měkký dopad: chvíli po dosednutí tlumiče pohltí rotaci a srovnají motorku k terénu
- if(on&&q.air>.12)q.soft=.4;q.soft=Math.max(0,q.soft-dt);
+ if(on&&q.air>.12){q.soft=.4;const sl=slope(q.x);q.lk=.97*Math.max(q.vx*Math.cos(sl)+q.vy*Math.sin(sl),q.vx*.88)}q.soft=Math.max(0,q.soft-dt);
  if(q.pad&&on){const p=Math.max(-1500,Math.min(700,(-105-q.vx)*16)),a=slope(q.x);ax+=p;let e=q.a-Math.atan((top(q.x+31)-top(q.x-31))/62);e=Math.atan2(Math.sin(e),Math.cos(e));q.w-=e*30*dt;q.w*=1-6*dt;if(q.vx<-20&&Math.random()<dt*14)puff(1,q.x-6,gy(q.x))}
  let al=tq/t.I;if(q.soft&&on){let e=q.a-slope(q.x);e=Math.atan2(Math.sin(e),Math.cos(e));al*=.45;if(Math.abs(e)<1.25)al-=e*34;q.w*=1-7*dt}if(q.hop){ // skok přes kládu: motorka letí srovnaná
   if(on&&q.vy>-60&&q.air>.1)q.hop=0;else{if(q.x<q.hop+62&&q.vy>25&&top(q.x)-q.y<108)q.vy=25;if(q.vx<230&&q.x<q.hop+62)q.vx=230;let e=q.a-Math.atan((top(q.x+60)-top(q.x-60))/120)+.12;e=Math.atan2(Math.sin(e),Math.cos(e));al=-e*60;q.w*=1-10*dt}}
@@ -239,9 +239,10 @@ const step=dt=>{
  q.w+=al*dt;q.w*=1-(on?1.3:.8)*dt;q.w=Math.max(-8.5,Math.min(8.5,q.w));
  if(!on&&!q.hop)ay=GR*AIR; // ve skoku menší gravitace, ať je delší let
  q.vx+=ax*dt;q.vy+=ay*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.w*dt;if(q.x<70){q.x=70;q.vx=Math.max(0,q.vx)}
- q.spin+=(go&&!on?16:q.vx/R)*dt;q.lean+=((brk?4:go?-3:0)-q.lean)*Math.min(1,dt*8);
+ q.spin+=q.vx/R*(go&&!on?1.2:1)*dt;q.lean+=((brk?4:go?-3:0)-q.lean)*Math.min(1,dt*8);
  if(!on){if(!q.air)q.w*=CALM.w;if(!gas&&!brk&&!q.hop){let e=q.a-Math.max(-.7,Math.min(.7,Math.atan2(q.vy,Math.max(120,q.vx))));if(Math.abs(e)<1.3){q.w-=e*CALM.lev*dt;q.w*=1-1.6*dt}}q.air+=dt;q.turn+=q.w*dt}
  else{if(q.air>.12){const n=Math.round(Math.abs(q.turn)/T);if(n&&Math.abs(q.turn)>4.6){q.cones+=50*n;say((q.turn<0?'Salto vzad':'Salto vpřed')+'! +'+50*n);tone(500,1100,.25,'triangle',.08)}else if(q.air>1.1){q.cones+=5;say('Letíš! +5');tone(500,800,.2,'triangle',.07)}puff(6,q.x,gy(q.x))}q.air=0;q.turn=0}
+ if(q.soft&&on&&!brk&&!q.hop&&q.lk>60){const sl=slope(q.x),cx=Math.cos(sl),sy=Math.sin(sl);q.lk+=GR*Math.min(sy,0)*dt;const v=q.vx*cx+q.vy*sy;if(v<q.lk){const d=(q.lk-v)*Math.min(1,dt*60);q.vx+=d*cx;q.vy+=d*sy}}else if(brk||!q.soft)q.lk=0;
  q.max=Math.max(q.max,q.x);
  q.fuel=Math.max(0,q.fuel-dt*(go?1:.55)/t.tank);
  const hx=q.x+54*sa-2*ca,hy=q.y-54*ca-2*sa;
@@ -564,7 +565,7 @@ const draw=()=>{
  const th=Math.min(H*.36,300);wood(cx,.035,52,G+20+pv,th*.55,pal[3],null,5);
  hills(mix(pal[3],pal[4],.5),cx*.08,G+30+pv,20,150);wood(cx,.08,120,G+44+pv,th*.8,pal[4],mix(pal[4],pal[7],.13),60);hills(pal[4],cx*.08,G+62+pv,24,90)}
  for(const r of L0.ins||[])if(r[1]>cx-60&&r[0]<cx+W+60)mall(r[0]-cx,r[1]-cx,cx);
- if(city()){const h=mix(pal[1],pal[0],.3),m=g.createLinearGradient(0,G-330,0,G+40);m.addColorStop(0,h+'66');m.addColorStop(1,h+'b8');g.fillStyle=m;g.fillRect(0,0,W,H)}else if(L0.sky!='les'){g.globalAlpha=.36;g.fillStyle=mix(pal[1],pal[0],.35);g.fillRect(0,0,W,H);g.globalAlpha=1}
+ if(city()){const h=mix(pal[1],pal[0],.3),m=g.createLinearGradient(0,G-330,0,G+40);const O=L0.sky=='opava';m.addColorStop(0,h+(O?'88':'66'));m.addColorStop(1,h+(O?'cc':'b8'));g.fillStyle=m;g.fillRect(0,0,W,H)}else if(L0.sky!='les'){g.globalAlpha=.36;g.fillStyle=mix(pal[1],pal[0],.35);g.fillRect(0,0,W,H);g.globalAlpha=1}
  g.save();g.translate(0,G-cy);
  const bot=H-G+cy+20,strip=(col,d,xa=-1e9,xb=1e9)=>{const a=Math.max(-10-(((cx%6)+6)%6),xa-cx),b=Math.min(W+16,xb-cx);if(b<=a)return;g.fillStyle=col;g.beginPath();g.moveTo(a,bot);for(let x=a;x<b;x+=6)g.lineTo(x,(city()?top(x+cx)+pit(x+cx):gy(x+cx))+d);g.lineTo(b,(city()?top(b+cx)+pit(b+cx):gy(b+cx))+d);g.lineTo(b,bot);g.fill()};
  if(city()&&cx<900){const x=560-cx,y=gy(560);line('#8b9096',5,x-40,y,x-40,y-96);line('#8b9096',5,x+40,y,x+40,y-96);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.roundRect(x-74,y-122,148,44,6);g.fill();g.stroke();g.fillStyle=INK;g.font='800 28px "Baloo 2",sans-serif';g.textAlign='center';g.fillText(L0.sky=='opava'?'Opava':'Olomouc',x,y-90)}
