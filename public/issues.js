@@ -9,7 +9,7 @@
 (function(){
   const API = () => window.CENDUROFF_API_URL || '';
   const UNSET = 'neurceno';
-  const TYPES = { prekazka:'Překážka na trase', nebezpeci:'Nebezpečí', zajimavy:'Zajímavý úsek', nebezpecny:'Nebezpečný úsek', jine:'Jiné' };   // z čeho se vybírá
+  const TYPES = { prekazka:'Překážka na trase', nebezpeci:'Nebezpečí', zajimavy:'Zajímavý úsek', nebezpecny:'Náročný úsek', jine:'Jiné' };   // z čeho se vybírá
   const NAMES = Object.assign({ [UNSET]:'Zatím neurčeno', zavrena:'Zavřená cesta' }, TYPES);   // zavrena = jen starší hlášení
   const STATUS = { open:'nahlášeno', verified:'ověřeno' };
   const MAX_WORDS = 25, MAX_CHARS = 200, MIN_ZOOM = 9, NEAR_M = 300, SAME_M = 15;

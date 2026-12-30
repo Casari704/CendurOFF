@@ -16,7 +16,7 @@
 // ---------------------------------------------------------------
 const UNSET = 'neurceno';
 // zavrena se už nenabízí, zůstává kvůli starším hlášením
-const TYPES = { prekazka: 'Překážka na trase', nebezpeci: 'Nebezpečí', zajimavy: 'Zajímavý úsek', nebezpecny: 'Nebezpečný úsek', jine: 'Jiné', zavrena: 'Zavřená cesta', [UNSET]: 'Zatím neurčeno' };
+const TYPES = { prekazka: 'Překážka na trase', nebezpeci: 'Nebezpečí', zajimavy: 'Zajímavý úsek', nebezpecny: 'Náročný úsek', jine: 'Jiné', zavrena: 'Zavřená cesta', [UNSET]: 'Zatím neurčeno' };
 const STATUSES = ['verified', 'fixed', 'rejected'];
 const STATUS_TXT = { verified: 'ověřeno', fixed: 'vyřešeno', rejected: 'zamítnuto' };
 const MAX_WORDS = 25, MAX_CHARS = 200;
