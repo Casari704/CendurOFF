@@ -9,7 +9,7 @@
 // Při každém vydání nové verze webu zvyš VERSION – telefonům se pak ukáže
 // „Je dostupná nová verze – Obnovit“.
 // ---------------------------------------------------------------
-const VERSION = '5.313';
+const VERSION = '5.314';
 const APP_CACHE = 'cenduroff-app-' + VERSION;
 const CDN_CACHE = 'cenduroff-cdn-v1';
 const TILE_CACHE = 'cenduroff-tiles-v1';
@@ -42,17 +42,23 @@ self.addEventListener('message', e => { if(e.data === 'skipWaiting') self.skipWa
 function timeout(ms){ return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
 
 // stránky a skripty: síť → jinak uložená kopie (dotaz ?v=… se při hledání v cache ignoruje)
+// v5.314: když uložená kopie není (nový soubor po vydání verze), na pomalou síť se čeká dál. Dřív se po 4 s vzdala,
+// skript chyběl a celá stránka spadla („CendurPrechod is not defined“). Kopie se použije i při chybě serveru (5xx).
 async function networkFirst(req){
   const cache = await caches.open(APP_CACHE);
+  const net = fetch(req).then(res => { if(res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; });
+  const saved = () => cache.match(req, { ignoreSearch: true });
   try{
-    const res = await Promise.race([fetch(req), timeout(NET_TIMEOUT_MS)]);
-    if(res && res.ok) cache.put(req, res.clone()).catch(() => {});
-    return res;
+    const res = await Promise.race([net, timeout(NET_TIMEOUT_MS)]);
+    return res.status >= 500 ? (await saved()) || res : res;
   }catch(err){
-    const hit = await cache.match(req, { ignoreSearch: true });
+    const hit = await saved();
     if(hit) return hit;
-    if(req.mode === 'navigate'){ const idx = await cache.match('index.html'); if(idx) return idx; }
-    throw err;
+    try{ return await net; }
+    catch(e){
+      if(req.mode === 'navigate'){ const idx = await cache.match('index.html'); if(idx) return idx; }
+      throw e;
+    }
   }
 }
 // knihovny a písma: uložená kopie hned, na pozadí se obnoví

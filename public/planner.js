@@ -1338,6 +1338,8 @@ function saveDraftSoon(){
 // fromRouting=true: jen dorazil výsledek hledání cesty (bez změny bodů)
 function changed(fromRouting){
   if(!fromRouting) dirty = true;
+  // v5.314: při připojování trasy se plán vyprázdnil (Zpět, smazání bodů) → není k čemu připojit, jinak by klepnutí na trasu spadlo
+  if(!fromRouting && joinMode && wps.length < 2) setJoinMode(false);
   renderSegs();
   if(!fromRouting) renderWps();
   clearTimeout(statsTimer);
