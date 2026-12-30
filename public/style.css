@@ -538,6 +538,17 @@ a.btn{text-decoration:none;}
   padding:8px 12px 8px 14px;box-shadow:0 6px 20px rgba(20,30,15,0.28);
 }
 #rec-panel.open{display:flex;}
+#rec-mark{flex:none;font:inherit;font-weight:800;font-size:var(--fs-md);min-height:44px;padding:4px 10px;border:1px solid #F0C75E;border-radius:8px;background:#1C2B1C;color:#F0C75E;cursor:pointer;white-space:nowrap;}
+#rec-panel.paused #rec-mark{display:none;}
+#rec-panel.compact .rec-stats b{white-space:nowrap;}
+@media (max-width:760px){ body.ride-ui #rec-panel.compact{gap:7px;padding:4px 5px 4px 8px;} #rec-mark{font-size:var(--fs-sm);} }
+#ride-marks{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);}
+#ride-marks p{margin:2px 0 6px;font-size:var(--fs-xs);color:var(--ink-soft);}
+.ride-mark{display:flex;gap:6px;margin-top:6px;}
+.ride-mark select{flex:0 1 44%;min-width:0;margin:0;}
+.ride-mark input{flex:1;min-width:0;margin:0;}
+@media (max-width:760px){ .ride-mark{flex-wrap:wrap;margin-top:10px;} .ride-mark select{flex:1 1 100%;} }
+.ride-mark button{flex:none;width:38px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#B3261E;font-size:var(--fs-lg);cursor:pointer;}
 #rec-panel.paused{border-color:var(--line);}
 .rec-status{display:flex;align-items:center;gap:7px;font-weight:700;font-size:var(--fs-sm);color:#B71C1C;white-space:nowrap;}
 #rec-panel.paused .rec-status{color:var(--ink-soft);}
@@ -1190,6 +1201,9 @@ body.ride-ui.panel-open #free-hud, body.c-search-open #free-hud{ display:none !i
 .iss-marker{background:none;border:0;}
 .iss-ico{width:24px;height:24px;border-radius:50%;background:#F59E0B;color:#1C1C1C;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:800 var(--fs-md)/1 'Exo 2',sans-serif;}
 .iss-ico.ver{background:#DC2626;color:#fff;}
+.iss-ico.unset{background:#1C2B1C;color:#F0C75E;border-color:#F0C75E;}
+.iss-ico.nice{background:#2E7D32;color:#fff;}
+.iss-ico.wait{border-style:dashed;}
 .iss-pop{display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm);}
 .iss-pop p{margin:0;}
 .iss-pop small{color:var(--ink-soft);font-size:var(--fs-xs);}
@@ -1253,15 +1267,6 @@ body.ride-ui .nav-grid .nav-issue{position:fixed;width:var(--rb);height:var(--rb
 .ridden-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:#E3F1E4;color:#2E7D32;font-size:var(--fs-xs);font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap;}
 .detail-ridden{display:inline-block;margin:0 0 8px;padding:2px 9px;border-radius:9px;background:#E3F1E4;color:#2E7D32;font-size:var(--fs-sm);font-weight:700;}
 .detail-ridden[hidden]{display:none;}
-
-/* v5.90: rychlé hlášení problému – 4 dlaždice */
-.iss-quick{position:fixed;left:0;right:0;bottom:0;z-index:6000;background:var(--surface);border-top:2px solid var(--gold);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.35);}
-.iss-qt{font-family:'Exo 2',sans-serif;font-weight:700;font-size:var(--fs-md);margin-bottom:8px;text-align:center;}
-.iss-qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto;}
-.iss-qgrid button{font:inherit;font-weight:800;font-size:var(--fs-md);min-height:64px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;}
-.iss-qgrid button[data-t]{background:#FBE3B0;border-color:#F59E0B;}
-.iss-qgrid .iss-qcancel{color:#B3261E;}
-.iss-qgrid button:disabled{opacity:.5;}
 
 /* v5.91: tlačítko „Změnit mapu“ + nová nabídka map a vrstev */
 #maps-btn{position:fixed;top:calc(var(--hdr-bottom, 68px) + 8px);right:calc(16px + 64px + 12px);z-index:950;}

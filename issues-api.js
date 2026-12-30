@@ -1,6 +1,8 @@
 // ---------------------------------------------------------------
-// CendurOFF – hlášení problémů na trase (v5.68)
-// Hlásit smí jen ten, kdo trasu projel (route_rides) nebo je autorem trasy / správce – GPS ani blízkost trasy není potřeba (jde to i z počítače).
+// CendurOFF – body a hlášení na trase (v5.68)
+// Hlásit smí ten, kdo trasu projel (route_rides), je autorem trasy / správce (jde to i z počítače), nebo je právě u trasy (GPS ≤ 300 m).
+// v5.313: druh 'neurceno' (otazník) je rychle označený bod bez popisu.
+//         Druh a popis doplní autor bodu, majitel trasy nebo moderátor. Na soukromé trase body přidává a vidí jen její majitel.
 // Potvrdit / odmítnout cizí hlášení smí i ten, kdo je u trasy (GPS ≤ 300 m).
 // Místo problému musí ležet na trase (≤ 120 m). Hlášení vidí všichni jako značku v mapě, dokud není vyřešené / zamítnuté.
 //   GET    /api/issues?bbox=jih,západ,sever,východ  → otevřená a ověřená hlášení v záběru mapy
@@ -8,14 +10,17 @@
 //   POST   /api/issues                              → { route_id, type, text, lat, lng, gps?:{lat,lng} }
 //   POST   /api/issues/:id/vote                     → { vote:'confirm'|'reject', gps? }   (kdo tam je / projel)
 //   POST   /api/issues/:id/status                   → { status:'verified'|'fixed'|'rejected' }  (autor trasy, moderátor, admin)
+//   PATCH  /api/issues/:id                          → { type, text }  (autor bodu, autor trasy, moderátor, admin)
 //   DELETE /api/issues/:id                          → autor hlášení nebo správce trasy
 // Autor trasy a admin dostanou upozornění (zprávy → Upozornění), autor hlášení dostane upozornění o rozhodnutí.
 // ---------------------------------------------------------------
-const TYPES = { prekazka: 'Překážka', zavrena: 'Zavřená cesta', jine: 'Jiné' };
+const UNSET = 'neurceno';
+// zavrena se už nenabízí, zůstává kvůli starším hlášením
+const TYPES = { prekazka: 'Překážka na trase', nebezpeci: 'Nebezpečí', zajimavy: 'Zajímavý úsek', nebezpecny: 'Nebezpečný úsek', jine: 'Jiné', zavrena: 'Zavřená cesta', [UNSET]: 'Zatím neurčeno' };
 const STATUSES = ['verified', 'fixed', 'rejected'];
 const STATUS_TXT = { verified: 'ověřeno', fixed: 'vyřešeno', rejected: 'zamítnuto' };
 const MAX_WORDS = 25, MAX_CHARS = 200;
-const NEAR_GPS_M = 300, ON_ROUTE_M = 120, DUP_M = 150, PER_DAY = 10;
+const NEAR_GPS_M = 300, ON_ROUTE_M = 120, DUP_M = 15, PER_DAY = 30;
 const AUTO_REJECT = 3;   // tolik odmítnutí (a víc než potvrzení) skryje hlášení samo
 
 
@@ -45,16 +50,17 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
 
   const isManager = (req, route) => !!req.user && (route.owner_id === req.user.id || atLeast(req, 'moderator'));
   // smí uživatel k trase něco hlásit / potvrzovat? autor trasy, ten kdo ji projel, nebo je u ní (GPS)
-  async function eligible(req, route, gps, rideOnly) {
+  async function eligible(req, route, gps) {
     if (route.owner_id === req.user.id || atLeast(req, 'moderator')) return true;   // správci mohou hlásit odkudkoli (třeba z počítače bez GPS)
     const r = await pool.query('SELECT 1 FROM route_rides WHERE route_id = $1 AND user_id = $2 LIMIT 1', [route.id, req.user.id]);
     if (r.rows.length) return true;
-    if (rideOnly) return false;
     return !!(gps && validPos(Number(gps.lat), Number(gps.lng)) && distToRouteM(route.points, Number(gps.lat), Number(gps.lng)) <= NEAR_GPS_M);
   }
-  const loadRoute = async id => (await pool.query(`SELECT id, owner_id, name, points FROM routes WHERE id = $1 AND deleted_at IS NULL AND scope = 'online'`, [id])).rows[0];
+  const loadRoute = async id => (await pool.query(`SELECT id, owner_id, name, points, scope FROM routes WHERE id = $1 AND deleted_at IS NULL`, [id])).rows[0];
+  // soukromou trasu (a body na ní) vidí jen její majitel
+  const canSee = (req, r) => r.scope === 'online' || (!!req.user && r.owner_id === req.user.id);
 
-  const SELECT = `SELECT i.id, i.route_id, i.type, i.text, i.lat, i.lng, i.status, i.created_at, i.user_id, rt.name AS route_name, rt.owner_id,
+  const SELECT = `SELECT i.id, i.route_id, i.type, i.text, i.lat, i.lng, i.status, i.created_at, i.user_id, rt.name AS route_name, rt.owner_id, rt.scope, rt.deleted_at,
       u.display_name AS nick,
       (SELECT COUNT(*) FROM route_issue_votes v WHERE v.issue_id = i.id AND v.vote = 'confirm')::int AS confirms,
       (SELECT COUNT(*) FROM route_issue_votes v WHERE v.issue_id = i.id AND v.vote = 'reject')::int AS rejects,
@@ -63,8 +69,21 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   const shape = (req, x) => ({
     id: x.id, route_id: x.route_id, route_name: x.route_name, type: x.type, text: x.text, lat: x.lat, lng: x.lng, status: x.status,
     created_at: x.created_at, nick: x.nick, confirms: x.confirms, rejects: x.rejects, my_vote: x.my_vote || null,
-    mine: !!(req.user && x.user_id === req.user.id), can_manage: isManager(req, x)
+    mine: !!(req.user && x.user_id === req.user.id), can_manage: isManager(req, x),
+    can_edit: !!req.user && (x.user_id === req.user.id || isManager(req, x))
   });
+
+  // upozornění: otazník jen majiteli trasy (aby ho mohl doplnit), určený bod i adminům; soukromé trasy nikomu
+  async function tell(req, route, it) {
+    if (route.scope !== 'online') return;
+    const who = req.user.displayName || 'Někdo', to = new Set([route.owner_id]);
+    if (it.type !== UNSET) (await pool.query(`SELECT id FROM users WHERE role = 'admin' AND is_approved = true`)).rows.forEach(x => to.add(x.id));
+    to.delete(req.user.id);
+    const msg = it.type === UNSET
+      ? who + ' označil(a) bod na trase „' + route.name + '“, zatím bez popisu. Když víš, co tam je, doplň to.'
+      : who + ' nahlásil(a) bod na trase „' + route.name + '“: ' + TYPES[it.type] + (it.text ? ' – ' + it.text : '') + '.';
+    for (const uid of to) if (uid) await notify(uid, 'issue', msg, 'index.html?trasa=' + route.id + '&problem=' + it.id);
+  }
 
   app.get('/api/issues', optionalAuth, async (req, res) => {
     try {
@@ -72,7 +91,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       if (b.length !== 4 || b.some(n => !Number.isFinite(n))) return res.status(400).json({ error: 'Chybí oblast mapy.' });
       const [s, w, n, e] = b;
       if ((n - s) > 3 || (e - w) > 5) return res.json([]);   // příliš velký záběr
-      const r = await pool.query(SELECT + ` WHERE i.status IN ('open','verified') AND rt.deleted_at IS NULL AND rt.scope = 'online'
+      const r = await pool.query(SELECT + ` WHERE i.status IN ('open','verified') AND rt.deleted_at IS NULL AND (rt.scope = 'online' OR rt.owner_id = $1)
         AND i.lat BETWEEN $2 AND $3 AND i.lng BETWEEN $4 AND $5 ORDER BY i.id DESC LIMIT 300`, [req.user ? req.user.id : 0, s, n, w, e]);
       res.set('Cache-Control', 'no-store');
       res.json(r.rows.map(x => shape(req, x)));
@@ -82,7 +101,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   app.get('/api/issues/:id', optionalAuth, async (req, res) => {
     try {
       const r = await pool.query(SELECT + ' WHERE i.id = $2', [req.user ? req.user.id : 0, Number(req.params.id)]);
-      if (!r.rows[0]) return res.status(404).json({ error: 'Hlášení nenalezeno.' });
+      if (!r.rows[0] || r.rows[0].deleted_at || !canSee(req, r.rows[0])) return res.status(404).json({ error: 'Hlášení nenalezeno.' });
       res.json(shape(req, r.rows[0]));
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo načíst.' }); }
   });
@@ -91,29 +110,25 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     try {
       const b = req.body || {};
       const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
-      if (!TYPES[type]) return res.status(400).json({ error: 'Vyber druh problému.' });
+      if (!TYPES[type]) return res.status(400).json({ error: 'Vyber druh bodu.' });
       if (text.length > MAX_CHARS || words(text) > MAX_WORDS) return res.status(400).json({ error: 'Popis může mít nejvýš ' + MAX_WORDS + ' slov.' });
       const lat = Number(b.lat), lng = Number(b.lng);
-      if (!validPos(lat, lng)) return res.status(400).json({ error: 'Chybí místo problému.' });
+      if (!validPos(lat, lng)) return res.status(400).json({ error: 'Chybí místo bodu.' });
       const route = await loadRoute(Number(b.route_id));
-      if (!route) return res.status(404).json({ error: 'Trasa nenalezena.' });
+      if (!route || !canSee(req, route)) return res.status(404).json({ error: 'Trasa nenalezena.' });
       if (distToRouteM(route.points, lat, lng) > ON_ROUTE_M) return res.status(400).json({ error: 'Místo musí ležet na trase.' });
-      if (!(await eligible(req, route, null, true))) return res.status(403).json({ error: 'Problém můžeš nahlásit jen na trase, kterou jsi projel(a). Tuhle trasu zatím nemáš projetou.' });
-      const day = await pool.query(`SELECT COUNT(*)::int AS n FROM route_issues WHERE user_id = $1 AND created_at > now() - interval '24 hours'`, [req.user.id]);
-      if (day.rows[0].n >= PER_DAY) return res.status(429).json({ error: 'Dnes jsi nahlásil(a) hodně problémů, zkus to zítra.' });
+      const own = route.owner_id === req.user.id;
+      if (!(await eligible(req, route, b.gps))) return res.status(403).json({ error: 'Bod můžeš označit jen na trase, kterou jsi projel(a) nebo na ní právě jsi. Tuhle trasu zatím nemáš projetou.' });
+      const day = own ? { rows: [{ n: 0 }] } : await pool.query(`SELECT COUNT(*)::int AS n FROM route_issues WHERE user_id = $1 AND created_at > now() - interval '24 hours'`, [req.user.id]);
+      if (day.rows[0].n >= PER_DAY) return res.status(429).json({ error: 'Dnes jsi označil(a) hodně bodů, zkus to zítra.' });
       const dup = await pool.query(`SELECT lat, lng FROM route_issues WHERE route_id = $1 AND user_id = $2 AND status IN ('open','verified')`, [route.id, req.user.id]);
       const kx = 111320 * Math.cos(lat * Math.PI / 180);
-      if (dup.rows.some(d => Math.hypot((d.lng - lng) * kx, (d.lat - lat) * 110540) < DUP_M)) return res.status(409).json({ error: 'Na tomhle místě už máš problém nahlášený.' });
+      if (dup.rows.some(d => Math.hypot((d.lng - lng) * kx, (d.lat - lat) * 110540) < DUP_M)) return res.status(409).json({ error: 'Na tomhle místě už bod máš.' });
       const ins = await pool.query('INSERT INTO route_issues (route_id, user_id, type, text, lat, lng) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [route.id, req.user.id, type, text, lat, lng]);
       const id = ins.rows[0].id;
-      // upozornění: autor trasy a všichni admini (kromě toho, kdo hlásí)
-      const adm = await pool.query(`SELECT id FROM users WHERE role = 'admin' AND is_approved = true`);
-      const to = new Set([route.owner_id].concat(adm.rows.map(x => x.id)));
-      to.delete(req.user.id);
-      const msg = (req.user.displayName || 'Někdo') + ' nahlásil(a) problém na trase „' + route.name + '“: ' + TYPES[type] + (text ? ' – ' + text : '') + '.';
-      for (const uid of to) if (uid) await notify(uid, 'issue', msg, 'index.html?trasa=' + route.id + '&problem=' + id);
+      await tell(req, route, { id, type, text });
       res.status(201).json({ id });
-    } catch (e) { console.error(e); res.status(500).json({ error: 'Problém se nepodařilo nahlásit.' }); }
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Bod se nepodařilo uložit.' }); }
   });
 
   app.post('/api/issues/:id/vote', requireAuth, async (req, res) => {
@@ -151,18 +166,19 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
     } catch (e) { console.error(e); res.status(500).json({ error: 'Stav se nepodařilo změnit.' }); }
   });
 
-  // úprava vlastního hlášení (druh, popis) – jen autor hlášení
+  // doplnění a úprava bodu (druh, popis) – autor bodu, majitel trasy, moderátor, admin
   app.patch('/api/issues/:id', requireAuth, async (req, res) => {
     try {
       const b = req.body || {};
       const type = String(b.type || ''), text = cleanText(b.text, MAX_CHARS + 1);
-      if (!TYPES[type]) return res.status(400).json({ error: 'Vyber druh problému.' });
+      if (!TYPES[type] || type === UNSET) return res.status(400).json({ error: 'Vyber, co tam je.' });
       if (text.length > MAX_CHARS || words(text) > MAX_WORDS) return res.status(400).json({ error: 'Popis může mít nejvýš ' + MAX_WORDS + ' slov.' });
-      const q = await pool.query('SELECT id, user_id, status FROM route_issues WHERE id = $1', [Number(req.params.id)]);
+      const q = await pool.query(`SELECT i.id, i.user_id, i.type, rt.id AS rid, rt.owner_id, rt.name, rt.scope FROM route_issues i JOIN routes rt ON rt.id = i.route_id WHERE i.id = $1 AND rt.deleted_at IS NULL`, [Number(req.params.id)]);
       const it = q.rows[0];
       if (!it) return res.status(404).json({ error: 'Hlášení nenalezeno.' });
-      if (it.user_id !== req.user.id) return res.status(403).json({ error: 'Upravit ho smí jen autor hlášení.' });
+      if (it.user_id !== req.user.id && !isManager(req, it)) return res.status(403).json({ error: 'Upravit ho smí jen autor bodu nebo správce trasy.' });
       await pool.query('UPDATE route_issues SET type = $2, text = $3 WHERE id = $1', [it.id, type, text]);
+      if (it.type === UNSET) await tell(req, { id: it.rid, owner_id: it.owner_id, name: it.name, scope: it.scope }, { id: it.id, type, text });
       res.json({ ok: true });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Hlášení se nepodařilo upravit.' }); }
   });

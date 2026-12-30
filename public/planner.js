@@ -1787,6 +1787,9 @@ async function doSave(overwrite){
       : await api('/api/routes', { method:'POST', headers:{'Content-Type':'application/json'}, body });
     const mergedFrom = !overwrite && editing && editing.merged && editing.merged.length ? originalsOf(editing) : [];   // v5.287: sloučená trasa je uložená → původní do archivu
     const failed = await archiveOriginals(mergedFrom);
+    // v5.313: body označené Stopařem patří k nové trase; ty, které po úpravě leží mimo ni, se vynechají
+    const recMarks = !overwrite && editing && editing.recMarks;
+    const marksOff = recMarks && recMarks.length && window.CendurIssues ? CendurIssues.queueMarks(saved.id, recMarks, points) : 0;
     editing = { id:saved.id, name:saved.name, description:saved.description || '', route_type:saved.route_type,
                 owner_id: overwrite ? editing.owner_id : currentUser.id, owner_display: overwrite ? editing.owner_display : currentUser.displayName };
     saveOverlay.classList.remove('open');
@@ -1799,7 +1802,7 @@ async function doSave(overwrite){
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
     const done = failed.length ? 'Trasa uložena, ale původní „' + failed.join('“, „') + '“ se nepodařilo odstranit, smaž ji ručně.'
       : mergedFrom.length ? 'Sloučená trasa uložena, původní jsou odstraněné.' : overwrite ? 'Změny trasy uloženy.' : 'Trasa uložena do CendurOFF.';
-    leaveToAtlas({ route: saved.id, msg: done + (!overwrite && saved.pointsAwarded ? ' +' + saved.pointsAwarded + ' b.' : '') });
+    leaveToAtlas({ route: saved.id, msg: done + (!overwrite && saved.pointsAwarded ? ' +' + saved.pointsAwarded + ' b.' : '') + (marksOff ? ' Vynechané body mimo trasu: ' + marksOff + '.' : '') });
   }catch(e){
     msg.textContent = e.message || 'Trasu se nepodařilo uložit.';
   }finally{
@@ -1882,7 +1885,7 @@ function restoreDraft(){
     if(imp && Array.isArray(imp.points)){
       {
         try{
-          loadPoints(imp.points, { id:null, name:imp.name || '', description:imp.description || '', route_type:imp.routeType || '' });
+          loadPoints(imp.points, { id:null, name:imp.name || '', description:imp.description || '', route_type:imp.routeType || '', recMarks: imp.marks || [] });
           toast('Záznam jízdy je v plánovači – uprav ho a ulož.', 5000);
         }catch(e){ toast(e.message); }
       }

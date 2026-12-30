@@ -1446,7 +1446,7 @@ async function openDetail(id){
       <button type="button" class="go-rb" id="detail-go-rb" hidden>📒 <span class="t">Navigovat<small>Roadbook NAVI</small></span></button>
     </div>
     <button type="button" class="detail-reach" id="detail-go-reach">Dojet na trasu <span aria-hidden="true">›</span></button>
-    ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit problém</button>'}
+    ${route.scope === 'personal' ? '' : '<button type="button" class="detail-issue" id="detail-issue" hidden>Nahlásit bod na trase</button>'}
     <div class="detail-ridden" id="detail-ridden" data-route-id="${route.id}" hidden></div>
     <div class="detail-owner">Přidal(a) ${window.CendurHeader && CendurHeader.userLink ? CendurHeader.userLink(route.owner_id, route.owner_display) : escapeHtml(route.owner_display)} · ${fmtDate(route.created_at)}${route.gpx_updated_at ? `<br>GPX aktualizováno dne: ${fmtDateShort(route.gpx_updated_at)}` : ''}</div>
     ${route.description ? `<div class="detail-desc" id="detail-desc-text">${escapeHtml(route.description)}${route.description_by && route.description_by !== route.owner_id && route.description_by_display ? `<div class="desc-by">Popis doplnil(a) ${escapeHtml(route.description_by_display)}</div>` : ''}</div>` : ''}
@@ -3336,6 +3336,7 @@ const rec = {
   elapsedMs: 0,       // čas z předchozích (už ukončených) úseků nahrávání
   runStart: null,     // kdy začal aktuální úsek nahrávání
   distM: 0,
+  marks: [],          // v5.313: body označené za jízdy { lat, lng, t, type, text }
   lastAcceptTs: 0
 };
 let recLine = null, recTimer = null, recSaveTimer = null, recHiddenAt = null, recPanelHidden = false;
@@ -3358,7 +3359,7 @@ function recPersist(){
     if(rec.state==='idle' && rec.points.length===0){ localStorage.removeItem(REC_STORAGE_KEY); return; }
     localStorage.setItem(REC_STORAGE_KEY, JSON.stringify({
       state: rec.state, points: rec.points, startedAt: rec.startedAt,
-      elapsedMs: recElapsed(), distM: rec.distM
+      elapsedMs: recElapsed(), distM: rec.distM, marks: rec.marks
     }));
   }catch(e){ /* plné úložiště - záznam pořád běží v paměti */ }
 }
@@ -3419,6 +3420,7 @@ function recStart(){
   rec.elapsedMs = 0;
   rec.runStart = Date.now();
   rec.distM = 0;
+  rec.marks = []; drawRecMarks();
   rec.lastAcceptTs = Date.now();
   recPanelHidden = false;
   if(recLine){ map.removeLayer(recLine); recLine = null; }
@@ -3460,6 +3462,7 @@ function recClear(){
   rec.elapsedMs = 0;
   rec.runStart = null;
   rec.distM = 0;
+  rec.marks = []; drawRecMarks();
   stopRecTimer();
   if(recLine && map){ map.removeLayer(recLine); }
   recLine = null;
@@ -3496,6 +3499,60 @@ function recOnPosition(pos){
   recPersistSoon();
 }
 
+// v5.313: body Stopaře – za jízdy se jen označí (otazník), popis se doplní kdykoli: klepnutím v mapě, při ukládání nebo později na počítači
+let recMarkLayer = null;
+function drawRecMarks(){
+  if(!map || !window.CendurIssues) return;
+  if(!recMarkLayer) recMarkLayer = L.layerGroup().addTo(map);
+  recMarkLayer.clearLayers();
+  const done = () => { map.closePopup(); recPersist(); drawRecMarks(); };
+  rec.marks.forEach(m => CendurIssues.markLocal(m, {
+    note: 'Bod v záznamu Stopaře',
+    save: (type, text) => { m.type = type; m.text = text; done(); },
+    del: () => { rec.marks = rec.marks.filter(x => x !== m); done(); }
+  }).addTo(recMarkLayer));
+}
+// vrací true, když záznam běží (bod je označený, nebo je jasné, proč ne)
+function recAddMark(){
+  if(rec.state !== 'recording') return false;
+  if(!lastLatLng){ toast('Čekám na polohu GPS, zkus to za chvíli.'); return true; }
+  const lat = Math.round(lastLatLng[0]*1e6)/1e6, lng = Math.round(lastLatLng[1]*1e6)/1e6;
+  if(rec.marks.some(m => haversine([m.lat, m.lng], [lat, lng]) < CendurIssues.SAME_M)){ toast('Na tomhle místě už bod máš.'); return true; }
+  rec.marks.push({ lat, lng, t: Date.now(), type: CendurIssues.UNSET, text: '' });
+  recPersist();
+  drawRecMarks();
+  toast('Bod označen (' + rec.marks.length + '). Popis doplníš později.', 2500);
+  return true;
+}
+if(window.CendurIssues) CendurIssues.offRoute = recAddMark;
+// seznam bodů v okně uložení jízdy
+function renderRideMarks(){
+  const box = document.getElementById('ride-marks'); if(!box) return;
+  box.hidden = !rec.marks.length;
+  if(!rec.marks.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<b>Body na trase (' + rec.marks.length + ')</b><p>Popis můžeš doplnit teď, nebo až po uložení klepnutím na otazník v mapě.</p>' +
+    rec.marks.map((m, i) => '<div class="ride-mark" data-i="' + i + '"><select aria-label="Druh bodu ' + (i + 1) + '"><option value="' + CendurIssues.UNSET + '">? Zatím neurčeno</option>' +
+      Object.keys(CendurIssues.TYPES).map(k => '<option value="' + k + '"' + (k === m.type ? ' selected' : '') + '>' + CendurIssues.TYPES[k] + '</option>').join('') +
+      '</select><input type="text" maxlength="200" placeholder="Popis" aria-label="Popis bodu ' + (i + 1) + '" value="' + escapeHtml(m.text) + '"><button type="button" aria-label="Smazat bod ' + (i + 1) + '">×</button></div>').join('');
+}
+{
+  const msgEl = document.getElementById('ride-msg');
+  if(msgEl && !document.getElementById('ride-marks')) msgEl.insertAdjacentHTML('beforebegin', '<div id="ride-marks" hidden></div>');
+  const box = document.getElementById('ride-marks');
+  if(box){
+    const markOf = e => { const row = e.target.closest('.ride-mark'); return row && rec.marks[Number(row.dataset.i)]; };
+    box.addEventListener('input', e => {
+      const m = markOf(e); if(!m) return;
+      if(e.target.tagName === 'SELECT') m.type = e.target.value; else m.text = e.target.value.replace(/\s+/g, ' ').trim();
+      recPersistSoon(); drawRecMarks();
+    });
+    box.addEventListener('click', e => { const m = e.target.closest('button') && markOf(e); if(m){ rec.marks = rec.marks.filter(x => x !== m); recPersist(); drawRecMarks(); renderRideMarks(); } });
+  }
+  // tlačítko v liště běžícího záznamu
+  if(recPanel && !document.getElementById('rec-mark')) recPanel.insertAdjacentHTML('beforeend', '<button type="button" id="rec-mark" title="Označit bod v záznamu" aria-label="Označit bod v záznamu">+ Bod</button>');
+  const mb = document.getElementById('rec-mark'); if(mb) mb.addEventListener('click', recAddMark);
+}
+
 function rideGainM(points){
   // převýšení z GPS výšky je "zubaté" - počítáme jen změny nad 3 m (jednoduchá hystereze)
   let gain = 0, ref = null;
@@ -3521,6 +3578,7 @@ function openRideDialog(){
   if(!nameEl.value) nameEl.value = defaultRideName();
   document.getElementById('ride-msg').textContent = rec.points.length < 2
     ? 'Záznam zatím nemá dost bodů (GPS ještě nezachytila pohyb).' : '';
+  renderRideMarks();
   rideOverlay.classList.add('open');
 }
 function closeRideDialog(){ rideOverlay.classList.remove('open'); }
@@ -3558,7 +3616,8 @@ if(recBtn){
         name: document.getElementById('ride-name').value.trim() || defaultRideName(),
         description: document.getElementById('ride-desc').value.trim(),
         routeType: document.getElementById('ride-type').value || '',
-        points: rec.points.map(p=>[p[0],p[1],p[2]])
+        points: rec.points.map(p=>[p[0],p[1],p[2]]),
+        marks: rec.marks
       }));
     }catch(e){ toast('Záznam se nepodařilo předat plánovači (plné úložiště prohlížeče).'); return; }
     recClear();
@@ -3573,6 +3632,7 @@ if(recBtn){
     if(!name){ msg.textContent = 'Zadejte název trasy.'; return; }
     if(!routeType){ msg.textContent = 'Vyberte typ trasy.'; return; }
     if(!document.getElementById('ride-scope').value){ msg.textContent = 'Vyberte, kam trasu uložit (veřejné nebo soukromé trasy).'; return; }
+    if(rec.marks.some(m => (m.text.match(/\S+/g) || []).length > CendurIssues.MAX_WORDS)){ msg.textContent = 'Popis bodu může mít nejvýš ' + CendurIssues.MAX_WORDS + ' slov.'; return; }
     msg.textContent = 'Ukládám…';
     const btn = document.getElementById('ride-save');
     btn.disabled = true;
@@ -3582,9 +3642,11 @@ if(recBtn){
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ name, description, routeType, fromRecording: true, scope: document.getElementById('ride-scope').value === 'personal' ? 'personal' : 'online', points: rec.points.map(p=>[p[0],p[1],p[2]]) })
       });
+      const marks = rec.marks, track = rec.points;
       closeRideDialog();
       resetRideForm();
       recClear();
+      if(marks.length && window.CendurIssues) CendurIssues.queueMarks(route.id, marks, track, true);
       toast(route.scope === 'personal' ? 'Jízda byla uložena jako soukromá.' : 'Jízda byla uložena jako veřejná.');
       if(currentUser) currentUser.ownRoutes = (currentUser.ownRoutes || 0) + 1;
       await loadRoutes();
@@ -3616,6 +3678,7 @@ function restoreRecording(){
   rec.startedAt = saved.startedAt || Date.now();
   rec.elapsedMs = saved.elapsedMs || 0;
   rec.distM = saved.distM || 0;
+  rec.marks = Array.isArray(saved.marks) ? saved.marks : []; drawRecMarks();
   rec.runStart = null;
   rec.state = 'paused';
   ensureRecLine();
