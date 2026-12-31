@@ -87,7 +87,7 @@ p{margin:6px 0 12px}
 <div id="hud"><b id="m"></b><div id="prog" role="img" aria-label="Ukazatel trati"><i id="pb1"></i><i id="pr"><span>rekord</span></i><b id="pm"></b><span id="pk"></span></div><b id="s"></b><button id="snd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path id="sx"/></svg></button><button id="fs" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fx"/></svg></button><button id="gb" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h14M3 10h14M3 15.5h14"/></svg><span>Menu</span></button><button id="pau" hidden aria-label="Pauza"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="18" rx="1.5"/><rect x="12" y="2" width="5" height="18" rx="1.5"/></svg></button></div>
 <div id="fuel" role="img" aria-label="Benzín"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M8 24V14a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6" fill="none" stroke="#2b1a12" stroke-width="7"/><path d="M42 20l10-12 8 6-9 12" fill="#2b1a12"/><rect x="4" y="20" width="52" height="56" rx="8" fill="#fff6e2" stroke="#2b1a12" stroke-width="5"/><clipPath id="fc"><rect x="7" y="23" width="46" height="50" rx="5"/></clipPath><rect id="fi" x="6" y="23" width="48" height="50" fill="#c8201a" clip-path="url(#fc)"/><path d="M16 34l28 28M44 34L16 62" stroke="#2b1a12" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/></svg></div>
 <div class="ped" id="pb" hidden>Brzda</div><div class="ped" id="pg" hidden>Plyn</div>
-<small id="vz">verze 0.11 · 31. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
+<small id="vz">verze 0.12 · 31. 12. 2026</small><div class="panel" id="menu"><h1>Cenduráci</h1>
 
 <p class="tr" id="ml"></p><div class="two"><button class="go" id="play">JEĎ</button><button class="alt" id="mg">Menu</button></div><p id="msg" role="status">Vlevo plyn, vpravo brzda. Do kopce plyn dávkuj. Před kládou ho pusť a znovu přidej.</p></div>
 <div class="panel card" id="over" hidden><h2 id="why"></h2><b id="num"></b><p id="txt"></p><button class="go" id="nx" hidden>Další trasa</button> <button class="go" id="cpb" hidden>Od checkpointu</button> <button class="go" id="again">Znovu</button> <button class="alt" id="toMenu">Menu</button></div>
@@ -200,8 +200,8 @@ const WX=31,WY=20,R=16,GR=900;
 const hop=()=>{if(st!='play'||q.fuel<=0||q.air>.12||q.hop)return;const L=nearLog(q.x),d=L-q.x;if(Math.abs(q.vx)<130&&d<=62&&d>-70){q.vx=Math.max(q.vx,190);q.vy=-330;q.y-=2;q.hop=L;tone(200,520,.2,'triangle',.08);return}if(d<40||d>Math.max(190,Math.min(360,q.vx*.92)))return;
  q.vx=Math.max(q.vx,240);q.vy=Math.min(q.vy,0)-440;q.y-=2;q.hop=L;tone(200,620,.22,'triangle',.09);puff(10,q.x-25,gy(q.x))};
 const logs=()=>{if(q.lg&&q.lh!=2&&q.x>q.lg+72){if(!q.lh){q.cones+=10;say('Hop! +10');tone(500,1000,.2,'triangle',.08)}q.lh=2}const L=nearLog(q.x),d=L-q.x;if(L>1e8)return;
- if(d<1000&&d>0&&q.lg!=L){q.lg=L;q.lh=0;say((L==pepe()?'Pepe leží':PREK())+'! Pusť plyn a znovu přidej');q.sayT=2.4}
- if(q.lg==L&&!q.lh&&d<62&&d>0&&!q.hop&&q.air<.1){q.lh=1;const P=L==pepe();if(P){q.rc.hit=1;q.rc.hx=0}if(q.vx>170){q.vx*=.4;q.lk=0;say(P?'Au! To byl Pepe!':PREK()+'!');tone(140,50,.3,'sawtooth',.08);puff(10,q.x+30,gy(q.x))}}};
+ if(d<1000&&d>0&&q.lg!=L){q.lg=L;q.lh=0;say((L==pepe()?'Makez leží':PREK())+'! Pusť plyn a znovu přidej');q.sayT=2.4}
+ if(q.lg==L&&!q.lh&&d<62&&d>0&&!q.hop&&q.air<.1){q.lh=1;const P=L==pepe();if(P){q.rc.hit=1;q.rc.hx=0}if(q.vx>170){q.vx*=.4;q.lk=0;say(P?'Au! To byl Makez!':PREK()+'!');tone(140,50,.3,'sawtooth',.08);puff(10,q.x+30,gy(q.x))}}};
 // ---- hajní: u výjezdu se rozběhnou, na druhý nezdařený pokus tě chytí
 const chase=dt=>{const h=q.hj,e=h.e,u=q.x-e.x,foot=e.x+20;let to=h.x,sp=0;
  if(h.s=='wait'){if(u>200){h.s='run';h.pk=q.x;say(city()?hl('Stát, ostraha!','Stát, městská!','Stát, černá vlajka!'):'Stůj, mládenče!');tone(900,1300,.35,'square',.05)}}
@@ -215,12 +215,12 @@ const chase=dt=>{const h=q.hj,e=h.e,u=q.x-e.x,foot=e.x+20;let to=h.x,sp=0;
  const d=to-h.x;h.v=Math.sign(d)*Math.min(sp,Math.abs(d)*4);h.x+=h.v*dt;h.c+=Math.abs(h.v)*dt/21;return false};
 const lezi=(from)=>{for(let j=from;j<from+700;j+=30){if(L0.gaps.some(h=>j>h[0]-950&&j<h[1]+380)||L0.logs.some(v=>Math.abs(v-j)<520)||L0.climbs.some(c=>j>c[0]-450&&j<c[1]+90)||j>LAP-500)continue;let ok=1;for(let u=-240;u<=150;u+=30)if(Math.abs(slope(j+u))>.3)ok=0;if(ok)return j}return 0};
 const zavod=dt=>{const l=L0.zav;if(!l)return;let z=q.rc;
- if(!z)for(const x of l)if(q.x>=x&&q.x<x+2500&&!(q.rd>=x)){q.rd=x;q.rc=z={x:q.x-780,v:Math.max(420,q.vx+160),s:'jede',t:0,j:0};say('Pepe Plotna za tebou!');q.sayT=1.8;tone(180,620,.9,'sawtooth',.05)}
+ if(!z)for(const x of l)if(q.x>=x&&q.x<x+2500&&!(q.rd>=x)){q.rd=x;q.rc=z={x:q.x-780,v:Math.max(420,q.vx+160),s:'jede',t:0,j:0};say('Marek Makez za tebou!');q.sayT=1.8;tone(180,620,.9,'sawtooth',.05)}
  if(!z)return;z.t+=dt;const m=z.x-q.x;
  if(z.s=='jede'){z.v+=(Math.max(500,q.vx+(m<-420?330:260))-z.v)*Math.min(1,dt*4);z.x+=z.v*dt;
   if(z.x>q.x-20){z.s='pred';z.t=0;tone(620,240,.35,'sawtooth',.06);if(q.y>top(q.x)-120){q.w-=q.air>.05?.35:.8;q.vx+=20;say('Žduch!');q.sayT=.9}}}
  else if(z.s=='pred'){const v=q.vx+(m<430?340:m<720?70:0);z.v+=(Math.max(260,v)-z.v)*Math.min(1,dt*5);z.x+=z.v*dt;
-  if(m>430){const J=lezi(Math.max(z.x+60,q.x+Math.max(800,q.vx*2.1)));if(J){z.s='pad';z.r=0;z.J=J;z.j=z.x-20;z.jv=300;z.ds=1;z.v=Math.max(z.v,q.vx+260);tone(420,60,.6,'sawtooth',.09);puff(14,z.x,top(z.x));say('Pepe to položil!');q.sayT=1}
+  if(m>430){const J=lezi(Math.max(z.x+60,q.x+Math.max(800,q.vx*2.1)));if(J){z.s='pad';z.r=0;z.J=J;z.j=z.x-20;z.jv=300;z.ds=1;z.v=Math.max(z.v,q.vx+260);tone(420,60,.6,'sawtooth',.09);puff(14,z.x,top(z.x));say('Makez to položil!');q.sayT=1}
    else if(z.t>11)z.s='pryc'}}
  else if(z.s=='pryc'){z.v+=(q.vx+620-z.v)*Math.min(1,dt*2);z.x+=z.v*dt;if(z.x>q.x+W+200)q.rc=null}
  else{z.v=Math.max(z.v,q.vx+320);z.x+=z.v*dt;z.r=Math.max(-1.25,z.r-dt*4);if(z.x<q.x+W&&Math.random()<dt*30)q.fx.push({x:z.x-20,y:top(z.x)-4,vx:z.v*.4,vy:-Math.random()*160,r:2+Math.random()*2,t:.3});
@@ -551,7 +551,7 @@ const cihlovy=(x,y,lit)=>{const c=mix('#a8523c',pal[2],.13),d=mix('#7f3a2c',pal[
  poly(k,x-104,y-118,x-70,y-146,x+70,y-146,x+104,y-118);g.fillStyle=c;g.fillRect(x-98,y-118,196,118);for(const q of[-1,1]){g.fillStyle=c;g.fillRect(x+q*82-24,y-128,48,128);poly(k,x+q*82-29,y-128,x+q*82,y-198,x+q*82+29,y-128);line(k,2,x+q*82,y-210,x+q*82,y-196);okna(x+q*82-20,y-80,40,2,9,34,w,1);okna(x+q*82-20,y-14,40,2,9,34,w,1)}
  g.fillStyle=c;g.fillRect(x-33,y-262,66,262);g.fillStyle=d;g.fillRect(x+15,y-262,18,262);for(const q of[-38,30]){g.fillStyle=d;g.fillRect(x+q,y-240,8,240);poly(d,x+q-1,y-240,x+q+4,y-262,x+q+9,y-240)}poly(c,x-36,y-262,x,y-306,x+36,y-262);poly(s,x-29,y-272,x,y-430,x+29,y-272);poly(mix(s,k,.3),x+6,y-296,x,y-430,x+29,y-272);line(k,2.5,x,y-448,x,y-428);poly(c,x-30,y-262,x,y-300,x+30,y-262);
  dot('#f1ead8',x,y-268,11);line(INK,2,x,y-268,x,y-275);line(INK,2,x,y-268,x+5,y-266);okna(x-12,y-176,24,1,18,62,w,1);dot(w,x,y-122,14);dot(c,x,y-122,5);poly(d,x-34,y-46,x,y-96,x+34,y-46);poly(c,x-26,y-46,x,y-84,x+26,y-46);g.fillStyle=c;g.fillRect(x-30,y-48,60,48);okna(x-18,y,36,1,28,50,w,1)};
-// ---- Brno: závodní okruh v lesích, vzadu Petrov a Špilberk; závodník Pepe Plotna je vymyšlená postava
+// ---- Brno: závodní okruh v lesích, vzadu Petrov a Špilberk; závodník Marek Makez je vymyšlená postava
 const brno=()=>L0.sky=='brno';
 const tribuna=(x,y)=>{const s=mix('#c9ced4',pal[2],.15),d=mix('#7c8791',pal[2],.15),r=mix('#c8453c',pal[2],.2);poly(d,x-330,y,x-330,y-60,x+330,y-190,x+330,y);for(let i=0;i<6;i++){line(s,5,x-318+i*100,y-66-i*20,x+326,y-66-i*20);for(let k=0;k<(6-i)*7;k++)dot(mix(['#c8564a','#e6cf8a','#7fa3c4','#e9e4d8'][(k*3+i)%4],pal[2],.35),x-306+i*100+k*14.5,y-73-i*20,4.6)}for(const q of[60,190,316])line(d,7,x+q,y-150,x+q,y-262);poly(r,x+10,y-250,x+350,y-286,x+350,y-268,x+10,y-236)};
 const boxy=(x,y)=>{const w=mix('#e9e9e4',pal[2],.15),d=mix('#59646e',pal[2],.18),r=mix('#c8453c',pal[2],.2);g.fillStyle=w;g.fillRect(x-300,y-96,600,96);g.fillStyle=d;for(let i=0;i<9;i++)g.fillRect(x-288+i*66,y-52,50,52);g.fillRect(x-290,y-86,580,18);g.fillStyle=r;g.fillRect(x-306,y-104,612,9);
