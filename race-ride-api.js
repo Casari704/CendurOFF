@@ -69,7 +69,9 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
         riding, out: !!fix.out, accepted: !!fix.accepted, started: ms(x.started_at), finished: end, last: r.last, flags: r.flags || [] };
     }), { type: race.type, timed: race.timed, min_percent: race.min_percent, total });
   }
-  const pub = (race, r) => Object.assign({ rank: r.rank, startNo: r.startNo, nick: r.nick, done: r.done, status: r.out ? 'mimo pořadí' : r.riding ? 'na trase' : 'v cíli', km: r.km },
+  // dojel bez všech bodů: výsledek zůstává vidět, ale musí být jasné, proč nemá místo (platí i pro web Cendurka)
+  const missing = r => r.total && !r.out && !r.riding && !r.done ? 'nemá všechny body (chybí ' + (r.total - r.hits) + ')' : '';
+  const pub = (race, r) => Object.assign({ rank: r.rank, startNo: r.startNo, nick: r.nick, done: r.done, status: r.out ? 'mimo pořadí' : r.riding ? 'na trase' : missing(r) || 'v cíli', km: r.km },
     race.type === 'orientacni' ? { points: r.hits, total: r.total } : { percent: r.percent }, race.type === 'trasa' && race.timed ? { seconds: r.seconds } : {});
   const raceBy = async id => (await pool.query('SELECT * FROM races WHERE id = $1', [idOf(id)])).rows[0];
 
@@ -255,7 +257,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
       const log = (await pool.query(`SELECT l.*, u.display_name AS by FROM race_log l LEFT JOIN users u ON u.id = l.by_user WHERE l.race_id = $1 ORDER BY l.id`, [race.id])).rows;
       const buf = xlsxBuild([{ name: race.state === 'confirmed' ? 'Konečné výsledky' : 'Průběžné výsledky',
         columns: ['Pořadí', 'Startovní číslo', 'Jméno', 'Přezdívka', 'E-mail', 'Motorka', 'Stav', 'Dokončeno', orient ? 'Splněných bodů' : 'Projeto %', 'Km', 'Start', 'Cíl', 'Čas', 'Splněné body', 'Upozornění'].map((title, i) => ({ title, width: [2, 3, 4, 5].includes(i) ? 24 : 14 })),
-        rows: rows.map(x => [x.rank || null, x.start_no, x.full_name, x.nick, x.email, x.bike, x.status, x.started ? !!x.done : null, x.started ? (orient ? x.hits : x.percent) : null, x.started ? x.km : null, d(x.started), d(x.finished),
+        rows: rows.map(x => [x.rank || null, x.start_no, x.full_name, x.nick, x.email, x.bike, x.status + (x.started && missing(x) ? ', ' + missing(x) : ''), x.started ? !!x.done : null, x.started ? (orient ? x.hits : x.percent) : null, x.started ? x.km : null, d(x.started), d(x.finished),
           x.seconds == null ? null : [x.seconds / 3600, x.seconds / 60 % 60, x.seconds % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':'), x.points ? x.points.join(', ') : null, [...new Set((x.flags || []).map(f => FLAG[f.type]))].join(', ')]) },
       { name: 'Deník oprav', columns: ['Kdy', 'Startovní číslo', 'Co', 'Bod', 'Důvod', 'Kdo'].map(title => ({ title, width: 20 })), rows: log.map(l => [d(l.created_at), l.start_no, l.kind, l.point_no, l.reason, l.by]) }]);
       res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="vysledky-' + race.id + '.xlsx"', 'Cache-Control': 'no-store' });

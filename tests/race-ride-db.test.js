@@ -144,6 +144,8 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
     assert.deepStrictEqual((await call('GET', R + '/live', A)).data.riders, []);
     const o = await order();
     assert.deepStrictEqual(o.map(x => x[2]), [3, 3, 2]); assert.strictEqual(o[2][0], 'Cyril');
+    const c = (await res()).results.find(x => x.startNo === 3);   // bez všech bodů: výsledek je vidět a je u něj napsané proč nemá místo
+    assert.deepStrictEqual([c.rank, c.points, c.status], [null, 2, 'nemá všechny body (chybí 1)']);
     assert.strictEqual((await call('GET', AR + '/board', A)).code, 403);
     assert.strictEqual((await fix('Cyril', { kind: 'add', pointNo: 3 })).code, 400);   // bez důvodu ne
     assert.strictEqual((await fix('Cyril', { kind: 'add', pointNo: 9, reason: 'omyl' })).code, 400);

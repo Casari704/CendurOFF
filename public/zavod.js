@@ -119,7 +119,7 @@
   function doneHtml(){
     const r = me && me.result;
     return '<h2>' + (race.state === 'confirmed' ? 'Konečný výsledek' : 'Jízda je uložená') + '</h2>' + (!r ? '<p>Výsledek se načítá…</p>' :
-      (r.rank ? '<p class="z-place">' + r.rank + '. místo</p>' : r.status === 'mimo pořadí' ? '<p class="z-place">Mimo pořadí</p>' : orient() && !r.done ? '<p class="z-place">Bez umístění</p><p>V pořadí jsou jen jezdci se všemi body.</p>' : '') +
+      (r.rank ? '<p class="z-place">' + r.rank + '. místo</p>' : r.status === 'mimo pořadí' ? '<p class="z-place">Mimo pořadí</p>' : orient() && !r.done ? '<p class="z-place">Bez umístění</p><p>Nemáš všechny body, chybí ' + (r.total - r.points) + '. V pořadí jsou jen jezdci se všemi body.</p>' : '') +
       '<p>' + (orient() ? 'Splněné body: <b>' + r.points + ' z ' + r.total + '</b>' : 'Projeto: <b>' + String(r.percent).replace('.', ',') + ' %</b>, ' + (r.done ? 'dokončeno' : 'nedokončeno')) + '<br>Ujeto: <b>' + km(r.km) + ' km</b>' + (r.seconds != null ? '<br>Čas: <b>' + dur(r.seconds) + '</b>' : '') + '</p>' +
       (race.state === 'confirmed' ? '' : '<p>Výsledky jsou průběžné, dokud je pořadatel nepotvrdí.</p>'));
   }
@@ -251,7 +251,7 @@
       box.hidden = false;
       box.innerHTML = '<h2>' + (d.final ? 'Konečné výsledky' : 'Průběžné výsledky') + '</h2>' + (d.final ? '' : '<p class="z-note" style="padding:0">Celá tabulka, i tvůj řádek, má zpoždění ' + d.delayMinutes + ' minut.</p>') + (!d.results.length ? '<p>Zatím nikdo nevyjel.</p>' :
         '<div class="z-tab"><table><thead><tr><th class="n">' + (o || d.timed ? 'Místo' : '') + '</th><th>Jezdec</th><th class="n">' + (o ? 'Body' : 'Trasa') + '</th><th class="n">Km</th>' + (d.timed ? '<th class="n">Čas</th>' : '') + '<th>Stav</th></tr></thead><tbody>' + d.results.map(r =>
-          '<tr' + (race.start_no && r.startNo === race.start_no ? ' class="me"' : '') + '><td class="n">' + (r.rank ? r.rank + '.' : '') + '</td><td>' + esc((r.startNo ? r.startNo + ' · ' : '') + (r.nick || 'smazaný účet')) + '</td><td class="n">' + (o ? r.points + '/' + r.total : String(r.percent).replace('.', ',') + ' %') + '</td><td class="n">' + km(r.km) + '</td>' + (d.timed ? '<td class="n">' + (r.seconds != null ? dur(r.seconds) : '') + '</td>' : '') + '<td>' + esc(r.done && !o && r.status !== 'na trase' ? 'dokončeno' : r.status) + '</td></tr>').join('') + '</tbody></table></div>');
+          '<tr' + (race.start_no && r.startNo === race.start_no ? ' class="me"' : '') + '><td class="n">' + (r.rank ? r.rank + '.' : o ? '–' : '') + '</td><td>' + esc((r.startNo ? r.startNo + ' · ' : '') + (r.nick || 'smazaný účet')) + '</td><td class="n">' + (o ? r.points + '/' + r.total : String(r.percent).replace('.', ',') + ' %') + '</td><td class="n">' + km(r.km) + '</td>' + (d.timed ? '<td class="n">' + (r.seconds != null ? dur(r.seconds) : '') + '</td>' : '') + '<td' + (/^nemá/.test(r.status) ? ' class="miss"' : '') + '>' + esc(r.done && !o && r.status !== 'na trase' ? 'dokončeno' : r.status) + '</td></tr>').join('') + '</tbody></table></div>');
     }catch(e){ /* bez signálu zůstane poslední tabulka */ }
   }
 
