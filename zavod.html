@@ -10,6 +10,8 @@
   var id = Number(new URLSearchParams(location.search).get('id')) || 0;
   // po přihlášení kódem vede cesta přes změnu hesla; settings.js se pak vrátí sem
   try{ sessionStorage.setItem('cenduroff.afterPw', 'zavod.html' + (id ? '?id=' + id : '')); }catch(e){}
+  // odkaz od pořadatele může nést i kód závodu: zavod.html?id=3&kod=BENESOV
+  var kod = new URLSearchParams(location.search).get('kod'); if(id && kod) try{ sessionStorage.setItem('cenduroff.raceCode.' + id, kod.slice(0, 30)); }catch(e){}
   location.replace('komunita.html#zavody' + (id ? '/' + id : ''));
 </script>
 </head>

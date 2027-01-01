@@ -135,6 +135,20 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     await state('open');
   });
 
+  await t.test('registrace ze závodu: kód se ověří předem; bez čekání na schválení jen když to admin zapnul', async () => {
+    const r = (await call('POST', '/api/admin/races', admin, { eventId, title: 'Kódovaný', type: 'orientacni' })).data.id, U = '/api/admin/races/' + r + '/join-code';
+    const sign = (n, code) => call('POST', '/api/auth/register', null, { username: n + '@kod.cz', password: 'heslo', displayName: n, raceId: r, raceCode: code });
+    assert.strictEqual((await call('PUT', U, admin, { code: '', approves: true })).data.approves, false);
+    await call('PUT', U, admin, { code: 'LES2027', approves: false });
+    assert.strictEqual((await sign('spatny', 'XXXX')).code, 403);
+    assert.strictEqual((await call('POST', '/api/auth/login', null, { username: 'spatny@kod.cz', password: 'heslo' })).code, 401);
+    assert.strictEqual((await sign('cekatel', 'LES2027')).data.approved, false);
+    await call('PUT', U, admin, { code: 'LES2027', approves: true });
+    const ok = (await sign('hned', 'les-2027')).data; assert.strictEqual(ok.approved, true); assert.strictEqual(ok.role, 'user');
+    assert.strictEqual((await call('GET', '/api/races/' + r, ok.token)).data.joined, true);
+    assert.ok(!/LES2027/.test(JSON.stringify((await call('GET', '/api/races/' + r)).data)));
+  });
+
   await t.test('startovní číslo od admina; ukončení zamkne nevyužité kódy', async () => {
     const mine = (await call('GET', base + '/entries', admin)).data.find(x => x.email === 'cizi@x.cz');
     assert.strictEqual((await call('PUT', base + '/entries/' + mine.id, admin, { startNo: 2 })).code, 409);

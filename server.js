@@ -249,6 +249,9 @@ app.post('/api/auth/register', async (req, res) => {
     if (nickTaken.rows.length) {
       return res.status(409).json({ error: 'Tuhle přezdívku už někdo má – vyber si jinou.' });
     }
+    // registrace přímo ze závodu: kód závodu se ověří dřív, než účet vznikne. Bez čekání na schválení jen tam, kde to admin zapnul
+    const signup = req.body.raceId ? await app.locals.raceSignup(req) : null;
+    if (signup && signup.error) return res.status(signup.code).json({ error: signup.error });
     // úplně první registrovaný účet v celé databázi se považuje za majitele projektu
     // a schvaluje se automaticky, aby nedošlo k patové situaci "nikdo nemůže schválit nikoho"
     const countResult = await pool.query('SELECT COUNT(*)::int AS n FROM users');
@@ -256,10 +259,14 @@ app.post('/api/auth/register', async (req, res) => {
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query(
       'INSERT INTO users (username, password_hash, display_name, is_approved) VALUES ($1,$2,$3,$4) RETURNING id, username, display_name, is_approved, role',
-      [username, hash, displayName, isFirstUser]
+      [username, hash, displayName, isFirstUser || !!(signup && signup.approve)]
     );
     const user = result.rows[0];
     if (isFirstUser && testWeb.enabled()) { await pool.query(`UPDATE users SET role = 'admin' WHERE id = $1`, [user.id]); user.role = 'admin'; }
+    if (signup && signup.approve) {
+      await signup.join(user.id);
+      notifyAdmins(user.id, 'user', 'Nový jezdec se kódem přihlásil do závodu ' + signup.title + ': ' + displayName + ' (' + username + ').', 'admin.html');
+    }
     if (!user.is_approved) {
       // v5.123: admini dostanou upozornění na novou registraci čekající na schválení
       notifyAdmins(user.id, 'user', 'Nová registrace čeká na schválení: ' + (user.display_name || user.username) + ' (' + user.username + ').', 'admin.html');

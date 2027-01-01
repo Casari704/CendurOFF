@@ -43,7 +43,8 @@
           <details><summary>Deník oprav</summary><div id="rc-log"></div></details>
         </div>
         <h3 class="a-sub">Kdo se může přihlásit sám</h3>
-        <form class="rc-line" id="rc-join"><label for="rc-join-code">Kód závodu</label><input id="rc-join-code" maxlength="24" placeholder="bez kódu, přihlásí se kdokoli" autocomplete="off"><button class="a-btn" type="submit">Uložit kód</button></form>
+        <form class="rc-line" id="rc-join"><label for="rc-join-code">Kód závodu</label><input id="rc-join-code" maxlength="24" placeholder="bez kódu, přihlásí se kdokoli" autocomplete="off"><label class="rc-inline" id="rc-approves-w"><input type="checkbox" id="rc-approves"> Nový účet s tímhle kódem nečeká na schválení</label><button class="a-btn" type="submit">Uložit kód</button></form>
+        <p class="rc-line" id="rc-link-w"><input id="rc-link" readonly aria-label="Odkaz pro jezdce"><button class="a-btn green" type="button" id="rc-link-copy">Zkopírovat odkaz pro jezdce</button></p>
         <p class="a-note" id="rc-join-info"></p>
         <p><label class="rc-inline"><input type="checkbox" id="rc-public"> Mapu jezdců uvidí i nepřihlášení (jde zapnout jen před prvním startem)</label></p>
         <h3 class="a-sub">Přidat registrované uživatele</h3>

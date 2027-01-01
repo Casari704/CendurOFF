@@ -48,7 +48,7 @@
   const KIND = { add:'Uznaný bod', remove:'Odebraný bod', out:'Vyřazení', in:'Zpět do pořadí', accept:'Uznáno jako dokončené', unaccept:'Zrušené uznání', unfinish:'Vrácen na trasu', reset:'Vynulovaná jízda', state:'Stav závodu' };
   const clock = t => t ? new Date(t).toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }) : '–';
   const dur = s => s == null ? '–' : Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-  const joinInfo = () => { $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na ' + HERE + ' kódem ' + race.join_code + '.' : 'Na ' + HERE + ' se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
+  const joinInfo = () => { $('rc-approves').checked = !!race.code_approves; $('rc-link').value = location.origin + location.pathname.replace(/[^/]*$/, '') + 'zavod.html?id=' + race.id + (race.join_code ? '&kod=' + encodeURIComponent(race.join_code) : ''); $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na ' + HERE + ' kódem ' + race.join_code + '.' : 'Na ' + HERE + ' se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
   async function loadBoard(){
     $('rc-board-w').hidden = race.state === 'draft'; $('rc-eval').href = 'vyhodnoceni.html?zavod=' + raceId;
     const id = raceId, d = await api('/api/admin/races/' + id + '/board'); if(id !== raceId) return;
@@ -227,8 +227,9 @@
     window.addEventListener('beforeunload', e => { if(dirty) e.preventDefault(); });
     $('rc-board-load').addEventListener('click', ev => busy(ev.currentTarget, loadBoard));
     $('rc-export').addEventListener('click', ev => busy(ev.currentTarget, exportTable));
-    $('rc-join').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), async () => { race.join_code = (await api('/api/admin/races/' + raceId + '/join-code', { code:$('rc-join-code').value }, 'PUT')).joinCode; $('rc-join-code').value = race.join_code || ''; joinInfo(); toast('Kód závodu je uložený.'); }); });
+    $('rc-join').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), async () => { const r = await api('/api/admin/races/' + raceId + '/join-code', { code:$('rc-join-code').value, approves:$('rc-approves').checked }, 'PUT'); race.join_code = r.joinCode; race.code_approves = r.approves; $('rc-join-code').value = race.join_code || ''; joinInfo(); toast('Kód závodu je uložený.'); }); });
     $('rc-public').addEventListener('change', async () => { const x = $('rc-public'); x.disabled = true; try{ await api('/api/admin/races/' + raceId + '/live', { public:x.checked }, 'PUT'); }catch(e){ x.checked = !x.checked; toast(e.message); } x.disabled = false; });
+    $('rc-link-copy').addEventListener('click', async () => { const x = $('rc-link'); x.select(); try{ await navigator.clipboard.writeText(x.value); }catch(e){ document.execCommand('copy'); } toast('Odkaz je zkopírovaný, pošli ho jezdcům.'); });
     $('rc-find').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), findUsers); });
     // běžící závod se sám obnovuje, jen když je Admin vidět a nic se v něm nepíše
     setInterval(() => { if(race && race.state === 'open' && document.visibilityState === 'visible' && $('a-race-sec').offsetParent) loadBoard().catch(() => {}); }, 60000);
