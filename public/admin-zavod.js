@@ -37,7 +37,66 @@
     const id = raceId, r = await api('/api/admin/races/' + id);
     if(id !== raceId) return;
     race = r; pts = r.points.map(p => Object.assign({}, p));
-    await showEditor(); await loadEntries();
+    $('rc-join-code').value = r.join_code || ''; joinInfo(); $('rc-cand').innerHTML = ''; rider = 0;
+    await showEditor(); await loadEntries(); await loadBoard();
+  }
+
+  // ---------- průběh, výsledky a opravy ----------
+  let board = null, rider = 0, riderData = null;
+  const FLAG = { gap:f => 'Výpadek GPS ' + Math.round(f.s / 60) + ' min, ' + (f.m / 1000).toFixed(1).replace('.', ',') + ' km', jump:f => 'Skok v poloze ' + (f.m / 1000).toFixed(1).replace('.', ',') + ' km', speed:f => 'Nereálná rychlost ' + f.kmh + ' km/h' };
+  const KIND = { add:'Uznaný bod', remove:'Odebraný bod', out:'Vyřazení', in:'Zpět do pořadí', accept:'Uznáno jako dokončené', unaccept:'Zrušené uznání', unfinish:'Vrácen na trasu', reset:'Vynulovaná jízda', state:'Stav závodu' };
+  const clock = t => t ? new Date(t).toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }) : '–';
+  const dur = s => s == null ? '–' : Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const joinInfo = () => { $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na cenduroff.cz/zavod.html kódem ' + race.join_code + '.' : 'Na cenduroff.cz/zavod.html se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
+  async function loadBoard(){
+    $('rc-board-w').hidden = race.state === 'draft';
+    const id = raceId, d = await api('/api/admin/races/' + id + '/board'); if(id !== raceId) return;
+    board = d.riders; $('rc-public').checked = d.livePublic;
+    if(race.state === 'draft') return;
+    const n = s => board.filter(r => r.status === s).length, orient = race.type === 'orientacni';
+    $('rc-board-info').textContent = (race.state === 'confirmed' ? 'konečné' : 'průběžné') + ' · nevyjelo ' + n('nevyjel') + ' · na trase ' + n('na trase') + ' · v cíli ' + n('v cíli') + (n('bez Hotovo') ? ' · bez Hotovo ' + n('bez Hotovo') : '') + ' · ' + clock(d.now);
+    const list = board.slice().sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || !!b.started - !!a.started || !!a.out - !!b.out || (b.percent || 0) - (a.percent || 0) || (a.start_no || 1e9) - (b.start_no || 1e9));
+    $('rc-board').innerHTML = !list.length ? '<p class="a-note">Zatím nikdo není přihlášený.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th class="num">Pořadí</th><th class="num">Číslo</th><th>Jezdec</th><th>Stav</th><th class="num">' + (orient ? 'Body' : 'Trasa') + '</th><th class="num">Km</th><th>Start</th><th>Cíl</th><th>Čas</th><th>Poslední poloha</th><th>Upozornění</th><th></th></tr></thead><tbody>' + list.map(r =>
+      '<tr' + (r.entry === rider ? ' class="rc-on"' : '') + '><td class="num">' + (r.rank || '–') + '</td><td class="num">' + (r.start_no || '–') + '</td><td>' + esc(r.nick || 'smazaný účet') + (r.full_name ? '<br><small>' + esc(r.full_name) + '</small>' : '') + '</td><td>' + esc(r.status) + '</td>' + (!r.started ? '<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>' :
+        '<td class="num">' + (orient ? r.hits + '/' + r.total : String(r.percent).replace('.', ',') + ' %' + (r.accepted ? ' (uznáno)' : '')) + '</td><td class="num">' + km(r.km) + '</td><td>' + clock(r.started) + '</td><td>' + clock(r.finished) + '</td><td>' + dur(r.seconds) + '</td><td>' + (r.last ? 'před ' + Math.max(0, Math.round((d.now - r.last) / 60000)) + ' min' : 'žádná') + '</td><td>' + (r.flags.length ? '<span class="rc-flag">' + r.flags.length + '×</span>' : '') + '</td><td><button class="a-btn" type="button" data-rider="' + r.entry + '">Detail</button></td>') + '</tr>').join('') + '</tbody></table></div>';
+    await drawRiders(); if(rider) await openRider(rider);
+    const log = await api('/api/admin/races/' + id + '/log');
+    $('rc-log').innerHTML = !log.length ? '<p class="a-note">Zatím prázdný.</p>' : '<div class="rc-tab"><table class="a-t"><tbody>' + log.map(l => '<tr><td>' + when(l.created_at) + '</td><td>' + (l.start_no ? 'Jezdec ' + l.start_no : '') + '</td><td>' + esc(KIND[l.kind] || l.kind) + (l.point_no ? ' ' + l.point_no : '') + '</td><td style="white-space:normal">' + esc(l.reason) + '</td><td>' + esc(l.by || '–') + '</td></tr>').join('') + '</tbody></table></div>';
+  }
+  // přesné polohy všech na trase, stopa vybraného jezdce
+  let ridersLayer = null;
+  async function drawRiders(){
+    if(!map) return; if(!ridersLayer) ridersLayer = L.layerGroup().addTo(map);
+    const live = race.state === 'open' ? (await api('/api/races/' + raceId + '/live')).riders : [];
+    ridersLayer.clearLayers();
+    live.forEach(r => L.marker([r.lat, r.lon], { zIndexOffset:500, icon:L.divIcon({ className:'', iconSize:[0, 0], html:'<div class="rc-live">' + esc((r.startNo || '') + ' ' + (r.nick || '')) + ' · ' + Math.round(r.ageSeconds / 60) + ' min</div>' }) }).addTo(ridersLayer));
+  }
+  async function openRider(entry){
+    const r = board.find(x => x.entry === entry), box = $('rc-rider'); if(!r || !r.started){ rider = 0; box.hidden = true; return; }
+    rider = entry; const d = riderData = await api('/api/admin/races/' + raceId + '/entries/' + entry + '/track'); if(rider !== entry) return;
+    if(openRider.line) openRider.line.remove();
+    if(map && d.track.length){ openRider.line = L.polyline(d.track.map(p => [p[1], p[2]]), { color:'#9C27B0', weight:4, interactive:false }).addTo(map); }
+    const can = ['open', 'closed'].includes(race.state), b = (k, t, no, c) => '<button class="a-btn ' + (c || '') + '" type="button" data-fix="' + k + '"' + (no ? ' data-no="' + no + '"' : '') + '>' + t + '</button>', hit = new Map(d.hits);
+    box.hidden = false; box.className = 'rc-rider';
+    box.innerHTML = '<h3 class="a-sub">' + esc((r.start_no ? r.start_no + ' · ' : '') + (r.nick || '')) + ' <small>' + esc(r.full_name || '') + '</small></h3><p>' + (d.deleted ? 'Podrobná stopa je smazaná, výsledek zůstal.' : d.track.length ? 'Stopa je fialově v mapě. ' : 'Telefon zatím žádnou polohu neposlal. ') + '</p>' +
+      (race.type === 'orientacni' ? '<div class="rc-tab"><table class="a-t"><tbody>' + race.points.map(p => { const ok = r.points.includes(p.no), fixed = (d.fixes.add || []).includes(p.no) ? ' (uznal admin)' : (d.fixes.remove || []).includes(p.no) ? ' (odebral admin)' : ''; return '<tr><td class="num">' + p.no + '</td><td>' + esc(p.name) + '</td><td>' + (ok ? '✓ ' + (hit.has(p.no) ? clock(hit.get(p.no)) : '') : 'nesplněno') + fixed + '</td><td>' + (can ? b(ok ? 'remove' : 'add', ok ? 'Odebrat' : 'Uznat', p.no) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+      (d.flags.length ? '<ul class="rc-sum">' + d.flags.slice(0, 30).map(f => '<li><button class="a-btn" type="button" data-at="' + f.t + '">' + clock(f.t) + '</button> ' + esc(FLAG[f.type](f)) + '</li>').join('') + '</ul>' : '') +
+      '<p>' + (can ? (race.type === 'trasa' ? b(r.accepted ? 'unaccept' : 'accept', r.accepted ? 'Zrušit uznání' : 'Uznat jako dokončené') : '') + b(r.out ? 'in' : 'out', r.out ? 'Vrátit do pořadí' : 'Vyřadit', 0, r.out ? '' : 'red') + (race.state === 'open' && r.finished ? b('unfinish', 'Vrátit na trasu') : '') + b('reset', 'Vynulovat jízdu', 0, 'red') : '') + '<button class="a-btn" type="button" data-rider-close="1">Zavřít detail</button></p>';
+    document.querySelectorAll('#rc-board tr.rc-on').forEach(x => x.classList.remove('rc-on')); const row = document.querySelector('[data-rider="' + entry + '"]'); if(row) row.closest('tr').classList.add('rc-on');
+  }
+  async function fixRider(kind, no){
+    const reason = prompt(KIND[kind] + (no ? ' ' + no : '') + (kind === 'reset' ? ': smaže se celá stopa i výsledek jezdce a bude moct odstartovat znovu' : '') + '. Důvod (zapíše se do deníku):'); if(!reason) return;
+    await api('/api/admin/races/' + raceId + '/entries/' + rider + '/fix', { kind, pointNo:no, reason }); toast('Oprava je uložená.'); await loadBoard();
+  }
+  async function exportTable(){
+    let t = null; try{ t = localStorage.getItem('cenduroff.token'); }catch(e){}
+    const r = await fetch(API_URL + '/api/admin/races/' + raceId + '/export', { credentials:'include', headers:t ? { Authorization:'Bearer ' + t } : {} });
+    if(!r.ok) throw new Error('Tabulku se nepodařilo stáhnout.');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'vysledky-' + race.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-') + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  async function findUsers(){
+    const list = await api('/api/admin/races/' + raceId + '/candidates?q=' + encodeURIComponent($('rc-q').value));
+    $('rc-cand').innerHTML = !list.length ? '<p class="a-note">Nikdo další nenalezen.</p>' : '<div class="rc-tab"><table class="a-t"><tbody>' + list.map(u => '<tr><td><label class="rc-inline"><input type="checkbox" value="' + u.id + '"> ' + esc(u.nick) + '</label></td><td>' + esc(u.email) + '</td><td>' + esc(u.bike || '') + '</td></tr>').join('') + '</tbody></table></div><p><button class="a-btn green" type="button" id="rc-add">Přidat vybrané</button></p>';
   }
 
   // ---------- nastavení závodu, mapa a stav ----------
@@ -48,7 +107,8 @@
     const draft = race.state === 'draft', trasa = race.type === 'trasa', btn = (s, t, c) => '<button class="a-btn ' + (c || '') + '" type="button" data-state="' + s + '">' + t + '</button>';
     $('rc-badge').textContent = STATE[race.state]; $('rc-badge').dataset.s = race.state;
     $('rc-state-info').textContent = draft ? 'Zadání zatím vidí jen admin.' : race.state === 'open' ? 'Od ' + when(race.opened_at) + ' zadání vidí přihlášení jezdci.' : race.closed_at ? 'Ukončený ' + when(race.closed_at) + '.' : '';
-    $('rc-state-btns').innerHTML = draft ? btn('open', 'Otevřít závod', 'green') + btn('delete', 'Smazat závod', 'red') : race.state === 'open' ? btn('closed', 'Ukončit závod', 'red') + btn('draft', 'Vrátit do přípravy') : race.state === 'closed' ? btn('open', 'Znovu otevřít') : '';
+    $('rc-state-btns').innerHTML = draft ? btn('open', 'Otevřít závod', 'green') + btn('delete', 'Smazat závod', 'red') : race.state === 'open' ? btn('closed', 'Ukončit závod', 'red') + btn('draft', 'Vrátit do přípravy') : race.state === 'closed' ? btn('confirmed', 'Potvrdit výsledky', 'green') + btn('open', 'Znovu otevřít') : btn('closed', 'Zrušit potvrzení');
+    if(openRider.line){ openRider.line.remove(); openRider.line = null; } if(ridersLayer) ridersLayer.clearLayers(); $('rc-rider').hidden = true;
     $('rc-e-title').value = race.title;
     $('rc-trasa').hidden = !trasa; $('rc-points').hidden = trasa; $('rc-min').disabled = !trasa;
     $('rc-min').value = race.min_percent; $('rc-timed').checked = race.timed; $('rc-timed-warn').hidden = !race.timed;
@@ -108,7 +168,7 @@
   }
   async function changeState(to){
     const name = '„' + race.title + '“';
-    if(!confirm(to === 'delete' ? 'Smazat závod ' + name + ' i s přihlášenými jezdci? Účty jezdcům zůstanou.' : to === 'closed' ? 'Ukončit závod ' + name + '? Nevyužité kódy přestanou platit.' :
+    if(!confirm(to === 'delete' ? 'Smazat závod ' + name + ' i s přihlášenými jezdci? Účty jezdcům zůstanou.' : to === 'confirmed' ? 'Potvrdit výsledky závodu ' + name + '? Budou konečné a další data z telefonů už se nepřijmou.' : race.state === 'confirmed' ? 'Zrušit potvrzení? Výsledky budou zase průběžné a půjdou opravit.' : to === 'closed' ? 'Ukončit závod ' + name + '? Nevyužité kódy přestanou platit.' :
       to === 'draft' ? 'Vrátit závod ' + name + ' do přípravy? Jezdci přestanou zadání vidět, ale kdo ho už otevřel, ten ho zná.' : race.state === 'closed' ? 'Znovu otevřít závod ' + name + '? Nevyužité kódy je potřeba vytvořit znovu.' : 'Otevřít závod ' + name + '? Přihlášení jezdci hned uvidí zadání.')) return;
     if(to === 'delete'){ await api('/api/admin/races/' + raceId, null, 'DELETE'); setDirty(false); raceId = 0; await loadRaces(); return toast('Závod je smazaný.'); }
     if(to === 'open' && dirty){ if(!$('rc-edit').reportValidity()) return; await saveRace(); }
@@ -148,7 +208,7 @@
     w.document.write('<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Kódy jezdců</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font:11pt Arial,sans-serif;color:#000}' +
       'main{display:grid;grid-template-columns:1fr 1fr}section{border:1px dashed #888;padding:5mm;height:55mm;break-inside:avoid;overflow:hidden}header{display:flex;justify-content:space-between;gap:4mm}h1{font-size:12pt;margin:0}.no{font-size:22pt;font-weight:700;line-height:1}' +
       'p{margin:2mm 0 0;overflow-wrap:anywhere}.code{font:700 19pt monospace;letter-spacing:1px}small{font-size:9pt}</style></head><body><main>' +
-      codes.map(x => '<section><header><div><h1>' + esc(race.title) + '</h1>' + esc(x.name) + '</div><div class="no">' + esc(x.startNo || '') + '</div></header><p>Přihlas se na <b>cenduroff.cz</b><br>E-mail: ' + esc(x.email) + '</p><p class="code">' + esc(x.code) + '</p><p><small>Kód napiš místo hesla. Platí, dokud si nenastavíš vlastní heslo.</small></p></section>').join('') + '</main></body></html>');
+      codes.map(x => '<section><header><div><h1>' + esc(race.title) + '</h1>' + esc(x.name) + '</div><div class="no">' + esc(x.startNo || '') + '</div></header><p>Přihlas se na <b>cenduroff.cz/zavod.html</b><br>E-mail: ' + esc(x.email) + '</p><p class="code">' + esc(x.code) + '</p><p><small>Kód napiš místo hesla. Platí, dokud si nenastavíš vlastní heslo.</small></p></section>').join('') + '</main></body></html>');
     w.document.close(); w.focus(); w.print();
   }
 
@@ -157,6 +217,13 @@
   function bind(){
     $('rc-sel').addEventListener('change', () => { if(!leaveOk()){ $('rc-sel').value = raceId; return; } raceId = Number($('rc-sel').value); openRace().catch(e => toast(e.message)); });
     window.addEventListener('beforeunload', e => { if(dirty) e.preventDefault(); });
+    $('rc-board-load').addEventListener('click', ev => busy(ev.currentTarget, loadBoard));
+    $('rc-export').addEventListener('click', ev => busy(ev.currentTarget, exportTable));
+    $('rc-join').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), async () => { race.join_code = (await api('/api/admin/races/' + raceId + '/join-code', { code:$('rc-join-code').value }, 'PUT')).joinCode; $('rc-join-code').value = race.join_code || ''; joinInfo(); toast('Kód závodu je uložený.'); }); });
+    $('rc-public').addEventListener('change', async () => { const x = $('rc-public'); x.disabled = true; try{ await api('/api/admin/races/' + raceId + '/live', { public:x.checked }, 'PUT'); }catch(e){ x.checked = !x.checked; toast(e.message); } x.disabled = false; });
+    $('rc-find').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), findUsers); });
+    // běžící závod se sám obnovuje, jen když je Admin vidět a nic se v něm nepíše
+    setInterval(() => { if(race && race.state === 'open' && document.visibilityState === 'visible' && $('a-race-sec').offsetParent) loadBoard().catch(() => {}); }, 60000);
     $('rc-base').addEventListener('click', () => { if(base) base.toggle(); });
     $('rc-edit').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('[type=submit]'), async () => { await saveRace(); await loadRaces(raceId); toast('Závod je uložený.'); }); });
     $('rc-edit').addEventListener('input', ev => {
@@ -191,6 +258,14 @@
       const b = ev.target.closest('button'); if(!b) return;
       if(b.id === 'rc-drop'){ file = null; $('rc-preview').innerHTML = ''; }
       else if(b.id === 'rc-print') printCodes();
+      else if(b.id === 'rc-add') busy(b, async () => {
+        const userIds = [...document.querySelectorAll('#rc-cand input:checked')].map(x => Number(x.value));
+        const r = await api('/api/admin/races/' + raceId + '/entries', { userIds }); toast('Přidáno jezdců: ' + r.added + '.'); await findUsers(); await loadEntries(); await loadBoard();
+      });
+      else if(b.dataset.rider) busy(b, async () => { await openRider(Number(b.dataset.rider)); if(openRider.line) map.fitBounds(openRider.line.getBounds(), { padding:[30, 30], maxZoom:15 }); $('rc-rider').scrollIntoView({ block:'nearest' }); });
+      else if(b.dataset.riderClose){ rider = 0; $('rc-rider').hidden = true; if(openRider.line){ openRider.line.remove(); openRider.line = null; } }
+      else if(b.dataset.fix) busy(b, () => fixRider(b.dataset.fix, Number(b.dataset.no) || undefined));
+      else if(b.dataset.at){ const p = riderData.track.reduce((m, q) => !m || Math.abs(q[0] - b.dataset.at) < Math.abs(m[0] - b.dataset.at) ? q : m, null); if(p && map){ map.setView([p[1], p[2]], 15); $('rc-map').scrollIntoView({ block:'center' }); } }
       else if(b.dataset.state) busy(b, () => changeState(b.dataset.state));
       else if(b.dataset.pt){
         const i = Number(b.closest('tr').dataset.i);

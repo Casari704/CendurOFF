@@ -40,6 +40,8 @@ chat-api.js           skupinový chat v Komunitě (jen přihlášení)
 posts-api.js          články v Komunitě: Aktuality (admin) a Články (reporter a výš), komentáře pod články
 events-api.js         Akce v Komunitě: přehled 5 nejbližších akcí, přidání akce, potvrzení účasti (až 3 fotky)
 races-api.js          Závody u akcí: body a trasa, otevření a ukončení, závodníci z tabulky, jednorázové kódy, přihlášení do závodu
+race-ride-api.js      jízda v závodě: Start, příjem stopy, Hotovo, živá mapa se zpožděním 5 minut, výsledky, opravy s deníkem, tabulka
+public/race-score.js  výpočet splněných bodů, trasy, km a pořadí (stejný soubor používá server i telefon, rozhoduje server)
 race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)
@@ -75,6 +77,7 @@ cp .env.example .env     # doplň DATABASE_URL (běžící PostgreSQL)
 npm start                # http://localhost:3000
 npm test                 # automatické testy (bez databáze)
 TEST_DATABASE_URL=postgres://… npm test   # navíc testy závodů proti prázdné zkušební databázi (nikdy ne ostré)
+# TEST_DATABASE_URL_2 = druhá prázdná databáze pro testy jízdy a výsledků (tests/race-ride-db.test.js)
 ```
 
 ## Databáze a migrace

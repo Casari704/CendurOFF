@@ -22,6 +22,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
   const SELECT = `SELECT e.id, e.title, e.date_from::text AS date_from, e.date_to::text AS date_to, e.place, e.description, e.url, e.user_id, ARRAY(SELECT p.id FROM event_photos p WHERE p.event_id = e.id ORDER BY p.pos, p.id) AS photos,
                          u.display_name AS nick, u.role,
                          (SELECT COUNT(*)::int FROM event_rsvps r WHERE r.event_id = e.id) AS going,
+                         (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title) ORDER BY x.id), '[]') FROM races x WHERE x.event_id = e.id) AS races,
                          EXISTS(SELECT 1 FROM event_rsvps r WHERE r.event_id = e.id AND r.user_id = $1) AS joined
                   FROM events e LEFT JOIN users u ON u.id = e.user_id`;
 

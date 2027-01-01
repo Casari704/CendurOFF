@@ -505,6 +505,7 @@
     if(!past){
       const jn = document.createElement('button'); jn.type = 'button'; jn.className = 'k-btn k-join' + (e.joined ? ' on' : ''); jn.dataset.join = e.id; jn.textContent = e.joined ? 'Zúčastním se ✓' : 'Zúčastním se'; bar.appendChild(jn);
     }
+    (e.races || []).forEach(r => { const a = document.createElement('a'); a.className = 'k-cbtn'; a.href = 'zavod.html?id=' + r.id; a.textContent = 'Závod: ' + r.title; bar.appendChild(a); });
     const gl = document.createElement('button'); gl.type = 'button'; gl.className = 'k-cbtn k-going'; gl.dataset.going = e.id; gl.dataset.n = e.going; gl.textContent = (past ? 'Zúčastnili se: ' : 'Jedou: ') + goingTxt(e.going).toLowerCase();
     bar.appendChild(gl); det.appendChild(bar);
     const gb = document.createElement('div'); gb.className = 'k-comments k-glist'; gb.hidden = true; det.appendChild(gb);

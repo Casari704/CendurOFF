@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS races (
   route_name TEXT,                                                      -- kopie trasy z okamžiku otevření: pozdější
   route_points JSONB,                                                   -- úprava nebo smazání trasy závod nezmění
   route_km REAL,
+  join_code TEXT,                                                       -- kód pro vlastní přihlášení; NULL = kdokoli se schváleným účtem
+  live_public BOOLEAN NOT NULL DEFAULT false,                           -- mapu jezdců vidí i nepřihlášení
+  final JSONB,                                                          -- potvrzené výsledky
   opened_at TIMESTAMPTZ,
   closed_at TIMESTAMPTZ,
   created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -50,3 +53,43 @@ CREATE TABLE IF NOT EXISTS race_entries (
   CONSTRAINT uq_race_entries_no UNIQUE (race_id, start_no) DEFERRABLE INITIALLY DEFERRED   -- prohození dvou čísel v jedné tabulce
 );
 CREATE INDEX IF NOT EXISTS idx_race_entries_user ON race_entries(user_id);
+
+-- jízda jezdce v závodě (jedna na přihlášení)
+CREATE TABLE IF NOT EXISTS race_rides (
+  id SERIAL PRIMARY KEY,
+  entry_id INTEGER NOT NULL UNIQUE REFERENCES race_entries(id) ON DELETE CASCADE,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  consent_at TIMESTAMPTZ NOT NULL DEFAULT now(),   -- souhlas s pravidly a se sdílením polohy
+  device TEXT NOT NULL,                            -- telefon, který právě zaznamenává
+  device_since TIMESTAMPTZ NOT NULL DEFAULT now(),
+  rev INTEGER NOT NULL DEFAULT 0,                  -- zvýší se s každou přijatou dávkou stopy…
+  result_rev INTEGER NOT NULL DEFAULT -1,          -- …a result platí pro tuhle verzi
+  result JSONB,
+  fixes JSONB NOT NULL DEFAULT '{}',               -- opravy admina: { add:[čísla], remove:[čísla], out, accepted }
+  track_deleted_at TIMESTAMPTZ
+);
+-- podrobná stopa po dávkách; maže se měsíc po akci a nepatří do zálohy
+CREATE TABLE IF NOT EXISTS race_track (
+  ride_id INTEGER NOT NULL REFERENCES race_rides(id) ON DELETE CASCADE,
+  device TEXT NOT NULL,
+  seq BIGINT NOT NULL,
+  t0 BIGINT NOT NULL,
+  t1 BIGINT NOT NULL,
+  pts JSONB NOT NULL,                              -- [[čas ms, lat, lon, přesnost m], …]
+  PRIMARY KEY (ride_id, device, seq)               -- opakovaně poslaná dávka se neuloží dvakrát
+);
+CREATE INDEX IF NOT EXISTS idx_race_track_time ON race_track(ride_id, t0);
+-- deník: kdo, kdy a proč změnil výsledek nebo stav závodu
+CREATE TABLE IF NOT EXISTS race_log (
+  id SERIAL PRIMARY KEY,
+  race_id INTEGER NOT NULL REFERENCES races(id) ON DELETE CASCADE,
+  entry_id INTEGER REFERENCES race_entries(id) ON DELETE SET NULL,
+  start_no INTEGER,
+  kind TEXT NOT NULL,
+  point_no INTEGER,
+  reason TEXT,
+  by_user INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_race_log_race ON race_log(race_id, id);

@@ -42,8 +42,10 @@ app.set('trust proxy', 1);   // za proxy Railway: req.ip je skutečná adresa n�
 const ALLOWED_ORIGINS = security.originList(process.env);
 const blockedSeen = new Set();
 function logBlockedOrigin(origin) {
+  if (security.READ_ORIGINS.includes(origin)) return;
   if (!blockedSeen.has(origin)) { blockedSeen.add(origin); console.warn('CORS: zablokována adresa ' + origin + ' (povol ji v proměnné CORS_ORIGINS, pokud je to tvůj web)'); }
 }
+app.get('/api/races/:id/results', security.readOnlyCors);   // výsledky závodu smí číst i web Cendurka
 app.use(cors(security.corsOptions(ALLOWED_ORIGINS, logBlockedOrigin)));
 app.use(security.originGuard(ALLOWED_ORIGINS, logBlockedOrigin));
 
@@ -903,7 +905,7 @@ try {
 }
 // Závody u akcí: závodníci z tabulky a jednorázové kódy
 try {
-  require('./races-api').mount(app, { pool, requireAuth, isAdmin });
+  require('./races-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin });
 } catch (e) {
   console.error('Závody: modul se nepodařilo připojit:', e);
 }

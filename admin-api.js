@@ -85,7 +85,8 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
       }
       const r = await pool.query(
         `WITH moved AS (UPDATE routes SET owner_id = $2 WHERE owner_id = $1 AND $2::int IS NOT NULL RETURNING id),
-         anon AS (UPDATE race_entries SET full_name = NULL, bike = NULL WHERE user_id = $1)
+         anon AS (UPDATE race_entries SET full_name = NULL, bike = NULL WHERE user_id = $1),
+         track AS (DELETE FROM race_track k USING race_rides d, race_entries x WHERE k.ride_id = d.id AND d.entry_id = x.id AND x.user_id = $1)
          DELETE FROM users WHERE id = $1 RETURNING (SELECT COUNT(*)::int FROM moved) AS moved`, [id, routes > 0 ? to : null]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
       res.json({ ok: true, moved: r.rows[0].moved });

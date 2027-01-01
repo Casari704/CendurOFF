@@ -35,6 +35,20 @@
           <div id="rc-points"></div>
           <div id="rc-save-row"><button class="a-btn green" type="submit">Uložit závod</button> <span class="a-note" id="rc-dirty"></span></div>
         </form>
+        <div id="rc-board-w" hidden>
+          <h3 class="a-sub">Průběh a výsledky <small id="rc-board-info"></small></h3>
+          <p><button class="a-btn" type="button" id="rc-board-load">Obnovit</button><button class="a-btn" type="button" id="rc-export">Stáhnout tabulku (Excel)</button></p>
+          <div id="rc-board"></div>
+          <div id="rc-rider" hidden></div>
+          <details><summary>Deník oprav</summary><div id="rc-log"></div></details>
+        </div>
+        <h3 class="a-sub">Kdo se může přihlásit sám</h3>
+        <form class="rc-line" id="rc-join"><label for="rc-join-code">Kód závodu</label><input id="rc-join-code" maxlength="24" placeholder="bez kódu, přihlásí se kdokoli" autocomplete="off"><button class="a-btn" type="submit">Uložit kód</button></form>
+        <p class="a-note" id="rc-join-info"></p>
+        <p><label class="rc-inline"><input type="checkbox" id="rc-public"> Mapu jezdců uvidí i nepřihlášení (jde zapnout jen před prvním startem)</label></p>
+        <h3 class="a-sub">Přidat registrované uživatele</h3>
+        <form class="rc-line" id="rc-find"><label for="rc-q">Přezdívka nebo e-mail</label><input id="rc-q" type="search" maxlength="80"><button class="a-btn" type="submit">Hledat</button></form>
+        <div id="rc-cand"></div>
         <h3 class="a-sub">Nahrát závodníky <small>.xlsx nebo .csv se sloupci e-mail, jméno, startovní číslo, motorka</small></h3>
         <p><button class="a-btn" type="button" id="rc-file-open">Vybrat tabulku</button><input type="file" id="rc-file" accept=".xlsx,.csv,.txt" hidden></p>
         <div id="rc-preview"></div>

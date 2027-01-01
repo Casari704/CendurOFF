@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CendurOFF Závod</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#172218">
+<link rel="icon" type="image/png" sizes="192x192" href="public/img/icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="public/style.css?v=5.323">
+<link rel="stylesheet" href="public/theme.css?v=5.323">
+<link rel="stylesheet" href="public/zavod.css?v=5.323">
+</head>
+<body class="zavod-page">
+<header class="topbar" data-page="zavod"></header>
+<main class="z-main">
+  <section class="z-card" id="z-msg"><p>Načítám závod…</p></section>
+  <section class="z-card" id="z-list" hidden></section>
+  <div id="z-race" hidden>
+    <section class="z-card z-head"><h1 id="z-title"></h1><p id="z-sub"></p></section>
+    <section class="z-card" id="z-step"></section>
+    <section class="z-ride" id="z-ride" hidden>
+      <div class="z-stats"><div><b id="z-done">0</b><span id="z-done-l"></span></div><div><b id="z-km">0,0</b><span>km</span></div><div><b id="z-time">0:00</b><span>čas</span></div></div>
+      <p class="z-net" id="z-net" role="status"></p>
+    </section>
+    <section class="z-card z-map-card" id="z-map-card" hidden>
+      <div id="z-map"></div>
+      <div class="z-map-btns"><button type="button" class="btn" id="z-follow" aria-pressed="true">Sledovat mě</button><button type="button" class="btn" id="z-others" aria-pressed="false">Ostatní jezdci</button><button type="button" class="btn" id="z-base">Mapa / satelit</button></div>
+      <p class="z-note" id="z-live-note" hidden></p>
+    </section>
+    <button type="button" class="primary-btn z-big" id="z-finish" hidden>Hotovo, jsem v cíli</button>
+    <section class="z-card" id="z-points" hidden></section>
+    <section class="z-card" id="z-results" hidden></section>
+  </div>
+</main>
+<div class="z-hit" id="z-hit" role="alert" hidden></div>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="public/config.js?v=5.323"></script>
+<script src="public/errors.js?v=5.323"></script>
+<script src="public/header.js?v=5.323"></script>
+<script src="public/pwa.js?v=5.323"></script>
+<script src="public/basemaps.js?v=5.323"></script>
+<script src="public/gps.js?v=5.323"></script>
+<script src="public/sound.js?v=5.323"></script>
+<script src="public/race-score.js?v=5.323"></script>
+<script src="public/race-store.js?v=5.323"></script>
+<script src="public/zavod.js?v=5.323"></script>
+</body>
+</html>

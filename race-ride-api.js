@@ -1,0 +1,290 @@
+// ---------------------------------------------------------------
+// CendurOFF – Závody: jízda, živá mapa, výsledky a opravy (připojuje races-api.js)
+//   POST /api/races/:id/start    – { device, rules:true, location:true, takeover } → jízda; opakování vrátí tutéž
+//   POST /api/races/:id/track    – { device, seq, points:[[čas ms, lat, lon, přesnost]] }
+//   POST /api/races/:id/finish   – { t }
+//   GET  /api/races/:id/me       – vlastní výsledek hned, bez zpoždění
+//   GET  /api/races/:id/live     – polohy jezdců (ostatním zaokrouhlené a o 5 minut zpožděné, adminovi přesné)
+//   GET  /api/races/:id/results  – veřejné pořadí; průběžné výsledky jsou zpožděné stejně jako mapa
+//   GET  /api/admin/races/:id/board, /log, /export; GET …/entries/:entry/track; POST …/entries/:entry/fix
+//   PUT  /api/admin/races/:id/live – { public }
+// Výsledek počítá server ze stopy (public/race-score.js), telefon ukazuje jen odhad.
+// ---------------------------------------------------------------
+const { score, at, rank } = require('./public/race-score');
+const { xlsxBuild } = require('./export-zip');
+
+const DELAY_MS = 5 * 60 * 1000;
+const REFRESH_MS = 60 * 1000;      // průběžné výsledky se přepočítají nejvýš jednou za minutu
+const MAX_BATCH = 2000;
+const KEEP = `interval '1 month'`; // podrobná stopa se smaže měsíc po akci
+
+function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, idOf, clean }) {
+  const ms = d => d ? new Date(d).getTime() : null;
+  const expired = async (db, race) => (await db.query(`SELECT 1 FROM events WHERE id = $1 AND date_to + ${KEEP} < now()`, [race.event_id])).rows[0];
+  const rideOf = async (db, raceId, userId) => (await db.query(`SELECT d.*, x.id AS entry FROM race_entries x LEFT JOIN race_rides d ON d.entry_id = x.id WHERE x.race_id = $1 AND x.user_id = $2`, [raceId, userId])).rows[0];
+  const rideOut = d => d && d.id ? { started: ms(d.started_at), finished: ms(d.finished_at), device: d.device } : null;
+
+  // ---------- výpočet ----------
+  async function taskOf(race, q = pool) {
+    if (race.type === 'trasa') return { route: race.route_points || [], points: [] };
+    return { points: (await q.query('SELECT no, lat, lon, radius_m AS radius FROM race_points WHERE race_id = $1 ORDER BY no', [race.id])).rows };
+  }
+  async function compute(ride, task, q = pool) {
+    const rows = (await q.query('SELECT pts FROM race_track WHERE ride_id = $1 ORDER BY t0', [ride.id])).rows;
+    if (!rows.length && ride.result) return;      // stopa už je smazaná (nebo obnova ze zálohy), výsledek zůstává
+    const r = score([].concat(...rows.map(x => x.pts)), task);
+    await q.query('UPDATE race_rides SET result = $2, result_rev = $3 WHERE id = $1', [ride.id, JSON.stringify(r), ride.rev]);
+  }
+  const STALE = `SELECT d.id, d.rev, d.result IS NOT NULL AS result FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1 AND d.rev <> d.result_rev AND d.track_deleted_at IS NULL`;
+  const running = new Map();   // závod → { at, p }
+  function refresh(race, force) {
+    if (!['open', 'closed'].includes(race.state)) return Promise.resolve();
+    const last = running.get(race.id);
+    if (last && (last.busy || (!force && Date.now() - last.at < REFRESH_MS))) return force && last.busy ? last.p.catch(() => {}).then(() => refresh(race, true)) : last.p;
+    const job = { at: Date.now(), busy: true };
+    job.p = (async () => {
+      const stale = (await pool.query(STALE, [race.id])).rows;
+      if (!stale.length) return;
+      const task = await taskOf(race);
+      for (const d of stale) { await compute(d, task); await new Promise(r => setImmediate(r)); }   // mezi jezdci pustit ostatní požadavky
+    })().finally(() => { job.busy = false; });
+    running.set(race.id, job);
+    return job.p;
+  }
+
+  // Pořadí. view: 'admin' = vše čerstvé; číslo přihlášení = čerstvý jen on; null = všichni zpoždění
+  async function standings(race, view, q = pool) {
+    const total = race.type === 'orientacni' ? (await q.query('SELECT COUNT(*)::int AS n FROM race_points WHERE race_id = $1', [race.id])).rows[0].n : null;
+    const list = (await q.query(`SELECT x.id AS entry, x.start_no, u.display_name AS nick, d.started_at, d.finished_at, d.result, d.fixes
+      FROM race_entries x JOIN race_rides d ON d.entry_id = x.id LEFT JOIN users u ON u.id = x.user_id WHERE x.race_id = $1`, [race.id])).rows;
+    const limit = Date.now() - DELAY_MS;
+    return rank(list.map(x => {
+      const fresh = view === 'admin' || view === x.entry || race.state === 'confirmed', end = ms(x.finished_at);
+      const r = (fresh ? x.result : at(x.result, limit)) || { hits: [], percent: race.type === 'trasa' ? 0 : null, km: 0, last: null, flags: [] };
+      const riding = race.state === 'open' && (!end || (!fresh && end > limit));
+      const fix = x.fixes || {}, hits = new Set(r.hits.map(h => h[0]));
+      (fix.add || []).forEach(n => hits.add(n)); (fix.remove || []).forEach(n => hits.delete(n));
+      return { entry: x.entry, startNo: x.start_no, nick: x.nick || null, hits: hits.size, points: [...hits].sort((a, b) => a - b), total, percent: r.percent, km: Math.round(r.km * 100) / 100,
+        seconds: riding ? null : Math.max(0, Math.round(((end || r.last || ms(x.started_at)) - ms(x.started_at)) / 1000)),
+        riding, out: !!fix.out, accepted: !!fix.accepted, started: ms(x.started_at), finished: end, last: r.last, flags: r.flags || [] };
+    }), { type: race.type, timed: race.timed, min_percent: race.min_percent, total });
+  }
+  const pub = (race, r) => Object.assign({ rank: r.rank, startNo: r.startNo, nick: r.nick, done: r.done, status: r.out ? 'mimo pořadí' : r.riding ? 'na trase' : 'v cíli', km: r.km },
+    race.type === 'orientacni' ? { points: r.hits, total: r.total } : { percent: r.percent }, race.type === 'trasa' && race.timed ? { seconds: r.seconds } : {});
+  const raceBy = async id => (await pool.query('SELECT * FROM races WHERE id = $1', [idOf(id)])).rows[0];
+
+  // ---------- jezdec ----------
+  app.post('/api/races/:id/start', requireAuth, (req, res) => withRace(req, res, 'Start se nepovedl, zkus to znovu.', async (db, race) => {
+    const b = req.body || {}, device = clean(b.device, 40);
+    if (device.length < 8) return { code: 400, error: 'Chybí označení telefonu.' };
+    const d = await rideOf(db, race.id, req.user.id);
+    if (!d) return { code: 403, error: 'Nejdřív se přihlas do závodu.' };
+    if (race.state !== 'open') return { code: 409, error: 'Závod není otevřený.' };
+    if (d.finished_at) return { code: 409, error: 'Závod už máš dokončený.' };
+    if (d.id) {
+      if (d.device === device) return { ride: rideOut(d), now: Date.now() };
+      if (b.takeover !== true) return { code: 409, error: 'Jízda běží na jiném telefonu.' };
+      const t = (await db.query('UPDATE race_rides SET device = $2, device_since = now() WHERE id = $1 RETURNING *', [d.id, device])).rows[0];
+      return { ride: rideOut(t), now: Date.now() };
+    }
+    if (b.rules !== true || b.location !== true) return { code: 400, error: 'Před startem potvrď pravidla i sdílení polohy.' };
+    if (await expired(db, race)) return { code: 409, error: 'Akce už dávno skončila, odstartovat nejde.' };
+    const other = (await db.query(`SELECT r.title FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id
+      WHERE x.user_id = $1 AND d.finished_at IS NULL AND r.state = 'open'`, [req.user.id])).rows[0];
+    if (other) return { code: 409, error: 'Nejdřív dokonči závod „' + other.title + '“.' };
+    const t = (await db.query('INSERT INTO race_rides (entry_id, device) VALUES ($1, $2) RETURNING *', [d.entry, device])).rows[0];
+    return { ride: rideOut(t), now: Date.now() };
+  }));
+
+  const num = (v, max) => typeof v === 'number' && Math.abs(v) <= max;
+  app.post('/api/races/:id/track', requireAuth, async (req, res) => {
+    const b = req.body || {}, device = clean(b.device, 40), seq = Number(b.seq);
+    if (device.length < 8 || !Number.isSafeInteger(seq) || seq < 0 || !Array.isArray(b.points) || b.points.length > MAX_BATCH) return res.status(400).json({ error: 'Neplatná dávka stopy.' });
+    let db;
+    try {
+      db = await pool.connect();
+      await db.query('BEGIN');
+      // sdílený zámek: dávky se navzájem nebrzdí, ale potvrzení výsledků počká, až se uloží
+      const race = (await db.query('SELECT id, state, closed_at FROM races WHERE id = $1 FOR SHARE', [idOf(req.params.id)])).rows[0];
+      const d = race && await rideOf(db, race.id, req.user.id);
+      const stop = !d || !d.id ? 'Jízda neexistuje.' : !['open', 'closed'].includes(race.state) ? 'Výsledky už jsou potvrzené.' : d.track_deleted_at ? 'Stopa už je smazaná.' : null;
+      if (stop) { await db.query('ROLLBACK'); return res.status(409).json({ error: stop, stop: true, noRide: !d || !d.id }); }
+      const from = ms(d.started_at) - 2000;
+      const to = Math.min(Date.now() + 60000, ms(race.closed_at) || Infinity, ms(d.finished_at) || Infinity, d.device === device ? Infinity : ms(d.device_since));
+      const pts = b.points.filter(p => Array.isArray(p) && num(p[0], 1e14) && num(p[1], 90) && num(p[2], 180) && p[0] >= from && p[0] <= to)
+        .map(p => [Math.round(p[0]), p[1], p[2], num(p[3], 1e5) ? Math.round(p[3]) : null]).sort((x, y) => x[0] - y[0]);
+      if (pts.length) {
+        const ins = await db.query('INSERT INTO race_track (ride_id, device, seq, t0, t1, pts) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [d.id, device, seq, pts[0][0], pts[pts.length - 1][0], JSON.stringify(pts)]);
+        if (ins.rowCount) await db.query('UPDATE race_rides SET rev = rev + 1 WHERE id = $1', [d.id]);
+      }
+      await db.query('COMMIT');
+      res.json({ ok: true, state: race.state, finished: !!d.finished_at, moved: d.device !== device });
+    } catch (e) {
+      if (db) await db.query('ROLLBACK').catch(() => {});
+      fail(res, e, 'Stopu se nepodařilo uložit.');
+    } finally { if (db) db.release(); }
+  });
+
+  app.post('/api/races/:id/finish', requireAuth, (req, res) => withRace(req, res, 'Dokončení se nepovedlo uložit.', async (db, race) => {
+    const d = await rideOf(db, race.id, req.user.id), t = Number(req.body && req.body.t);
+    if (!d || !d.id) return { code: 409, error: 'Jízda neexistuje.' };
+    if (d.finished_at) return { ride: rideOut(d) };
+    if (!['open', 'closed'].includes(race.state)) return { code: 409, error: 'Výsledky už jsou potvrzené.' };
+    const end = Math.max(ms(d.started_at), Math.min(Number.isFinite(t) ? t : Date.now(), Date.now(), ms(race.closed_at) || Infinity));
+    return { ride: rideOut((await db.query('UPDATE race_rides SET finished_at = $2 WHERE id = $1 RETURNING *', [d.id, new Date(end)])).rows[0]) };
+  }));
+
+  app.get('/api/races/:id/me', requireAuth, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id), d = race && await rideOf(pool, race.id, req.user.id);
+      if (!d) return res.status(404).json({ error: 'V závodě nejsi přihlášený.' });
+      const fresh = d.id && ['open', 'closed'].includes(race.state) && !d.track_deleted_at;
+      if (fresh && d.rev !== d.result_rev) await compute(d, await taskOf(race));
+      const mine = d.id && race.state !== 'draft' ? (await standings(race, d.entry)).find(x => x.entry === d.entry) : null;
+      res.set('Cache-Control', 'no-store');
+      res.json({ now: Date.now(), state: race.state, ride: rideOut(d), result: mine ? Object.assign(pub(race, mine), { hits: mine.points, seconds: mine.seconds }) : null });
+    } catch (e) { fail(res, e, 'Výsledek se nepodařilo načíst.'); }
+  });
+
+  // ---------- živá mapa ----------
+  app.get('/api/races/:id/live', optionalAuth, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race || race.state === 'draft') return res.status(404).json({ error: 'Závod nenalezen.' });
+      const me = req.user ? (await pool.query(`SELECT u.role, EXISTS(SELECT 1 FROM race_entries x WHERE x.race_id = $2 AND x.user_id = u.id) AS joined FROM users u WHERE u.id = $1`, [req.user.id, race.id])).rows[0] : null;
+      const boss = !!me && me.role === 'admin';
+      if (!boss && !race.live_public && !(me && me.joined)) return res.status(403).json({ error: 'Mapu jezdců vidí jen přihlášení do závodu.' });
+      const now = Date.now(), limit = boss ? now + 60000 : now - DELAY_MS;
+      const r = race.state !== 'open' ? [] : (await pool.query(`SELECT x.id AS entry, x.start_no, u.display_name AS nick, t.pts FROM race_rides d JOIN race_entries x ON x.id = d.entry_id LEFT JOIN users u ON u.id = x.user_id
+        JOIN LATERAL (SELECT pts FROM race_track k WHERE k.ride_id = d.id AND k.t0 <= $2 ORDER BY k.t0 DESC LIMIT 1) t ON true
+        WHERE x.race_id = $1 AND d.finished_at IS NULL`, [race.id, limit])).rows;
+      const rough = v => Math.round(v * 1000) / 1000;   // asi 100 m
+      res.set('Cache-Control', 'no-store');
+      res.json({ delayMinutes: boss ? 0 : DELAY_MS / 60000, riders: r.map(x => {
+        const p = x.pts.filter(q => q[0] <= limit && (q[3] == null || q[3] <= 80)).pop();
+        return p && Object.assign({ startNo: x.start_no, nick: x.nick, lat: boss ? p[1] : rough(p[1]), lon: boss ? p[2] : rough(p[2]), ageSeconds: Math.max(0, Math.round((now - p[0]) / 1000)) }, boss ? { entry: x.entry } : {});
+      }).filter(Boolean) });
+    } catch (e) { fail(res, e, 'Polohy se nepodařilo načíst.'); }
+  });
+
+  // ---------- veřejné výsledky ----------
+  app.get('/api/races/:id/results', async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race || race.state === 'draft') return res.status(404).json({ error: 'Závod nenalezen.' });
+      await refresh(race);
+      let rows;
+      if (race.state === 'confirmed' && race.final) {
+        // potvrzené výsledky jsou uložené napevno, jen přezdívka se bere aktuální (po smazání účtu zmizí)
+        const nick = new Map((await pool.query('SELECT x.id, u.display_name AS nick FROM race_entries x LEFT JOIN users u ON u.id = x.user_id WHERE x.race_id = $1', [race.id])).rows.map(x => [x.id, x.nick]));
+        rows = race.final.map(({ entry, ...x }) => Object.assign(x, { nick: nick.get(entry) || null }));
+      } else rows = (await standings(race, null)).map(x => pub(race, x));
+      res.set('Cache-Control', 'public, max-age=30');
+      res.json({ id: race.id, title: race.title, type: race.type, timed: race.timed, minPercent: race.type === 'trasa' ? race.min_percent : undefined, state: race.state, final: race.state === 'confirmed', delayMinutes: race.state === 'confirmed' ? 0 : DELAY_MS / 60000, results: rows });
+    } catch (e) { fail(res, e, 'Výsledky se nepodařilo načíst.'); }
+  });
+
+  // ---------- admin ----------
+  async function board(race) {
+    await refresh(race, true);
+    const done = new Map((await standings(race, 'admin')).map(x => [x.entry, x]));
+    return (await pool.query(`SELECT x.id AS entry, x.start_no, x.full_name, x.bike, u.display_name AS nick, u.username AS email FROM race_entries x LEFT JOIN users u ON u.id = x.user_id WHERE x.race_id = $1 ORDER BY x.start_no NULLS LAST, x.id`, [race.id])).rows
+      .map(x => Object.assign({ status: 'nevyjel' }, x, done.has(x.entry) ? Object.assign({}, done.get(x.entry), { status: done.get(x.entry).out ? 'mimo pořadí' : done.get(x.entry).riding ? 'na trase' : done.get(x.entry).finished ? 'v cíli' : 'bez Hotovo' }) : {}));
+  }
+  app.get('/api/admin/races/:id/board', admin, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
+      res.set('Cache-Control', 'no-store'); res.json({ now: Date.now(), livePublic: race.live_public, riders: await board(race) });
+    } catch (e) { fail(res, e, 'Přehled jezdců se nepodařilo načíst.'); }
+  });
+
+  app.get('/api/admin/races/:id/entries/:entry/track', admin, async (req, res) => {
+    try {
+      const d = (await pool.query(`SELECT d.* FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1 AND x.id = $2`, [idOf(req.params.id), idOf(req.params.entry)])).rows[0];
+      if (!d) return res.json({ track: [], hits: [], flags: [] });
+      const pts = [].concat(...(await pool.query('SELECT pts FROM race_track WHERE ride_id = $1 ORDER BY t0', [d.id])).rows.map(x => x.pts)).filter(p => p[3] == null || p[3] <= 80).sort((a, b) => a[0] - b[0]);
+      const step = Math.ceil(pts.length / 6000) || 1;
+      res.set('Cache-Control', 'no-store');
+      res.json({ track: pts.filter((p, i) => i % step === 0 || i === pts.length - 1).map(p => p.slice(0, 3)), hits: d.result ? d.result.hits : [], flags: d.result ? d.result.flags : [], fixes: d.fixes, deleted: !!d.track_deleted_at });
+    } catch (e) { fail(res, e, 'Stopu se nepodařilo načíst.'); }
+  });
+
+  app.post('/api/admin/races/:id/entries/:entry/fix', admin, (req, res) => withRace(req, res, 'Opravu se nepodařilo uložit.', async (db, race) => {
+    const b = req.body || {}, reason = clean(b.reason, 300), kind = b.kind, no = Number(b.pointNo);
+    if (!['open', 'closed'].includes(race.state)) return { code: 409, error: race.state === 'confirmed' ? 'Výsledky jsou potvrzené. Nejdřív potvrzení zruš.' : 'Závod ještě není otevřený.' };
+    if (reason.length < 3) return { code: 400, error: 'Napiš důvod opravy.' };
+    const d = (await db.query(`SELECT d.*, x.start_no FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1 AND x.id = $2 FOR UPDATE OF d`, [race.id, idOf(req.params.entry)])).rows[0];
+    if (!d) return { code: 409, error: 'Jezdec ještě nevyjel.' };
+    const f = Object.assign({ add: [], remove: [] }, d.fixes), without = (a, n) => a.filter(x => x !== n);
+    if (kind === 'add' || kind === 'remove') {
+      if (!(await db.query('SELECT 1 FROM race_points WHERE race_id = $1 AND no = $2', [race.id, Number.isInteger(no) ? no : 0])).rows[0]) return { code: 400, error: 'Takový bod v závodě není.' };
+      f.add = without(f.add, no); f.remove = without(f.remove, no); f[kind].push(no);
+    } else if (kind === 'out' || kind === 'in') f.out = kind === 'out';
+    else if ((kind === 'accept' || kind === 'unaccept') && race.type === 'trasa') f.accepted = kind === 'accept';
+    else if (kind === 'unfinish' && race.state === 'open' && d.finished_at) await db.query('UPDATE race_rides SET finished_at = NULL WHERE id = $1', [d.id]);
+    else if (kind !== 'reset') return { code: 400, error: 'Neznámá oprava.' };
+    if (kind === 'reset') await db.query('DELETE FROM race_rides WHERE id = $1', [d.id]);
+    else await db.query('UPDATE race_rides SET fixes = $2 WHERE id = $1', [d.id, JSON.stringify(f)]);
+    await db.query('INSERT INTO race_log (race_id, entry_id, start_no, kind, point_no, reason, by_user) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [race.id, d.entry_id, d.start_no, kind, kind === 'add' || kind === 'remove' ? no : null, reason, req.user.id]);
+    return { ok: true };
+  }));
+
+  app.get('/api/admin/races/:id/log', admin, async (req, res) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json((await pool.query(`SELECT l.entry_id AS entry, l.start_no, l.kind, l.point_no, l.reason, l.created_at, u.display_name AS by FROM race_log l LEFT JOIN users u ON u.id = l.by_user WHERE l.race_id = $1 ORDER BY l.id DESC LIMIT 1000`, [idOf(req.params.id)])).rows);
+    } catch (e) { fail(res, e, 'Deník se nepodařilo načíst.'); }
+  });
+
+  // zveřejnit mapu jde jen před prvním startem: kdo už jede, souhlasil jen se sdílením mezi závodníky
+  app.put('/api/admin/races/:id/live', admin, (req, res) => withRace(req, res, 'Nastavení mapy se nepodařilo uložit.', async (db, race) => {
+    const on = !!req.body && req.body.public === true;
+    if (on && !race.live_public && (await db.query('SELECT 1 FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1 LIMIT 1', [race.id])).rows[0]) return { code: 409, error: 'Někdo už odstartoval a souhlasil jen se sdílením mezi závodníky. Mapu jde zveřejnit jen před prvním startem.' };
+    await db.query('UPDATE races SET live_public = $2 WHERE id = $1', [race.id, on]);
+    return { ok: true };
+  }));
+
+  app.get('/api/admin/races/:id/export', admin, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
+      const orient = race.type === 'orientacni', d = v => v ? new Date(v) : null, FLAG = { gap: 'výpadek GPS', jump: 'skok v poloze', speed: 'nereálná rychlost' };
+      const rows = (await board(race)).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || (!!b.done - !!a.done) || (b.percent || 0) - (a.percent || 0));
+      const log = (await pool.query(`SELECT l.*, u.display_name AS by FROM race_log l LEFT JOIN users u ON u.id = l.by_user WHERE l.race_id = $1 ORDER BY l.id`, [race.id])).rows;
+      const buf = xlsxBuild([{ name: race.state === 'confirmed' ? 'Konečné výsledky' : 'Průběžné výsledky',
+        columns: ['Pořadí', 'Startovní číslo', 'Jméno', 'Přezdívka', 'E-mail', 'Motorka', 'Stav', 'Dokončeno', orient ? 'Splněných bodů' : 'Projeto %', 'Km', 'Start', 'Cíl', 'Čas', 'Splněné body', 'Upozornění'].map((title, i) => ({ title, width: [2, 3, 4, 5].includes(i) ? 24 : 14 })),
+        rows: rows.map(x => [x.rank || null, x.start_no, x.full_name, x.nick, x.email, x.bike, x.status, x.started ? !!x.done : null, x.started ? (orient ? x.hits : x.percent) : null, x.started ? x.km : null, d(x.started), d(x.finished),
+          x.seconds == null ? null : [x.seconds / 3600, x.seconds / 60 % 60, x.seconds % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':'), x.points ? x.points.join(', ') : null, [...new Set((x.flags || []).map(f => FLAG[f.type]))].join(', ')]) },
+      { name: 'Deník oprav', columns: ['Kdy', 'Startovní číslo', 'Co', 'Bod', 'Důvod', 'Kdo'].map(title => ({ title, width: 20 })), rows: log.map(l => [d(l.created_at), l.start_no, l.kind, l.point_no, l.reason, l.by]) }]);
+      res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="vysledky-' + race.id + '.xlsx"', 'Cache-Control': 'no-store' });
+      res.send(buf);
+    } catch (e) { fail(res, e, 'Tabulku se nepodařilo vytvořit.'); }
+  });
+
+  // ---------- úklid: podrobné stopy měsíc po akci, výsledky zůstanou ----------
+  async function cleanup() {
+    const old = (await pool.query(`SELECT d.id, d.rev, d.result_rev, d.result IS NOT NULL AS result, x.race_id FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id JOIN events e ON e.id = r.event_id
+      WHERE d.track_deleted_at IS NULL AND e.date_to + ${KEEP} < now() AND d.started_at + ${KEEP} < now()`)).rows;
+    for (const d of old) {
+      if (d.rev !== d.result_rev) await compute(d, await taskOf(await raceBy(d.race_id)));
+      await pool.query('WITH x AS (DELETE FROM race_track WHERE ride_id = $1) UPDATE race_rides SET track_deleted_at = now() WHERE id = $1', [d.id]);
+    }
+    if (old.length) console.log('Závody: smazané podrobné stopy ' + old.length + ' jízd');
+  }
+  app.locals.raceCleanup = cleanup;
+  const tidy = () => cleanup().catch(e => console.error('Závody, úklid stop:', e.message));
+  if (app.locals.dbReady) app.locals.dbReady.then(tidy).catch(() => {}); else setTimeout(tidy, 60000).unref();
+  setInterval(tidy, 12 * 3600 * 1000).unref();
+
+  // potvrzení: všechno dopočítat a výsledky uložit napevno. Běží v transakci se zamčeným závodem, proto jen přes db:
+  // dávky stopy, které čekají na zámek, můžou držet všechna ostatní spojení
+  return { async finalRows(race, db) {
+    const task = await taskOf(race, db);
+    for (const d of (await db.query(STALE, [race.id])).rows) await compute(d, task, db);
+    return (await standings(race, 'admin', db)).map(x => Object.assign(pub(race, x), { nick: undefined, entry: x.entry }));
+  } };
+}
+
+module.exports = { mount, DELAY_MS };

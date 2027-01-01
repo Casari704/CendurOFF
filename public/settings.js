@@ -280,6 +280,8 @@
       if(done.token) try{ localStorage.setItem('cenduroff.token', done.token); }catch(e){}   // první vlastní heslo odhlásilo starší přihlášení, server poslal nové
       msg.className = 's-msg ok'; msg.textContent = 'Heslo bylo změněno.';
       if(me) me.mustChangePassword = false;   // v5.249: dál už jde normálně přepínat záložky
+      let back = null; try{ back = done.token && sessionStorage.getItem('cenduroff.afterPw'); sessionStorage.removeItem('cenduroff.afterPw'); }catch(e){}
+      if(back && /^zavod\.html(\?id=\d+)?$/.test(back)){ setTimeout(() => location.replace(back), 900); return; }   // závodník s kódem pokračuje k závodu
       setTimeout(() => setPw(false), 1200);
     }catch(err){ msg.textContent = err.message || 'Heslo se nepodařilo změnit.'; }
   });
