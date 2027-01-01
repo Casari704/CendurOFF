@@ -123,6 +123,7 @@
     $('rc-edit').querySelectorAll('input,select').forEach(x => { if(x.id !== 'rc-min' || trasa) x.disabled = !draft; });
     $('rc-save-row').hidden = !draft;
     $('rc-map-hint').textContent = trasa ? '' : draft ? 'Klepnutím do mapy přidáš bod, tažením ho posuneš. Kroužek ukazuje, na jakou vzdálenost se bod uzná.' : 'Body jdou měnit jen v přípravě závodu.';
+    insertAt = null; if(draft && !trasa && pts.some((p, i) => p.no !== i + 1)){ renumber(); setDirty(true); }   // mezery v číslech z dřívějška
     renderPoints(); await initMap(); drawMap(true);
   }
   const km = v => (+v || 0).toFixed(1).replace('.', ',') + ' km';
@@ -136,8 +137,8 @@
     base = window.CendurMaps.attach(map, { toast }); layer = L.layerGroup().addTo(map);
     map.on('click', e => {
       if(!race || race.state !== 'draft' || race.type !== 'orientacni') return;
-      const no = pts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
-      pts.push({ no, name:'Bod ' + no, lat:e.latlng.lat, lon:e.latlng.lng, radius:35 }); setDirty(true); renderPoints(); drawMap();
+      const i = insertAt == null ? pts.length : insertAt;
+      pts.splice(i, 0, { no:0, name:'Bod 0', lat:e.latlng.lat, lon:e.latlng.lng, radius:35 }); insertAt = null; pointsChanged();
     });
   }
   function drawMap(fit){
@@ -155,12 +156,18 @@
     });
     if(fit && box.length) map.fitBounds(box, { padding:[30, 30], maxZoom:15 });
   }
+  // čísla bodů jdou vždy po sobě podle pořadí v tabulce; název „Bod 5“ se mění s číslem, vlastní název zůstane
+  let insertAt = null;
+  function renumber(){ pts.forEach((p, i) => { if(p.name === 'Bod ' + p.no) p.name = 'Bod ' + (i + 1); p.no = i + 1; }); }
+  function pointsChanged(){ renumber(); setDirty(true); renderPoints(); drawMap(); }
   function renderPoints(){
+    if(race.type === 'orientacni' && race.state === 'draft') $('rc-map-hint').textContent = insertAt == null ? 'Klepnutím do mapy přidáš bod na konec, tažením ho posuneš. Bod mezi dvě čísla přidáš tlačítkem Vložit před. Pořadí změníš přepsáním čísla.' : 'Klepni do mapy, kde má být nový bod. Dostane číslo ' + (insertAt + 1) + ' a další se posunou.';
+    $('rc-map-hint').classList.toggle('rc-arm', insertAt != null);
     if(race.type === 'trasa') return;
     const ro = race.state === 'draft' ? '' : ' disabled';
     $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Číslo</th><th>Název</th><th>Uznat do (m)</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
       '<tr data-i="' + i + '"><td><input data-f="no" aria-label="Číslo bodu" type="number" min="1" max="9999" value="' + esc(p.no) + '"' + ro + '></td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="10" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show">Ukázat</button>' +
-      (ro ? '' : '<button class="a-btn red" type="button" data-pt="del">Smazat</button>') + '</td></tr>').join('') + '</tbody></table></div>';
+      (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '">' + (insertAt === i ? 'Zrušit vložení' : 'Vložit před') + '</button><button class="a-btn red" type="button" data-pt="del">Smazat</button>') + '</td></tr>').join('') + '</tbody></table></div>';
   }
   async function saveRace(){
     const id = raceId;
@@ -230,7 +237,13 @@
     $('rc-edit').addEventListener('input', ev => {
       setDirty(true); $('rc-timed-warn').hidden = !$('rc-timed').checked;
       const f = ev.target.dataset.f, tr = ev.target.closest('tr'); if(!f || !tr) return;
+      if(f === 'no') return;   // přesun až po dopsání čísla
       pts[tr.dataset.i][f] = f === 'name' ? ev.target.value : Number(ev.target.value); drawMap();
+    });
+    $('rc-edit').addEventListener('change', ev => {
+      const tr = ev.target.closest('tr'); if(ev.target.dataset.f !== 'no' || !tr) return;
+      const i = Number(tr.dataset.i), n = Math.round(Number(ev.target.value)), to = n >= 1 ? Math.min(n, pts.length) - 1 : i;
+      pts.splice(to, 0, pts.splice(i, 1)[0]); insertAt = null; pointsChanged();
     });
     $('rc-route').addEventListener('change', () => busy($('rc-route'), async () => {
       const id = Number($('rc-route').value), to = race; to.route_points = null;
@@ -271,7 +284,8 @@
       else if(b.dataset.pt){
         const i = Number(b.closest('tr').dataset.i);
         if(b.dataset.pt === 'show'){ map.setView([pts[i].lat, pts[i].lon], 16); $('rc-map').scrollIntoView({ block:'center' }); }
-        else { pts.splice(i, 1); setDirty(true); renderPoints(); drawMap(); }
+        else if(b.dataset.pt === 'ins'){ insertAt = insertAt === i ? null : i; renderPoints(); if(insertAt != null) $('rc-map-hint').scrollIntoView({ block:'start', behavior:'smooth' }); }
+        else { pts.splice(i, 1); insertAt = null; pointsChanged(); }
       }
       else if(b.dataset.no) busy(b, async () => {
         const no = prompt('Startovní číslo:', b.dataset.now || ''); if(!no) return;
