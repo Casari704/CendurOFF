@@ -39,7 +39,7 @@ profile-api.js        profil jezdce, odznaky, hlášení chyb
 chat-api.js           skupinový chat v Komunitě (jen přihlášení)
 posts-api.js          články v Komunitě: Aktuality (admin) a Články (reporter a výš), komentáře pod články
 events-api.js         Akce v Komunitě: přehled 5 nejbližších akcí, přidání akce, potvrzení účasti (až 3 fotky)
-races-api.js          Závody u akcí: nahrání závodníků z tabulky, jednorázové kódy (jen admin)
+races-api.js          Závody u akcí: body a trasa, otevření a ukončení, závodníci z tabulky, jednorázové kódy, přihlášení do závodu
 race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)

@@ -109,6 +109,63 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     assert.strictEqual((await call('GET', '/api/people', legacy)).code, 200);
   });
 
+  await t.test('zadání nejde zjistit před otevřením ani bez přihlášení do závodu', async () => {
+    const pts = [{ no: 1, name: 'Most', lat: 49.9, lon: 18.1, radius: 35 }, { no: 2, name: 'Kaplička', lat: 49.91, lon: 18.12, radius: 50 }];
+    const put = points => call('PUT', base, admin, { title: 'Zkouška', points });
+    const state = s => call('POST', base + '/state', admin, { state: s });
+    assert.strictEqual((await state('open')).code, 400);   // bez bodů otevřít nejde
+    assert.match((await put([pts[0], { ...pts[1], no: 1 }])).data.error, /dvakrát/);
+    assert.match((await put([{ ...pts[0], lat: null }])).data.error, /polohu/);
+    assert.strictEqual((await put(pts)).code, 200);
+    await q(`INSERT INTO users (username, password_hash, display_name, is_approved) SELECT 'cizi@x.cz', password_hash, 'Cizi', true FROM users WHERE username = 'admin@x.cz'`);
+    const cizi = (await login('cizi@x.cz', 'heslo')).data.token, jezdec = (await login('stary@x.cz', 'nove-heslo')).data.token;
+    const url = '/api/races/' + race, leak = x => /Most|Kapli|49\.9/.test(JSON.stringify(x.data));
+    for (const u of [url, '/api/races', base, base + '/entries']) for (const tk of [null, cizi, jezdec]) assert.ok(!leak(await call('GET', u, tk)), u);
+    assert.strictEqual((await call('GET', base, jezdec)).code, 403);
+    assert.strictEqual((await call('POST', base + '/state', jezdec, { state: 'open' })).code, 403);
+    assert.strictEqual((await state('open')).code, 200);
+    assert.deepStrictEqual((await call('GET', url, jezdec)).data.points, pts);
+    assert.ok(!leak(await call('GET', url, cizi)));
+    assert.strictEqual((await put([])).code, 409);   // otevřený závod se nemění
+    assert.strictEqual((await call('DELETE', base, admin)).code, 409);
+    await call('POST', url + '/join', cizi); await call('POST', url + '/join', cizi);
+    assert.ok(leak(await call('GET', url, cizi)));
+    assert.strictEqual((await state('draft')).code, 200);
+    assert.ok(!leak(await call('GET', url, jezdec)));
+    await state('open');
+  });
+
+  await t.test('startovní číslo od admina; ukončení zamkne nevyužité kódy', async () => {
+    const mine = (await call('GET', base + '/entries', admin)).data.find(x => x.email === 'cizi@x.cz');
+    assert.strictEqual((await call('PUT', base + '/entries/' + mine.id, admin, { startNo: 2 })).code, 409);
+    assert.strictEqual((await call('PUT', base + '/entries/' + mine.id, admin, { startNo: 20 })).code, 200);
+    await imp(['pozde@x.cz;Pozdní;30;'], true);
+    const c = (await call('POST', base + '/codes', admin, { mode: 'missing' })).data[0].code;
+    assert.strictEqual((await login('pozde@x.cz', c)).code, 200);
+    assert.strictEqual((await call('POST', base + '/state', admin, { state: 'closed' })).data.locked, 1);
+    assert.strictEqual((await login('pozde@x.cz', c)).code, 401);
+    assert.strictEqual((await login('stary@x.cz', 'nove-heslo')).code, 200);
+    assert.strictEqual((await call('POST', base + '/codes', admin, { mode: 'all' })).code, 409);
+    assert.strictEqual((await call('POST', '/api/races/' + race + '/join', old)).code, 409);
+  });
+
+  await t.test('Trasa: závod si drží kopii z otevření, úprava ani smazání trasy ho nezmění', async () => {
+    const line = [[49.9, 18.1, 200], [49.95, 18.2, 210]];
+    const routeId = (await q(`INSERT INTO routes (owner_id, name, points, distance_km, elev_gain_m) SELECT id, 'Okruh', $1, 9, 10 FROM users WHERE username = 'admin@x.cz' RETURNING id`, [JSON.stringify(line)]))[0].id;
+    const id = (await call('POST', '/api/admin/races', admin, { eventId, title: 'Trasa', type: 'trasa' })).data.id, b = '/api/admin/races/' + id;
+    assert.strictEqual((await call('GET', b, admin)).data.timed, false);
+    assert.strictEqual((await call('POST', b + '/state', admin, { state: 'open' })).code, 400);
+    assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 0, routeId })).code, 400);
+    assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 70, routeId, timed: true })).code, 200);
+    await call('POST', '/api/races/' + id + '/join', old);
+    const before = (await call('GET', '/api/races/' + id, old)).data;
+    assert.ok(before.joined && !('route_points' in before) && !/Okruh/.test(JSON.stringify(before)));
+    await call('POST', b + '/state', admin, { state: 'open' });
+    await q('DELETE FROM routes WHERE id = $1', [routeId]);
+    const r = (await call('GET', '/api/races/' + id, old)).data;
+    assert.deepStrictEqual([r.route_points, r.route_name, r.min_percent, r.timed], [line, 'Okruh', 70, true]);
+  });
+
   await t.test('akci se závodem nejde smazat; po smazání účtu zůstane jen číslo', async () => {
     assert.strictEqual((await call('DELETE', '/api/events/' + eventId, admin)).code, 409);
     const u = (await q(`SELECT id FROM users WHERE username = 'novy@x.cz'`))[0];

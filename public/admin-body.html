@@ -20,6 +20,21 @@
         <div><button class="a-btn green" type="submit">Založit závod</button><button class="a-btn" type="button" id="rc-new-cancel">Zrušit</button></div>
       </form>
       <div id="rc-detail" hidden>
+        <div class="rc-state"><span class="rc-badge" id="rc-badge"></span><span id="rc-state-info"></span></div>
+        <p id="rc-state-btns"></p>
+        <form class="rc-form rc-wide" id="rc-edit">
+          <label>Název závodu<input id="rc-e-title" maxlength="120" minlength="3" required></label>
+          <div id="rc-trasa" class="rc-form" hidden>
+            <label>Trasa<select id="rc-route"></select></label>
+            <label>Dokončeno od kolika procent<input id="rc-min" type="number" min="1" max="100" required></label>
+            <label class="rc-check"><input id="rc-timed" type="checkbox">Pořadí podle času</label>
+            <p class="rc-warn" id="rc-timed-warn" hidden>Jezdí se v běžném provozu. Před závodem na čas ověř povolení u obce a silničního úřadu.</p>
+          </div>
+          <p class="a-note" id="rc-map-hint"></p>
+          <div class="rc-map-w"><div id="rc-map"></div><button type="button" class="a-btn" id="rc-base">Mapa / satelit</button></div>
+          <div id="rc-points"></div>
+          <div id="rc-save-row"><button class="a-btn green" type="submit">Uložit závod</button> <span class="a-note" id="rc-dirty"></span></div>
+        </form>
         <h3 class="a-sub">Nahrát závodníky <small>.xlsx nebo .csv se sloupci e-mail, jméno, startovní číslo, motorka</small></h3>
         <p><button class="a-btn" type="button" id="rc-file-open">Vybrat tabulku</button><input type="file" id="rc-file" accept=".xlsx,.csv,.txt" hidden></p>
         <div id="rc-preview"></div>

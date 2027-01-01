@@ -14,10 +14,29 @@ CREATE TABLE IF NOT EXISTS races (
   title TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('orientacni', 'trasa')),
   state TEXT NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'open', 'closed', 'confirmed')),
+  timed BOOLEAN NOT NULL DEFAULT false,                                 -- pořadí podle času (jen Trasa)
+  min_percent INTEGER NOT NULL DEFAULT 80 CHECK (min_percent BETWEEN 1 AND 100),
+  route_id INTEGER REFERENCES routes(id) ON DELETE SET NULL,
+  route_name TEXT,                                                      -- kopie trasy z okamžiku otevření: pozdější
+  route_points JSONB,                                                   -- úprava nebo smazání trasy závod nezmění
+  route_km REAL,
+  opened_at TIMESTAMPTZ,
+  closed_at TIMESTAMPTZ,
   created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_races_event ON races(event_id);
+
+CREATE TABLE IF NOT EXISTS race_points (
+  id SERIAL PRIMARY KEY,
+  race_id INTEGER NOT NULL REFERENCES races(id) ON DELETE CASCADE,
+  no INTEGER NOT NULL CHECK (no > 0),
+  name TEXT NOT NULL,
+  lat DOUBLE PRECISION NOT NULL,
+  lon DOUBLE PRECISION NOT NULL,
+  radius_m INTEGER NOT NULL DEFAULT 35 CHECK (radius_m BETWEEN 10 AND 500),
+  UNIQUE (race_id, no)
+);
 
 CREATE TABLE IF NOT EXISTS race_entries (
   id SERIAL PRIMARY KEY,
