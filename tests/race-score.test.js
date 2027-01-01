@@ -48,10 +48,10 @@ test('výsledek k dřívějšímu času neprozradí novější body ani km', () 
   assert.ok(x.km <= 3 && x.km > 2); assert.ok(x.last <= 300000);
   assert.strictEqual(at(r, 1e9), r);
 });
-test('pořadí orientačního závodu: všechny body a nejmíň km, pak počet bodů, shoda má stejné místo', () => {
+test('pořadí orientačního závodu: nejmíň km se všemi body, bez nich žádné místo, shoda má stejné místo', () => {
   const rows = [{ id: 'a', hits: 3, km: 50 }, { id: 'b', hits: 3, km: 40.001 }, { id: 'c', hits: 2, km: 10 }, { id: 'd', hits: 3, km: 40.002 }, { id: 'e', hits: 2, km: 9 }, { id: 'f', hits: 3, km: 1, out: true }];
   assert.deepStrictEqual(rank(rows, { type: 'orientacni', total: 3 }).map(r => [r.id, r.rank, r.done]),
-    [['b', 1, true], ['d', 1, true], ['a', 3, true], ['e', 4, false], ['c', 5, false], ['f', null, false]]);
+    [['b', 1, true], ['d', 1, true], ['a', 3, true], ['e', null, false], ['c', null, false], ['f', null, false]]);
 });
 test('pořadí trasy: na čas podle času, jinak bez pořadí', () => {
   const rows = [{ id: 'a', percent: 90, seconds: 500 }, { id: 'b', percent: 80, seconds: 400 }, { id: 'c', percent: 79, seconds: 10 }, { id: 'd', percent: 95, seconds: 1, riding: true }, { id: 'e', percent: 10, seconds: 450, accepted: true }];

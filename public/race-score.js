@@ -108,7 +108,7 @@
       (orient ? (b.hits - a.hits) || sub(km(a), km(b)) : timed && a.done ? a.seconds - b.seconds : (b.percent || 0) - (a.percent || 0));
     list.sort((a, b) => cmp(a, b) || (a.startNo || 1e9) - (b.startNo || 1e9));
     list.forEach((r, i) => {
-      r.rank = r.out || (!orient && !(timed && r.done)) ? null : i && !list[i - 1].out && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1;   // stejný výkon = stejné místo
+      r.rank = !r.done || !(orient || timed) ? null : i && !list[i - 1].out && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1;   // stejný výkon = stejné místo; bez všech bodů (nebo celé trasy) žádné místo
     });
     return list;
   }

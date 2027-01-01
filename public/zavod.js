@@ -111,7 +111,7 @@
     if(serverRide) return '<h2>Jízda běží na jiném telefonu</h2><p>Můžeš pokračovat na tomhle. Na tom druhém se záznam zastaví.</p><button class="primary-btn z-big" type="button" data-do="takeover">Pokračovat na tomto telefonu</button>';
     return '<h2>Před startem</h2>' +
       '<p class="z-warn"><b>Nech rozsvícený displej a tuhle stránku otevřenou.</b> Se zhasnutým displejem nebo v jiné aplikaci telefon polohu neukládá a body se neuznají. Dej telefon na nabíječku.</p>' +
-      '<p>' + (orient() ? 'Projeď všechny body v libovolném pořadí. Cestu si hledáš sám. Rozhoduje nejmenší počet kilometrů.' : 'Projeď trasu podle čáry v mapě. Dokončeno máš od ' + race.min_percent + ' %.' + (race.timed ? ' Pořadí je podle času od Startu po Hotovo.' : '')) + '</p>' +
+      '<p>' + (orient() ? 'Projeď všechny body v libovolném pořadí. Cestu si hledáš sám. Vyhrává ten, kdo má všechny body a najel nejmíň kilometrů. Bez všech bodů nebudeš v pořadí.' : 'Projeď trasu podle čáry v mapě. Dokončeno máš od ' + race.min_percent + ' %.' + (race.timed ? ' Pořadí je podle času od Startu po Hotovo.' : '')) + '</p>' +
       '<form id="z-start"><label class="z-check"><input type="checkbox" name="rules" required><span>Dodržím předpisy, pojedu jen tam, kam se smí, a za jízdy nebudu klepat do telefonu.</span></label>' +
       '<label class="z-check"><input type="checkbox" name="location" required><span>Souhlasím, že ' + (race.live_public ? 'kdokoli na webu' : 'ostatní závodníci') + ' během jízdy uvidí moji přibližnou polohu se zpožděním 5 minut. Pořadatel ji vidí přesně a hned. Sdílení skončí po klepnutí na Hotovo nebo po ukončení závodu.</span></label>' +
       '<button class="primary-btn z-big">Start</button></form>';
@@ -119,7 +119,7 @@
   function doneHtml(){
     const r = me && me.result;
     return '<h2>' + (race.state === 'confirmed' ? 'Konečný výsledek' : 'Jízda je uložená') + '</h2>' + (!r ? '<p>Výsledek se načítá…</p>' :
-      (r.rank ? '<p class="z-place">' + r.rank + '. místo</p>' : r.status === 'mimo pořadí' ? '<p class="z-place">Mimo pořadí</p>' : '') +
+      (r.rank ? '<p class="z-place">' + r.rank + '. místo</p>' : r.status === 'mimo pořadí' ? '<p class="z-place">Mimo pořadí</p>' : orient() && !r.done ? '<p class="z-place">Bez umístění</p><p>V pořadí jsou jen jezdci se všemi body.</p>' : '') +
       '<p>' + (orient() ? 'Splněné body: <b>' + r.points + ' z ' + r.total + '</b>' : 'Projeto: <b>' + String(r.percent).replace('.', ',') + ' %</b>, ' + (r.done ? 'dokončeno' : 'nedokončeno')) + '<br>Ujeto: <b>' + km(r.km) + ' km</b>' + (r.seconds != null ? '<br>Čas: <b>' + dur(r.seconds) + '</b>' : '') + '</p>' +
       (race.state === 'confirmed' ? '' : '<p>Výsledky jsou průběžné, dokud je pořadatel nepotvrdí.</p>'));
   }
@@ -269,7 +269,7 @@
     busy(b, async () => { if(b.dataset.do === 'takeover') await begin(true); else if(confirm('Odhlásit se ze závodu?')){ await api('/api/races/' + raceId + '/join', null, 'DELETE'); await load(); } });
   });
   $('z-finish').addEventListener('click', ev => busy(ev.currentTarget, async () => {
-    if(!confirm('Jsi v cíli? ' + (orient() ? 'Máš ' + hits.size + ' z ' + race.points.length + ' bodů. ' : 'Projel jsi ' + Math.floor(est.percent || 0) + ' % trasy. ') + 'Záznam tím skončí.')) return;
+    if(!confirm('Jsi v cíli? ' + (orient() ? 'Máš ' + hits.size + ' z ' + race.points.length + ' bodů. ' + (hits.size < race.points.length ? 'Bez všech bodů nebudeš v pořadí. ' : '') : 'Projel jsi ' + Math.floor(est.percent || 0) + ' % trasy. ') + 'Záznam tím skončí.')) return;
     ride.finishedAt = now(); await Store.save(ride); stopGps(); render(); window.scrollTo(0, 0); await send(); if(!ride || !ride.finishSent) render();
   }));
   $('z-follow').addEventListener('click', () => setFollow(!follow));

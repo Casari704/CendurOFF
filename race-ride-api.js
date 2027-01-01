@@ -251,7 +251,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
       const race = await raceBy(req.params.id);
       if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
       const orient = race.type === 'orientacni', d = v => v ? new Date(v) : null, FLAG = { gap: 'výpadek GPS', jump: 'skok v poloze', speed: 'nereálná rychlost' };
-      const rows = (await board(race)).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || (!!b.done - !!a.done) || (b.percent || 0) - (a.percent || 0));
+      const rows = (await board(race)).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || (!!b.done - !!a.done) || (!!a.out - !!b.out) || (b.hits || 0) - (a.hits || 0) || (b.percent || 0) - (a.percent || 0));
       const log = (await pool.query(`SELECT l.*, u.display_name AS by FROM race_log l LEFT JOIN users u ON u.id = l.by_user WHERE l.race_id = $1 ORDER BY l.id`, [race.id])).rows;
       const buf = xlsxBuild([{ name: race.state === 'confirmed' ? 'Konečné výsledky' : 'Průběžné výsledky',
         columns: ['Pořadí', 'Startovní číslo', 'Jméno', 'Přezdívka', 'E-mail', 'Motorka', 'Stav', 'Dokončeno', orient ? 'Splněných bodů' : 'Projeto %', 'Km', 'Start', 'Cíl', 'Čas', 'Splněné body', 'Upozornění'].map((title, i) => ({ title, width: [2, 3, 4, 5].includes(i) ? 24 : 14 })),

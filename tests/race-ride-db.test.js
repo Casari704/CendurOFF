@@ -151,7 +151,7 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
     await fix(o[0][0], { kind: 'remove', pointNo: 1, reason: 'zkratka' });
     await fix(o[1][0], { kind: 'out', reason: 'jízda po poli' });
     const n = await order();
-    assert.deepStrictEqual(n, [['Cyril', 1, 3], [o[0][0], 2, 2], [o[1][0], null, 3]]);
+    assert.deepStrictEqual(n, [['Cyril', 1, 3], [o[0][0], null, 2], [o[1][0], null, 3]]);
     await fix(o[1][0], { kind: 'in', reason: 'omluva' });
     const log = (await call('GET', AR + '/log', admin)).data;
     assert.deepStrictEqual([log[3].kind, log[3].point_no, log[3].reason, log[3].by, log[3].start_no], ['add', 3, 'fotka u bodu', 'Admin', 3]);

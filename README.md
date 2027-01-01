@@ -65,6 +65,7 @@ download/             APK a číslo jeho verze
 | `CORS_ORIGINS` | další povolené adresy webu, oddělené čárkou (cenduroff.cz, www, GitHub Pages a localhost jsou povolené vždy) |
 | `PORT` | nastaví Railway |
 | `NODE_ENV=production` | nastavení SSL k databázi |
+| `TEST_WEB=1` | **jen zkušební kopie, nikdy na ostrém serveru**: server dává i web, první registrovaný účet je admin (`test-web.js`) |
 | `MIGRATE_ALLOW_RISKY` | jen dočasně: číslo rizikové migrace, kterou povoluješ spustit (viz Databáze a migrace) |
 
 Vzor je v `.env.example`.

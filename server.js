@@ -8,6 +8,7 @@ const multer = require('multer');
 const { Pool } = require('pg');
 const security = require('./security');
 const { normCode } = require('./race-import');
+const testWeb = require('./test-web');   // zkušební kopie (jen s TEST_WEB=1)
 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
@@ -45,6 +46,7 @@ function logBlockedOrigin(origin) {
   if (security.READ_ORIGINS.includes(origin)) return;
   if (!blockedSeen.has(origin)) { blockedSeen.add(origin); console.warn('CORS: zablokována adresa ' + origin + ' (povol ji v proměnné CORS_ORIGINS, pokud je to tvůj web)'); }
 }
+testWeb.mount(app);
 app.get('/api/races/:id/results', security.readOnlyCors);   // výsledky závodu smí číst i web Cendurka
 app.use(cors(security.corsOptions(ALLOWED_ORIGINS, logBlockedOrigin)));
 app.use(security.originGuard(ALLOWED_ORIGINS, logBlockedOrigin));
@@ -257,6 +259,7 @@ app.post('/api/auth/register', async (req, res) => {
       [username, hash, displayName, isFirstUser]
     );
     const user = result.rows[0];
+    if (isFirstUser && testWeb.enabled()) { await pool.query(`UPDATE users SET role = 'admin' WHERE id = $1`, [user.id]); user.role = 'admin'; }
     if (!user.is_approved) {
       // v5.123: admini dostanou upozornění na novou registraci čekající na schválení
       notifyAdmins(user.id, 'user', 'Nová registrace čeká na schválení: ' + (user.display_name || user.username) + ' (' + user.username + ').', 'admin.html');

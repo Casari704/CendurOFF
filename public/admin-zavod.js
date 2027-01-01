@@ -1,6 +1,7 @@
 // CendurOFF Admin – Závody: založení závodu, nahrání závodníků z tabulky a jednorázové kódy k tisku (races-api.js)
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
+  const HERE = location.host.replace(/^www\./, '') + '/zavod.html';   // adresa pro jezdce (ve zkušební kopii jiná)
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function api(url, body, method){
@@ -47,7 +48,7 @@
   const KIND = { add:'Uznaný bod', remove:'Odebraný bod', out:'Vyřazení', in:'Zpět do pořadí', accept:'Uznáno jako dokončené', unaccept:'Zrušené uznání', unfinish:'Vrácen na trasu', reset:'Vynulovaná jízda', state:'Stav závodu' };
   const clock = t => t ? new Date(t).toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }) : '–';
   const dur = s => s == null ? '–' : Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-  const joinInfo = () => { $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na cenduroff.cz/zavod.html kódem ' + race.join_code + '.' : 'Na cenduroff.cz/zavod.html se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
+  const joinInfo = () => { $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na ' + HERE + ' kódem ' + race.join_code + '.' : 'Na ' + HERE + ' se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
   async function loadBoard(){
     $('rc-board-w').hidden = race.state === 'draft';
     const id = raceId, d = await api('/api/admin/races/' + id + '/board'); if(id !== raceId) return;
@@ -55,7 +56,7 @@
     if(race.state === 'draft') return;
     const n = s => board.filter(r => r.status === s).length, orient = race.type === 'orientacni';
     $('rc-board-info').textContent = (race.state === 'confirmed' ? 'konečné' : 'průběžné') + ' · nevyjelo ' + n('nevyjel') + ' · na trase ' + n('na trase') + ' · v cíli ' + n('v cíli') + (n('bez Hotovo') ? ' · bez Hotovo ' + n('bez Hotovo') : '') + ' · ' + clock(d.now);
-    const list = board.slice().sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || !!b.started - !!a.started || !!a.out - !!b.out || (b.percent || 0) - (a.percent || 0) || (a.start_no || 1e9) - (b.start_no || 1e9));
+    const list = board.slice().sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || !!b.started - !!a.started || !!a.out - !!b.out || (b.hits || 0) - (a.hits || 0) || (b.percent || 0) - (a.percent || 0) || (a.start_no || 1e9) - (b.start_no || 1e9));
     $('rc-board').innerHTML = !list.length ? '<p class="a-note">Zatím nikdo není přihlášený.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th class="num">Pořadí</th><th class="num">Číslo</th><th>Jezdec</th><th>Stav</th><th class="num">' + (orient ? 'Body' : 'Trasa') + '</th><th class="num">Km</th><th>Start</th><th>Cíl</th><th>Čas</th><th>Poslední poloha</th><th>Upozornění</th><th></th></tr></thead><tbody>' + list.map(r =>
       '<tr' + (r.entry === rider ? ' class="rc-on"' : '') + '><td class="num">' + (r.rank || '–') + '</td><td class="num">' + (r.start_no || '–') + '</td><td>' + esc(r.nick || 'smazaný účet') + (r.full_name ? '<br><small>' + esc(r.full_name) + '</small>' : '') + '</td><td>' + esc(r.status) + '</td>' + (!r.started ? '<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>' :
         '<td class="num">' + (orient ? r.hits + '/' + r.total : String(r.percent).replace('.', ',') + ' %' + (r.accepted ? ' (uznáno)' : '')) + '</td><td class="num">' + km(r.km) + '</td><td>' + clock(r.started) + '</td><td>' + clock(r.finished) + '</td><td>' + dur(r.seconds) + '</td><td>' + (r.last ? 'před ' + Math.max(0, Math.round((d.now - r.last) / 60000)) + ' min' : 'žádná') + '</td><td>' + (r.flags.length ? '<span class="rc-flag">' + r.flags.length + '×</span>' : '') + '</td><td><button class="a-btn" type="button" data-rider="' + r.entry + '">Detail</button></td>') + '</tr>').join('') + '</tbody></table></div>';
@@ -208,7 +209,7 @@
     w.document.write('<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Kódy jezdců</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font:11pt Arial,sans-serif;color:#000}' +
       'main{display:grid;grid-template-columns:1fr 1fr}section{border:1px dashed #888;padding:5mm;height:55mm;break-inside:avoid;overflow:hidden}header{display:flex;justify-content:space-between;gap:4mm}h1{font-size:12pt;margin:0}.no{font-size:22pt;font-weight:700;line-height:1}' +
       'p{margin:2mm 0 0;overflow-wrap:anywhere}.code{font:700 19pt monospace;letter-spacing:1px}small{font-size:9pt}</style></head><body><main>' +
-      codes.map(x => '<section><header><div><h1>' + esc(race.title) + '</h1>' + esc(x.name) + '</div><div class="no">' + esc(x.startNo || '') + '</div></header><p>Přihlas se na <b>cenduroff.cz/zavod.html</b><br>E-mail: ' + esc(x.email) + '</p><p class="code">' + esc(x.code) + '</p><p><small>Kód napiš místo hesla. Platí, dokud si nenastavíš vlastní heslo.</small></p></section>').join('') + '</main></body></html>');
+      codes.map(x => '<section><header><div><h1>' + esc(race.title) + '</h1>' + esc(x.name) + '</div><div class="no">' + esc(x.startNo || '') + '</div></header><p>Přihlas se na <b>' + esc(HERE) + '</b><br>E-mail: ' + esc(x.email) + '</p><p class="code">' + esc(x.code) + '</p><p><small>Kód napiš místo hesla. Platí, dokud si nenastavíš vlastní heslo.</small></p></section>').join('') + '</main></body></html>');
     w.document.close(); w.focus(); w.print();
   }
 

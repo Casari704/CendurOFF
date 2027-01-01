@@ -94,7 +94,7 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
   if(url.origin === self.location.origin){
-    if(url.pathname.endsWith('/sw.js')) return;
+    if(url.pathname.endsWith('/sw.js') || url.pathname.startsWith('/api/')) return;   // API se neukládá (ve zkušební kopii je na stejné adrese)
     if(url.pathname.endsWith('.mp4')) return;   // video jde rovnou ze sítě (přehrává se po částech)
     e.respondWith(networkFirst(req));
     return;
