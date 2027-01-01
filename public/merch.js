@@ -114,6 +114,21 @@
     }
     dl.innerHTML = list.map(x => '<option value="' + esc(x) + '"></option>').join('');
   }
+  // v5.316: animovaný klip „Záchrana listonohů“ nad trička Ochranáři. Jeden prvek pro celou stránku, aby se při překreslení nestahoval znovu.
+  // Zvuk pouští jen návštěvník (žádné automatické přehrávání), video se do kliknutí nestahuje.
+  const clip = document.createElement('article');
+  clip.className = 'm-card m-clip';
+  clip.innerHTML = '<video controls playsinline preload="none" width="1280" height="720" poster="public/video/zachrana-listonohu.jpg" src="public/video/zachrana-listonohu.mp4" aria-label="Animovaný klip Záchrana listonohů"></video>' +
+    '<div class="m-clip-b"><div><h3 class="m-pname">Záchrana listonohů</h3><p>Kriticky ohrožený druh hledá bydlení. Zasahuje Rescue Team. Pusť si to se zvukem!</p></div>' +
+    '<button type="button" class="m-btn m-btn-gold">Chci do Rescue Teamu</button></div>';
+  clip.querySelector('button').addEventListener('click', () => {
+    clip.querySelector('video').pause();
+    const t = root.querySelector('.m-feature[data-id="ochranari-rescue"]') || clip.nextElementSibling;
+    if(t) t.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+  // záložka Merch se schová → klip ztichne
+  new IntersectionObserver(es => { if(!es[es.length - 1].isIntersecting) clip.querySelector('video').pause(); }).observe(clip);
+
   function render(){
     let h = '';
     if(isAdmin) h += '<div class="m-admin-top">' + (editMode
@@ -133,6 +148,8 @@
       h += '</section>';
     });
     root.innerHTML = h;
+    const clipHead = root.querySelector('#m-cat-ochranari > .m-head, #m-cat-ochranari > .m-catform');
+    if(clipHead) clipHead.after(clip);
     if(editMode && formId) loadFolders();
     if(window.MerchGallery) window.MerchGallery.init(root);
   }
