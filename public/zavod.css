@@ -1,5 +1,5 @@
 /* Závod – stránka pro jezdce (zavod.html): tmavě zelené pozadí, zlaté detaily, světlé karty */
-body.zavod-page{margin:0;min-height:100vh;background:radial-gradient(90% 600px at 50% 0,#2C4A37 0%,#1B2A1E 55%,#131C16 100%) #131C16;color:#1E2A1E;font-family:'Roboto',system-ui,sans-serif;overflow-x:hidden;}
+body.zavod-page{margin:0;min-height:100vh;background:radial-gradient(90% 600px at 50% 0,#2C4A37 0%,#1B2A1E 55%,#131C16 100%) #131C16;color:#1E2A1E;font-family:'Roboto',system-ui,sans-serif;overflow:auto;}
 .z-main{max-width:760px;margin:0 auto;padding:10px 10px 90px;display:grid;gap:10px;} .z-main [hidden],.z-hit[hidden]{display:none !important;}
 #z-race{display:grid;gap:10px;min-width:0;}
 .z-card{background:var(--g-card);border:1px solid rgba(199,154,62,.5);border-radius:var(--r);padding:14px;min-width:0;}
