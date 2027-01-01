@@ -1,0 +1,33 @@
+-- 003_races – Závody (Orientační závod a Trasa) a jezdci přihlášení do závodu.
+-- Migrace jen přidává; dosavadním účtům nic nemění (výchozí hodnoty).
+
+-- token_version: po první změně dočasného hesla/kódu se zvýší a starší přihlášení k účtu přestanou platit
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+-- import_pending: účet založený z tabulky závodníků, ke kterému si majitel ještě nenastavil vlastní heslo
+ALTER TABLE users ADD COLUMN IF NOT EXISTS import_pending BOOLEAN NOT NULL DEFAULT false;
+-- kdy byl naposledy vytvořen jednorázový kód (samotný kód se neukládá, jen jeho otisk v password_hash)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS import_code_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS races (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE RESTRICT,   -- akci se závodem nejde smazat
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('orientacni', 'trasa')),
+  state TEXT NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'open', 'closed', 'confirmed')),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_races_event ON races(event_id);
+
+CREATE TABLE IF NOT EXISTS race_entries (
+  id SERIAL PRIMARY KEY,
+  race_id INTEGER NOT NULL REFERENCES races(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,   -- po smazání účtu zůstane jen startovní číslo
+  start_no INTEGER CHECK (start_no > 0),
+  full_name TEXT,                                            -- vidí jen admin
+  bike TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (race_id, user_id),
+  CONSTRAINT uq_race_entries_no UNIQUE (race_id, start_no) DEFERRABLE INITIALLY DEFERRED   -- prohození dvou čísel v jedné tabulce
+);
+CREATE INDEX IF NOT EXISTS idx_race_entries_user ON race_entries(user_id);

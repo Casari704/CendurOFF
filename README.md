@@ -39,6 +39,8 @@ profile-api.js        profil jezdce, odznaky, hlášení chyb
 chat-api.js           skupinový chat v Komunitě (jen přihlášení)
 posts-api.js          články v Komunitě: Aktuality (admin) a Články (reporter a výš), komentáře pod články
 events-api.js         Akce v Komunitě: přehled 5 nejbližších akcí, přidání akce, potvrzení účasti (až 3 fotky)
+races-api.js          Závody u akcí: nahrání závodníků z tabulky, jednorázové kódy (jen admin)
+race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)
 backup-api.js         záloha a obnova databáze (jen admin)
@@ -72,6 +74,7 @@ npm install
 cp .env.example .env     # doplň DATABASE_URL (běžící PostgreSQL)
 npm start                # http://localhost:3000
 npm test                 # automatické testy (bez databáze)
+TEST_DATABASE_URL=postgres://… npm test   # navíc testy závodů proti prázdné zkušební databázi (nikdy ne ostré)
 ```
 
 ## Databáze a migrace
@@ -113,6 +116,8 @@ Záloha (admin → Záloha) tabulku `schema_migrations` neobsahuje a obnova ji n
 - Admina nastavíš v databázi: `UPDATE users SET role = 'admin' WHERE username = 'tvuj@email.cz';`
 - Role (sloupec `users.role`): `user` (Uživatel), `reporter` (smí psát Články), `moderator` (+ maže cizí chat, články a recenze, schvaluje registrace, mění role Uživatel/Reporter), `admin` (vše). Nepřihlášený je host. Role se mění v Admin sekci.
 - Zapomenuté heslo: člen klepne na „Zapomněl jsem heslo“ (žádost se ukáže v `admin.html`), admin u něj klikne na „Resetovat heslo“, předá mu vygenerované dočasné heslo a člen si po přihlášení musí zvolit nové.
+- Dočasné heslo i jednorázový kód závodníka pustí server jen na změnu hesla. Po ní přestanou platit starší přihlášení k účtu.
+- Závodníci: `admin.html` → Závody → nahrát tabulku (e-mail, jméno, startovní číslo, motorka), zkontrolovat náhled, uložit, vytvořit a vytisknout kódy. Kódy se ukážou jen jednou.
 - Smazané trasy zůstávají v archivu (jen admin je vidí, obnoví nebo smaže natrvalo).
 - Záloha a obnova databáze: `admin.html` (ZIP s přehledem v Excelu, GPX, fotkami a daty pro obnovu).
 

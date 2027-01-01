@@ -119,7 +119,10 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
       const ev = await own(req, res); if (!ev) return;
       await pool.query('DELETE FROM events WHERE id = $1', [ev.id]);
       res.json({ ok: true });
-    } catch (e) { console.error(e); res.status(500).json({ error: 'Akci se nepodařilo smazat.' }); }
+    } catch (e) {
+      if (e.code === '23503') return res.status(409).json({ error: 'K akci patří závod, smazat ji nejde.' });
+      console.error(e); res.status(500).json({ error: 'Akci se nepodařilo smazat.' });
+    }
   });
 
   app.post('/api/events/:id/join', requireAuth, async (req, res) => {

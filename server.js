@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const { Pool } = require('pg');
 const security = require('./security');
+const { normCode } = require('./race-import');
 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
@@ -97,7 +98,10 @@ function tooLong(points, scope) {
 }
 
 function signToken(user) {
-  return jwt.sign({ id: user.id, username: user.username, displayName: user.display_name }, JWT_SECRET, { expiresIn: '30d' });
+  // tv = verze přihlášení (po první změně dočasného hesla starší přestanou platit), mc = přihlášen dočasným heslem
+  const claims = { id: user.id, username: user.username, displayName: user.display_name, tv: user.token_version || 0 };
+  if (user.must_change_password) claims.mc = true;
+  return jwt.sign(claims, JWT_SECRET, { expiresIn: '30d' });
 }
 
 function setAuthCookie(res, token) {
@@ -127,7 +131,10 @@ function touchSeen(userId) {
   pool.query('UPDATE users SET last_seen_at = now() WHERE id = $1', [userId]).catch(e => console.error(e));
 }
 
-async function requireAuth(req, res, next) {
+// Dokud si člen nezmění dočasné heslo (nebo kód k závodu), server ho pustí jen na změnu hesla.
+const requireAuth = authGuard(false);
+const requireAuthAnyPassword = authGuard(true);   // jen /api/auth/me a /api/auth/change-password
+function authGuard(allowTemporary) { return async function (req, res, next) {
   const token = tokenFrom(req);
   if (!token) return res.status(401).json({ error: 'Nejste přihlášen(a).' });
   try {
@@ -137,8 +144,10 @@ async function requireAuth(req, res, next) {
   }
   try {
     // roli čteme vždy čerstvě z databáze - změna role v DB platí hned, bez nového přihlášení
-    const r = await pool.query('SELECT role, display_name FROM users WHERE id = $1', [req.user.id]);
+    const r = await pool.query('SELECT role, display_name, must_change_password, token_version FROM users WHERE id = $1', [req.user.id]);
     if (!r.rows[0]) return res.status(401).json({ error: 'Účet už neexistuje.' });
+    if ((req.user.tv || 0) !== r.rows[0].token_version) return res.status(401).json({ error: 'Heslo bylo změněno, přihlaste se prosím znovu.' });
+    if (r.rows[0].must_change_password && !allowTemporary) return res.status(403).json({ error: 'Nejdřív si nastav vlastní heslo.', mustChangePassword: true });
     req.user.role = ROLES.includes(r.rows[0].role) ? r.rows[0].role : 'user';
     req.user.displayName = r.rows[0].display_name;   // přezdívku čteme také čerstvě (v4.65: jde změnit)
     touchSeen(req.user.id);
@@ -147,7 +156,7 @@ async function requireAuth(req, res, next) {
     return res.status(500).json({ error: 'Nepodařilo se ověřit účet.' });
   }
   next();
-}
+}; }
 
 function isAdmin(req) {
   return !!(req.user && req.user.role === 'admin');
@@ -164,10 +173,15 @@ function canEdit(req, ownerId) {
 }
 
 // Jako requireAuth, ale nepřihlášeného nevyhodí - jen nevyplní req.user.
-function optionalAuth(req, res, next) {
+// Nepřihlášený je i ten, kdo má dočasné heslo nebo přihlášení z doby před jeho změnou.
+async function optionalAuth(req, res, next) {
   const token = tokenFrom(req);
-  if (token) {
-    try { req.user = jwt.verify(token, JWT_SECRET); touchSeen(req.user.id); } catch (e) { /* neplatný token = jako nepřihlášený */ }
+  if (token && !req.user) {
+    try {
+      const user = jwt.verify(token, JWT_SECRET);
+      const r = await pool.query('SELECT must_change_password, token_version FROM users WHERE id = $1', [user.id]);
+      if (r.rows[0] && !r.rows[0].must_change_password && (user.tv || 0) === r.rows[0].token_version) { req.user = user; touchSeen(user.id); }
+    } catch (e) { /* neplatný token = jako nepřihlášený */ }
   }
   next();
 }
@@ -260,6 +274,11 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
+// účet z tabulky závodníků: jednorázový kód jde napsat i malými písmeny, s pomlčkou nebo bez ní
+async function passwordOk(password, user) {
+  return await bcrypt.compare(password, user.password_hash) || (user.import_pending && await bcrypt.compare(normCode(password), user.password_hash));
+}
+
 app.post('/api/auth/login', async (req, res) => {
   try {
     const username = String(req.body.username || '').trim().toLowerCase();
@@ -267,7 +286,7 @@ app.post('/api/auth/login', async (req, res) => {
     const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
     const user = result.rows[0];
     if (!user) return res.status(401).json({ error: 'Účet nenalezen. Zkuste "Vytvořit účet".' });
-    const ok = await bcrypt.compare(password, user.password_hash);
+    const ok = await passwordOk(password, user);
     if (!ok) return res.status(401).json({ error: 'Nesprávné heslo.' });
     if (!user.is_approved) {
       return res.status(403).json({ error: 'Účet ještě čeká na schválení administrátorem.' });
@@ -293,7 +312,7 @@ async function ownRoutes(id) {
   try { return (await pool.query('SELECT COUNT(*)::int AS n FROM routes WHERE owner_id = $1 AND deleted_at IS NULL', [id])).rows[0].n; } catch (e) { return 0; }
 }
 
-app.get('/api/auth/me', requireAuth, async (req, res) => {
+app.get('/api/auth/me', requireAuthAnyPassword, async (req, res) => {
   let must = false;
   try { const r = await pool.query('SELECT must_change_password FROM users WHERE id = $1', [req.user.id]); must = !!(r.rows[0] && r.rows[0].must_change_password); } catch (e) {}
   res.json({ id: req.user.id, username: req.user.username, displayName: req.user.displayName, role: req.user.role, ownRoutes: await ownRoutes(req.user.id), mustChangePassword: must });
@@ -339,20 +358,28 @@ app.post('/api/auth/change-nick', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/auth/change-password', requireAuth, async (req, res) => {
+app.post('/api/auth/change-password', requireAuthAnyPassword, async (req, res) => {
   try {
     const currentPassword = String(req.body.currentPassword || '');
     const newPassword = String(req.body.newPassword || '');
     if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Vyplňte současné i nové heslo.' });
     if (newPassword.length < 4) return res.status(400).json({ error: 'Nové heslo musí mít alespoň 4 znaky.' });
-    const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
     const user = result.rows[0];
     if (!user) return res.status(404).json({ error: 'Účet nenalezen.' });
-    const ok = await bcrypt.compare(currentPassword, user.password_hash);
+    const ok = await passwordOk(currentPassword, user);
     if (!ok) return res.status(401).json({ error: 'Současné heslo není správně.' });
+    const first = user.must_change_password;
+    if (first && await passwordOk(newPassword, user)) return res.status(400).json({ error: 'Nové heslo musí být jiné než to dočasné.' });
     const hash = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password_hash = $1, must_change_password = false, reset_requested_at = NULL WHERE id = $2', [hash, req.user.id]);
-    res.json({ ok: true });
+    // první vlastní heslo odhlásí všechna starší přihlášení k účtu; při běžné změně zůstanou ostatní zařízení přihlášená
+    const upd = await pool.query(`UPDATE users SET password_hash = $1, must_change_password = false, import_pending = false, reset_requested_at = NULL,
+      token_version = token_version + $3 WHERE id = $2 AND password_hash = $4 RETURNING id, username, display_name, token_version, must_change_password`, [hash, req.user.id, first ? 1 : 0, user.password_hash]);
+    if (!upd.rows[0]) return res.status(409).json({ error: 'Heslo se mezitím změnilo, přihlas se znovu.' });
+    if (!first) return res.json({ ok: true });
+    const token = signToken(upd.rows[0]);
+    setAuthCookie(res, token);
+    res.json({ ok: true, token });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Heslo se nepodařilo změnit.' });
@@ -808,7 +835,7 @@ app.delete('/api/routes/:id', requireAuth, async (req, res) => {
 function isLoggedIn(req) {
   const t = tokenFrom(req);
   if (!t) return false;
-  try { jwt.verify(t, JWT_SECRET); return true; } catch (e) { return false; }
+  try { return !jwt.verify(t, JWT_SECRET).mc; } catch (e) { return false; }
 }
 const mapDataLimit = security.anonLimiter({ windowMs: 60 * 60 * 1000, max: 400, isLoggedIn });
 app.use('/api/osm/status', requireAuth, (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' }));   // spouští dotazy na cizí servery
@@ -873,6 +900,12 @@ try {
   require('./events-api').mount(app, { pool, requireAuth, optionalAuth, atLeast });
 } catch (e) {
   console.error('Akce: modul se nepodařilo připojit:', e);
+}
+// Závody u akcí: závodníci z tabulky a jednorázové kódy
+try {
+  require('./races-api').mount(app, { pool, requireAuth, isAdmin });
+} catch (e) {
+  console.error('Závody: modul se nepodařilo připojit:', e);
 }
 // Zprávy a upozornění (v5.48)
 try {

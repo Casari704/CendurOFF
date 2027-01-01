@@ -9,6 +9,28 @@
     </tr></thead><tbody></tbody></table></div>
   </section>
 
+  <section id="a-race-sec" hidden>
+    <h2>Závody <small>závod patří k akci z Komunity · závodníci se nahrávají z tabulky a noví dostanou jednorázový kód</small></h2>
+    <div class="a-box rc-box">
+      <div class="rc-line"><label for="rc-sel">Závod</label><select id="rc-sel"></select><button class="a-btn" type="button" id="rc-new-open">Nový závod</button></div>
+      <form class="rc-form" id="rc-new" hidden>
+        <label>Akce<select id="rc-event" required></select></label>
+        <label>Název závodu<input id="rc-title" maxlength="120" minlength="3" required></label>
+        <label>Typ<select id="rc-type"><option value="orientacni">Orientační závod</option><option value="trasa">Trasa</option></select></label>
+        <div><button class="a-btn green" type="submit">Založit závod</button><button class="a-btn" type="button" id="rc-new-cancel">Zrušit</button></div>
+      </form>
+      <div id="rc-detail" hidden>
+        <h3 class="a-sub">Nahrát závodníky <small>.xlsx nebo .csv se sloupci e-mail, jméno, startovní číslo, motorka</small></h3>
+        <p><button class="a-btn" type="button" id="rc-file-open">Vybrat tabulku</button><input type="file" id="rc-file" accept=".xlsx,.csv,.txt" hidden></p>
+        <div id="rc-preview"></div>
+        <h3 class="a-sub">Přihlášení jezdci <small id="rc-count"></small></h3>
+        <p id="rc-code-btns"><button class="a-btn green" type="button" data-codes="missing">Vytvořit chybějící kódy</button><button class="a-btn" type="button" data-codes="all">Vytvořit všechny kódy znovu</button></p>
+        <div id="rc-codes"></div>
+        <div id="rc-entries"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="a-stats-sec" hidden>
     <h2>Trasy a projetí <small>projetí se počítá, když někdo při navigaci nebo záznamu jízdy projede aspoň 20 % trasy (max. 1× za 24 h) · klikni na trasu pro detail, GPX a změnu vlastníka</small></h2>
     <div class="a-box"><table class="a-t" id="a-stats"><thead><tr>
