@@ -27,3 +27,4 @@ body.zavod-page{margin:0;min-height:100vh;background:radial-gradient(90% 600px a
 @media (prefers-reduced-motion:reduce){.z-pin.new{animation:none;}}
 .zavod-page .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .z-tab td.miss{color:#9B1C1C;font-weight:700;}
+.z-back{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;margin-bottom:4px;color:#E8C56B;font-weight:700;text-decoration:none;} .z-back[hidden]{display:none;} .z-back:hover{text-decoration:underline;}

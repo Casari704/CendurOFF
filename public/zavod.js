@@ -50,13 +50,15 @@
       ride = mine; race = mine.race; netBad = e.status === 401 ? 'login' : 'off';   // bez signálu se pokračuje z telefonu
     }
     if(user){ window.CendurHeader.setUser(user); if(user.mustChangePassword) return; }
-    if(!raceId) return showList();
+    if(!raceId) return showList(saved);
     if(user) ride = saved.find(r => r.key === Store.keyOf(raceId, user.id)) || null;
     await load();
   }
-  async function showList(){
-    const list = await api('/api/races'), mine = list.filter(r => r.joined && r.state === 'open');
-    if(mine.length === 1){ location.replace('zavod.html?id=' + mine[0].id); return; }
+  async function showList(saved){
+    // seznam se ukáže vždy; jen rozjetá jízda se otevře sama, ať se zbytečně nepřeruší záznam
+    const run = saved.find(r => r.key === Store.keyOf(r.raceId, user.id) && r.started && !r.finishedAt && !r.ended);
+    if(run){ location.replace('zavod.html?id=' + run.raceId); return; }
+    const list = (await api('/api/races')).sort((a, b) => (b.joined && b.state === 'open') - (a.joined && a.state === 'open'));
     msg('');
     $('z-list').hidden = false;
     $('z-list').innerHTML = '<h1>Závody</h1>' + (list.length ? list.map(r => '<a class="z-item" href="zavod.html?id=' + r.id + '"><div><b>' + esc(r.title) + '</b><span>' + TYPE[r.type] + ' · ' + esc(r.event_title) + ' ' + day(r.date_from) + '</span></div><span>' + (r.state === 'open' ? 'otevřený' : r.state === 'draft' ? 'připravuje se' : 'výsledky') + (r.joined ? ' · jsi přihlášený' : '') + '</span></a>').join('') : '<p>Zatím tu žádný závod není.</p>');
@@ -93,6 +95,7 @@
     $('z-title').textContent = race.title;
     $('z-sub').textContent = TYPE[race.type] + ' · ' + race.event_title + ' ' + day(race.date_from) + (race.start_no ? ' · startovní číslo ' + race.start_no : '');
     const on = active();
+    $('z-back').hidden = on;   // během jízdy by odchod ze stránky přerušil záznam
     $('z-ride').hidden = !on; $('z-finish').hidden = !on; $('z-follow').hidden = !on; $('z-step').hidden = on;
     $('z-others').hidden = !(race.state === 'open' && (race.joined || race.live_public));
     const task = race.points || race.route_points;
