@@ -51,7 +51,7 @@ window.CendurPickGpx = function(){
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'public/komunita.css' + vq;
       const th = document.querySelector('link[href*="theme.css"]');       // před theme.css, aby motiv zůstal poslední
       if(th) th.parentNode.insertBefore(css, th); else document.head.appendChild(css);
-      const TABS = [['aktuality','Aktuality'],['top10','TOP 10'],['trasy','Trasy'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
+      const TABS = [['aktuality','Aktuality'],['top10','TOP 10'],['trasy','Trasy'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['zavody','Závody'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
       const wrap = document.createElement('div');
       wrap.className = 'k-wrap k-navbar';
       wrap.style.paddingBottom = '0';
@@ -84,7 +84,7 @@ window.CendurPickGpx = function(){
     .concat(HELP_PAGES.map((p, i)=>Object.assign({ sep: i === 0 }, p)));
   // v3.2: Nastavení účtu je samostatná stránka (nastaveni.html)
   const SETTINGS_PAGE = { id:'nastaveni', label:'Můj účet', href:'nastaveni.html' };
-  const current = ALL_PAGES.find(p=>p.id===page) || (page === 'admin' ? ADMIN_PAGE : page === 'nastaveni' ? SETTINGS_PAGE : page === 'zavod' ? { id:'zavod', label:'Závod', href:'zavod.html' + location.search } : PAGES[0]);
+  const current = ALL_PAGES.find(p=>p.id===page) || (page === 'admin' ? ADMIN_PAGE : page === 'nastaveni' ? SETTINGS_PAGE : PAGES[0]);
 
   // v2.11: hlavička je jen tenký pruh – název stránky, tlačítka stránky a MENU.
   header.innerHTML = `
@@ -171,7 +171,7 @@ window.CendurPickGpx = function(){
     ${M('roadbook','roadbook','roadbook-planner.html','Roadbook editor','jen na počítači')}
     <hr class="sm-sep">
     ${M('komunita','komunita','komunita.html','Komunita','aktuality, zprávy, nápověda, merch')}
-    ${M('zavod','prehled','zavod.html','Závody','přihlášení, jízda a výsledky')}
+    ${M('zavod','prehled','komunita.html#zavody','Závody','přihlášení, jízda a výsledky')}
     ${M('fb','fb','https://www.facebook.com/groups/1752507855311941','Facebook','',true)}
     <hr class="sm-sep">
     <button class="sm-i${page==='nastaveni' ? ' cur' : ''}" id="sm-account" type="button">${inner('ucet','Můj účet')}</button>

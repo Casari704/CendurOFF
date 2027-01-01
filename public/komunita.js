@@ -75,6 +75,8 @@
     if(id.indexOf('napoveda-') === 0){ sub = id.slice(9); id = 'napoveda'; }   // #napoveda-<oddíl> otevře konkrétní část nápovědy
     let trSub = '';
     if(id.indexOf('trasy/') === 0){ trSub = id.slice(6); id = 'trasy'; }              // #trasy/<id> otevře detail trasy
+    let zvSub = '';
+    if(id.indexOf('zavody/') === 0){ zvSub = id.slice(7); id = 'zavody'; }            // #zavody/<id> otevře detail závodu
     if(id.indexOf('zpravy-') === 0) id = 'zpravy';                                 // #zpravy-u=5 / #zpravy-notif / #zpravy-chat otevře konkrétní konverzaci
     if(!tabs.some(t => t.dataset.tab === id)) id = tabs[0].dataset.tab;
     curTab = id;
@@ -89,6 +91,7 @@
     if(id === 'zpravy') openZpravy();
     if(id === 'lide') openLide();
     if(id === 'trasy') openTrasy(trSub);
+    if(id === 'zavody') openZavody(zvSub);
     // prohlížeč by na #merch apod. odskočil přímo k panelu (a schoval horní menu) – stránka se otevírá vždy od shora
     if(!sub){ window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0); }
   }
@@ -101,6 +104,17 @@
       trP = new Promise(res => { const s = document.createElement('script'); s.src = 'public/trasy.js' + v; s.onload = s.onerror = res; document.body.appendChild(s); });
     }
     trP.then(() => { if(window.CendurTrasy) window.CendurTrasy.show(me, sub); });
+  }
+  // závody se stáhnou až při prvním otevření záložky
+  let zvP = null;
+  function openZavody(sub){
+    if(!zvP){
+      const cur = document.querySelector('script[src*="komunita.js"]');
+      const v = cur && cur.src.indexOf('?') > -1 ? cur.src.slice(cur.src.indexOf('?')) : '';
+      const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src + v; s.onload = s.onerror = res; document.body.appendChild(s); });
+      zvP = load('public/race-score.js').then(() => load('public/race-store.js')).then(() => load('public/race-ride.js')).then(() => load('public/zavod.js'));
+    }
+    zvP.then(() => { if(curTab === 'zavody' && window.CendurZavody) window.CendurZavody.show(sub); });
   }
   // nápověda se stáhne až při prvním otevření záložky
   let helpP = null;
@@ -505,7 +519,7 @@
     if(!past){
       const jn = document.createElement('button'); jn.type = 'button'; jn.className = 'k-btn k-join' + (e.joined ? ' on' : ''); jn.dataset.join = e.id; jn.textContent = e.joined ? 'Zúčastním se ✓' : 'Zúčastním se'; bar.appendChild(jn);
     }
-    (e.races || []).forEach(r => { const a = document.createElement('a'); a.className = 'k-cbtn'; a.href = 'zavod.html?id=' + r.id; a.textContent = 'Závod: ' + r.title; bar.appendChild(a); });
+    (e.races || []).forEach(r => { const a = document.createElement('a'); a.className = 'k-cbtn'; a.href = '#zavody/' + r.id; a.textContent = 'Závod: ' + r.title; bar.appendChild(a); });
     const gl = document.createElement('button'); gl.type = 'button'; gl.className = 'k-cbtn k-going'; gl.dataset.going = e.id; gl.dataset.n = e.going; gl.textContent = (past ? 'Zúčastnili se: ' : 'Jedou: ') + goingTxt(e.going).toLowerCase();
     bar.appendChild(gl); det.appendChild(bar);
     const gb = document.createElement('div'); gb.className = 'k-comments k-glist'; gb.hidden = true; det.appendChild(gb);

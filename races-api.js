@@ -183,14 +183,16 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
       (SELECT COUNT(*)::int FROM race_entries x WHERE x.race_id = r.id) AS entries, me.id IS NOT NULL AS joined, me.start_no
     FROM races r JOIN events e ON e.id = r.event_id LEFT JOIN race_entries me ON me.race_id = r.id AND me.user_id = $1`;
 
-  app.get('/api/races', requireAuth, async (req, res) => {
-    try { res.set('Cache-Control', 'no-store'); res.json((await pool.query(PUBLIC + ' ORDER BY e.date_from DESC, r.id DESC LIMIT 100', [req.user.id])).rows); }
+  // seznam a průběžné pořadí vidí i nepřihlášený, zadání (body, trasu) jen jezdec závodu
+  const me = req => req.user ? req.user.id : null;
+  app.get('/api/races', optionalAuth, async (req, res) => {
+    try { res.set('Cache-Control', 'no-store'); res.json((await pool.query(PUBLIC + ' ORDER BY e.date_from DESC, r.id DESC LIMIT 100', [me(req)])).rows); }
     catch (e) { fail(res, e, 'Závody se nepodařilo načíst.'); }
   });
 
-  app.get('/api/races/:id', requireAuth, async (req, res) => {
+  app.get('/api/races/:id', optionalAuth, async (req, res) => {
     try {
-      const r = (await pool.query(PUBLIC + ' WHERE r.id = $2', [req.user.id, idOf(req.params.id)])).rows[0];
+      const r = (await pool.query(PUBLIC + ' WHERE r.id = $2', [me(req), idOf(req.params.id)])).rows[0];
       if (!r) return res.status(404).json({ error: 'Závod nenalezen.' });
       // zadání dostane jen jezdec závodu a až po otevření; stav se kontroluje ve stejném dotazu, který ho čte
       if (r.joined && r.state !== 'draft') {

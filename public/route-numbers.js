@@ -12,7 +12,7 @@
   const KEY = 'cenduroff.routeNumbers';
   const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5" fill="#fff" stroke="#1E7A3C" stroke-width="2"/><path d="M6.5 10h4M8.5 10v4.5M13.5 11l2-1v4.5" fill="none" stroke="#1E2A1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const RE = /^(TCT|TET|TPT|TST|T|S|C)\s*(PL\b\s*)?(\d{1,2})(?!\d)\s*([A-C](?![A-Za-zÀ-ž0-9]))?/i;
-  let on = (() => { try{ return localStorage.getItem(KEY) === '1'; }catch(e){ return false; } })();
+  let on = !/[?&]zavod=/.test(location.search) && (() => { try{ return localStorage.getItem(KEY) === '1'; }catch(e){ return false; } })();
   const AUTO_ZOOM = 12, STEP = 10;   // STEP = vzorkování čáry v pixelech
   let map = null, group = null, getRoutes = null, isNav = () => false, getPos = () => null, timer = 0, busy = false;
   const spots = {};   // id -> poslední místo štítku (dokud je vidět, zůstává, ať štítky při posouvání neskáčou)

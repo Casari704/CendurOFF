@@ -42,6 +42,9 @@ events-api.js         Akce v Komunitě: přehled 5 nejbližších akcí, přidá
 races-api.js          Závody u akcí: body a trasa, otevření a ukončení, závodníci z tabulky, jednorázové kódy, přihlášení do závodu
 race-ride-api.js      jízda v závodě: Start, příjem stopy, Hotovo, živá mapa se zpožděním 5 minut, výsledky, opravy s deníkem, tabulka
 public/race-score.js  výpočet splněných bodů, trasy, km a pořadí (stejný soubor používá server i telefon, rozhoduje server)
+public/race-ride.js   záznam jízdy v telefonu (GPS, ukládání bez signálu, odesílání), bez vzhledu
+public/race-atlas.js  jízda závodu přímo v Atlasu (`index.html?zavod=ID`): jen trasa nebo body závodu, navigace a podklady z Atlasu
+public/zavod.js       záložka Závody v Komunitě (`komunita.html#zavody/ID`): seznam, přihlášení, pořadí; `zavod.html` sem jen přesměruje
 race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)

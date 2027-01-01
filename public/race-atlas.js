@@ -1,0 +1,153 @@
+// ---------------------------------------------------------------
+// CendurOFF Závod – jízda přímo v Atlasu (index.html?zavod=ID)
+//   Mapa, podklady, vrstvy, hledání i navigace jsou z Atlasu (app.js). Tady je jen to, co přidává závod:
+//   body nebo trasa závodu místo ostatních tras, okno před startem, lišta s body, km a časem, Hotovo.
+//   app.js volá: open, routes, attach, onFix, onGpsError, onNav, active
+// ---------------------------------------------------------------
+(function(){
+  const id = Number(new URLSearchParams(location.search).get('zavod')) || 0; if(!id) return;
+  const { api, esc, km, dur } = window.CendurRaceRide, PAGE = 'zavod.html?id=' + id, LIVE_MS = 60000;
+  document.body.classList.add('race-on');
+  document.querySelector('main.mapwrap').insertAdjacentHTML('beforeend', '<div id="race-panel"></div><div class="z-hit" id="z-hit" role="alert" hidden></div><section id="race-start" hidden></section>');
+  const $ = x => document.getElementById(x), panel = $('race-panel'), card = $('race-start');
+  let A = null, layer = null, others = null, line = null, listOpen = false, showOthers = false, liveNote = '', cardSmall = false, lastFixAt = 0, hiddenAt = 0, leaving = false, waitFix = null, drawn = '', endNote = '';
+  const toast = (m, ms) => A && A.toast(m, ms || 4000);
+  const R = window.CendurRaceRide.create({ raceId:id, toast, onChange:() => { if(A) draw(); }, onHits, onEnd:why => { endNote = why; A.nav(false); toast(why, 9000); draw(); }, onReset:() => { leaving = true; location.replace(PAGE); } }), S = R.S;
+  const task = () => S.race && (S.race.points || S.race.route_points);
+  const leave = () => { leaving = true; location.href = PAGE; };
+
+  async function open(){
+    let r; try{ r = await R.open(); }catch(e){ leaving = true; location.replace(PAGE); return null; }
+    if(r === 'login'){ location.replace('index.html?next=' + encodeURIComponent(PAGE)); return null; }
+    if(S.user && S.user.mustChangePassword){ location.replace('nastaveni.html?zmena=1'); return null; }
+    if(!task()){ location.replace(PAGE); return null; }   // ještě neotevřený nebo bez přihlášení
+    return S.user || { id:S.ride.userId, username:'', displayName:'Jezdec', role:'user' };   // bez signálu se jede dál z telefonu
+  }
+  const routes = () => S.race.route_points ? [{ id, name:S.race.title, points:S.race.route_points, distance_km:S.race.route_km || 0, owner_display:'závod', route_type:'offroad' }] : [];
+
+  // ---------- mapa ----------
+  function attach(hooks){
+    A = hooks; document.title = S.race.title + ' | CendurOFF Závod';
+    layer = L.layerGroup().addTo(A.map); others = L.layerGroup().addTo(A.map);
+    draw(true);
+    const box = S.race.points ? S.race.points.map(p => [p.lat, p.lon]) : S.race.route_points.map(p => [p[0], p[1]]);
+    if(box.length) setTimeout(() => A.map.fitBounds(box, { paddingTopLeft:[40, 110], paddingBottomRight:[40, card.hidden ? 60 : Math.min(card.offsetHeight + 30, innerHeight * .55)], maxZoom:15 }), 120);
+    if(R.active()) A.nav(true);
+    document.addEventListener('pointerdown', () => { try{ window.CendurSound.unlock(); }catch(e){} }, { once:true });
+  }
+  function drawTask(fresh){
+    layer.clearLayers(); line = null;
+    (S.race.points || []).forEach(p => {
+      const ok = S.hits.has(p.no);
+      L.circle([p.lat, p.lon], { radius:p.radius, color:ok ? '#1F8A43' : '#C79A3E', weight:2, fillOpacity:.18, interactive:false }).addTo(layer);
+      L.marker([p.lat, p.lon], { zIndexOffset:400, alt:p.no + '. ' + p.name, icon:L.divIcon({ className:'', iconSize:[36, 36], iconAnchor:[18, 18], html:'<div class="z-pin' + (ok ? ' ok' : '') + (p.no === fresh ? ' new' : '') + '">' + p.no + '</div>' }) })
+        .on('click', () => toast(p.no + '. ' + p.name + (S.hits.has(p.no) ? ', splněno' : ', zatím nesplněno'), 3500)).addTo(layer);
+    });
+    if(S.pts.length) line = L.polyline(S.pts.map(p => [p[1], p[2]]), { color:'#9C27B0', weight:4, opacity:.85, interactive:false }).addTo(layer);
+  }
+  async function drawOthers(){
+    if(!showOthers || S.race.state !== 'open') return;
+    try{
+      const d = await api('/api/races/' + id + '/live'); if(!showOthers) return;
+      others.clearLayers();
+      d.riders.forEach(r => L.marker([r.lat, r.lon], { interactive:false, icon:L.divIcon({ className:'', iconSize:[0, 0], html:'<div class="z-rider">' + esc((r.startNo || '') + ' ' + (r.nick || '')) + ' · ' + Math.round(r.ageSeconds / 60) + ' min</div>' }) }).addTo(others));
+      liveNote = d.riders.length ? 'Jezdců na trase: ' + d.riders.length + '. ' + (d.delayMinutes ? 'Polohy jsou nejméně ' + d.delayMinutes + ' minut staré.' : 'Jako admin vidíš přesné polohy.') : 'Zatím tu nikdo není. Jezdci se ukážou asi 5 minut po startu.';
+    }catch(e){ liveNote = e.message; }
+    drawPanel(true);
+  }
+
+  // ---------- lišta a okno před startem ----------
+  function draw(force){
+    const key = JSON.stringify([[...S.hits], S.race.state, R.active()]);
+    if(force || key !== drawn){ drawn = key; drawTask(); drawPanel(true); drawCard(); } else drawPanel();
+  }
+  function note(){
+    if(!R.active()) return '';
+    if(!lastFixAt) return 'Hledám GPS…';
+    if(S.netBad === 'login') return 'Přihlášení vypršelo. Jízda se dál ukládá v telefonu.';
+    return S.netBad ? 'Bez signálu. Jízda se ukládá v telefonu.' : '';
+  }
+  function drawPanel(full){
+    const on = R.active(), orient = R.orient(); panel.classList.toggle('open', on || !card.classList.contains('full'));
+    if(full || !panel.firstChild){
+      panel.innerHTML = '<div class="rp-row"><div class="rp-stats"><div><b id="rp-done"></b><span>' + (orient ? 'bodů' : 'trasy') + '</span></div>' + (on ? '<div><b id="rp-km"></b><span>km</span></div><div><b id="rp-time"></b><span>čas</span></div>' : '') + '</div>' +
+        '<div class="rp-btns"><button type="button" data-rp="list" aria-expanded="' + listOpen + '">' + (orient ? 'Body' : 'Víc') + ' <i>' + (listOpen ? '▴' : '▾') + '</i></button>' + (on ? '<button type="button" class="rp-fin" data-rp="finish">Hotovo</button>' : '') + '</div></div><p id="rp-note" role="status"></p>' +
+        (listOpen ? '<div class="rp-list">' + (orient ? '<ul>' + S.race.points.map(p => '<li class="' + (S.hits.has(p.no) ? 'ok' : '') + '"><button type="button" data-rp="go" data-no="' + p.no + '"><i>' + (S.hits.has(p.no) ? '✓' : p.no) + '</i>' + esc(p.name) + '</button></li>').join('') + '</ul>' : '') +
+          (S.race.state === 'open' ? '<label><input type="checkbox" data-rp="others"' + (showOthers ? ' checked' : '') + '> Ukázat ostatní jezdce</label>' + (showOthers && liveNote ? '<p>' + esc(liveNote) + '</p>' : '') : '') + '</div>' : '');
+    }
+    const set = (i, v) => { const e = $(i); if(e && e.textContent !== v) e.textContent = v; };
+    set('rp-done', orient ? S.hits.size + '/' + S.race.points.length : Math.floor(S.est.percent || (S.me && S.me.result && S.me.result.percent) || 0) + ' %');
+    if(on){ set('rp-km', km(S.est.km)); set('rp-time', dur(Math.max(0, R.now() - S.ride.started) / 1000)); }
+    const n = note(); set('rp-note', n); $('rp-note').hidden = !n;
+  }
+  function drawCard(){
+    const r = S.race, on = R.active(), can = r.joined && r.state === 'open' && !S.serverRide && !(S.ride && (S.ride.finishedAt || S.ride.ended)), other = r.state === 'open' && S.serverRide && !S.serverRide.finished && !on && !(S.ride && S.ride.finishedAt);
+    card.hidden = on; card.classList.toggle('full', !on && can && !cardSmall); if(on) return;
+    const back = '<a class="rs-back" href="' + PAGE + '">‹ Zpět na závod</a>';
+    card.innerHTML = can && cardSmall ? '<div class="rs-row">' + back + '<button type="button" class="primary-btn" data-rs="open">Start závodu</button></div>' :
+      can ? '<div class="rs-row">' + back + '<button type="button" class="rs-sec" data-rs="map">Prohlédnout mapu</button></div><h2>' + esc(r.title) + '</h2>' +
+        '<p>' + (R.orient() ? 'Projeď všechny body v libovolném pořadí, cestu si hledáš sám. Vyhrává nejmíň kilometrů. Bez všech bodů nebudeš v pořadí.' : 'Projeď trasu podle čáry v mapě. Dokončeno máš od ' + r.min_percent + ' %.' + (r.timed ? ' Pořadí je podle času od Startu po Hotovo.' : '')) + '</p>' +
+        '<p class="rs-warn"><b>Nech rozsvícený displej a tuhle stránku otevřenou,</b> jinak se body neuznají. Dej telefon na nabíječku.</p>' +
+        '<form id="race-form"><label><input type="checkbox" name="rules" required><span>Dodržím předpisy, pojedu jen tam, kam se smí, a za jízdy nebudu klepat do telefonu.</span></label>' +
+        '<label><input type="checkbox" name="location" required><span>Souhlasím, že ' + (r.live_public ? 'kdokoli na webu' : 'ostatní závodníci') + ' během jízdy uvidí moji přibližnou polohu se zpožděním 5 minut. Pořadatel ji vidí přesně a hned. Sdílení skončí po klepnutí na Hotovo nebo po ukončení závodu.</span></label>' +
+        '<button class="primary-btn rs-go">Start</button></form>' :
+      (endNote ? '<p>' + esc(endNote) + '</p>' : '') + '<div class="rs-row">' + back + (other ? '<button type="button" class="primary-btn" data-rs="takeover">Pokračovat na tomto telefonu</button>' : '') + '</div>';
+    drawPanel();
+  }
+  async function busy(b, fn){ if(b.disabled) return; b.disabled = true; try{ await fn(); }catch(e){ toast(e.message, 7000); } b.disabled = false; }
+  async function start(takeover){
+    try{ window.CendurSound.unlock(); }catch(e){}
+    A.nav(true);   // z klepnutí, ať telefon povolí kompas i zvuk
+    try{
+      if(!lastFixAt || Date.now() - lastFixAt > 15000){
+        toast('Hledám GPS. Vyjdi pod otevřené nebe.', 20000);
+        await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('GPS se nepodařilo najít. Zkontroluj, že má stránka povolenou polohu, a zkus to znovu.')), 60000); waitFix = { ok:() => { clearTimeout(t); ok(); }, no:e => { clearTimeout(t); no(e); } }; });
+      }
+      await R.begin(takeover);
+    }catch(e){ if(!R.active()) A.nav(false); throw e; } finally{ waitFix = null; }
+    toast('Jízda běží. Šťastnou cestu!', 3000); if(onFix.last) onFix(onFix.last);
+  }
+  card.addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('.rs-go'), () => start(false)); });
+  card.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-rs]'); if(!b) return;
+    if(b.dataset.rs === 'takeover') busy(b, () => start(true)); else { cardSmall = b.dataset.rs === 'map'; drawCard(); }
+  });
+  panel.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-rp]'); if(!b) return;
+    if(b.dataset.rp === 'list'){ listOpen = !listOpen; drawPanel(true); }
+    else if(b.dataset.rp === 'go'){ const p = S.race.points.find(x => x.no === Number(b.dataset.no)); listOpen = false; drawPanel(true); A.look([p.lat, p.lon]); }
+    else if(b.dataset.rp === 'finish') finish();
+  });
+  panel.addEventListener('change', ev => { if(ev.target.dataset.rp !== 'others') return; showOthers = ev.target.checked; liveNote = ''; others.clearLayers(); if(showOthers) drawOthers(); else drawPanel(true); });
+  function finish(){
+    const miss = R.orient() ? S.race.points.length - S.hits.size : 0;
+    window.CendurHeader.ask({ title:'Jsi v cíli?', msg:(R.orient() ? 'Máš ' + S.hits.size + ' z ' + S.race.points.length + ' bodů. ' + (miss ? 'Bez všech bodů nebudeš v pořadí. ' : '') : 'Projel jsi ' + Math.floor(S.est.percent || 0) + ' % trasy. ') + 'Záznam tím skončí.', choices:[
+      { label:'Hotovo, jsem v cíli', cls:'atlas', fn:async () => { toast('Ukládám jízdu…', 8000); const done = R.finish(); A.nav(false); await Promise.race([done, new Promise(ok => setTimeout(ok, 8000))]); leave(); } },
+      { label:'Jedu dál', cls:'no', fn:() => {} } ] });
+  }
+
+  // ---------- poloha a splněné body ----------
+  function onFix(pos){
+    lastFixAt = Date.now(); onFix.last = pos; if(waitFix) waitFix.ok();
+    if(R.fix(pos)){ const p = S.pts[S.pts.length - 1]; if(line) line.addLatLng([p[1], p[2]]); else drawTask(); }
+  }
+  function onGpsError(){ if(waitFix) waitFix.no(new Error('Povol stránce polohu v nastavení telefonu, jinak jízdu nejde zaznamenat.')); }
+  function onHits(fresh, all){
+    drawn = JSON.stringify([[...S.hits], S.race.state, R.active()]); drawTask(fresh[fresh.length - 1]); drawPanel(true);
+    const title = fresh.length > 1 ? 'Body ' + fresh.join(', ') + ' splněny' : 'Bod ' + fresh[0] + ' splněn', h = $('z-hit');
+    h.innerHTML = '✓ ' + title + '<span>' + (all ? 'Máš všechny body! V cíli klepni na Hotovo.' : S.hits.size + ' z ' + S.race.points.length) + '</span>'; h.hidden = false;
+    clearTimeout(onHits.h); onHits.h = setTimeout(() => { h.hidden = true; }, all ? 9000 : 5000);
+    try{ navigator.vibrate && navigator.vibrate([250, 120, 250]); }catch(e){}
+    try{ window.CendurSound.announce('gentle', all ? 'Máš všechny body.' : title); }catch(e){}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden'){ hiddenAt = Date.now(); if(R.active()) R.send(); return; }
+    const s = (Date.now() - hiddenAt) / 1000;
+    if(R.active() && hiddenAt && s > 20) toast('Stránka byla ' + (s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min') + ' na pozadí. Poloha se mezitím nejspíš neukládala.', 9000);
+  });
+  window.addEventListener('beforeunload', e => { if(R.active() && !leaving){ e.preventDefault(); e.returnValue = ''; } });   // odchod by přerušil záznam
+  window.addEventListener('online', () => R.send());
+  setInterval(() => { if(A && R.active()) drawPanel(); }, 1000);
+  setInterval(() => { if(!A) return; if(S.ride) R.send(); drawOthers(); }, LIVE_MS);
+  window.CendurRaceAtlas = { id, open, routes, attach, onFix, onGpsError, active:R.active, _send:R.send, _state:() => S };
+})();
