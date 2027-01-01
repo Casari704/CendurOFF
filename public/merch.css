@@ -18,6 +18,14 @@
 .m-btn-gold{background:var(--gold);color:var(--bg-app);}
 .m-btn-gold:hover{background:#D9AE55;color:var(--bg-app);}
 
+/* animovaný klip (v5.316) */
+.m-clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b2116;}
+.m-clip-b{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 24px;}
+.m-clip-b > div{flex:1 1 300px;}
+.m-clip ~ .m-feature{scroll-margin-top:76px;}
+.m-clip-b h3{margin:0;}
+.m-clip-b p{margin:4px 0 0;font-size:var(--fs-md);line-height:1.5;color:var(--text-mid);}
+
 /* obsah */
 .m-section{display:flex;flex-direction:column;gap:12px;}
 .m-head{display:flex;flex-direction:column;gap:8px;max-width:720px;}

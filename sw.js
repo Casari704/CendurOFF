@@ -9,7 +9,7 @@
 // Při každém vydání nové verze webu zvyš VERSION – telefonům se pak ukáže
 // „Je dostupná nová verze – Obnovit“.
 // ---------------------------------------------------------------
-const VERSION = '5.315';
+const VERSION = '5.316';
 const APP_CACHE = 'cenduroff-app-' + VERSION;
 const CDN_CACHE = 'cenduroff-cdn-v1';
 const TILE_CACHE = 'cenduroff-tiles-v1';
@@ -94,6 +94,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if(url.origin === self.location.origin){
     if(url.pathname.endsWith('/sw.js')) return;
+    if(url.pathname.endsWith('.mp4')) return;   // video jde rovnou ze sítě (přehrává se po částech)
     e.respondWith(networkFirst(req));
     return;
   }
