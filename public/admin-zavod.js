@@ -50,7 +50,7 @@
   const dur = s => s == null ? '–' : Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   const joinInfo = () => { $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na ' + HERE + ' kódem ' + race.join_code + '.' : 'Na ' + HERE + ' se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
   async function loadBoard(){
-    $('rc-board-w').hidden = race.state === 'draft';
+    $('rc-board-w').hidden = race.state === 'draft'; $('rc-eval').href = 'vyhodnoceni.html?zavod=' + raceId;
     const id = raceId, d = await api('/api/admin/races/' + id + '/board'); if(id !== raceId) return;
     board = d.riders; $('rc-public').checked = d.livePublic;
     if(race.state === 'draft') return;
@@ -305,6 +305,7 @@
   window.CendurAdminZavod = async function(user){
     if(!user || user.role !== 'admin' || !$('a-race-sec')) return;
     $('a-race-sec').hidden = false; bind();
-    try{ await loadRaces(); }catch(e){ toast(e.message); }
+    const want = Number(new URLSearchParams(location.search).get('zavod')) || 0;   // odkaz Upravit závod
+    try{ await loadRaces(want); if(want) $('a-race-sec').scrollIntoView(); }catch(e){ toast(e.message); }
   };
 })();

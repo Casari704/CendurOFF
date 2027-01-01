@@ -39,9 +39,15 @@
   function render(){
     const race = S.race;
     $('z-title').textContent = race.title;
-    $('z-sub').innerHTML = chip(race.state) + ' ' + esc(TYPE[race.type] + ' · ' + race.event_title + ' · ' + days(race) + (race.start_no ? ' · startovní číslo ' + race.start_no : ''));
+    $('z-sub').innerHTML = chip(race.state) + ' ' + esc(TYPE[race.type] + ' · ' + race.event_title + ' · ' + days(race) + (race.start_no ? ' · startovní číslo ' + race.start_no : '')) + (S.user && S.user.role === 'admin' ? '<span class="z-adm"><a class="z-sec" href="vyhodnoceni.html?zavod=' + raceId + '">Vyhodnocení</a> <a class="z-sec" href="nastaveni.html?zavod=' + raceId + '#admin">Upravit závod</a></span>' : '');
     const html = step(); if(html !== shown){ shown = html; $('z-step').innerHTML = html; }   // rozepsaný formulář se zbytečně nepřepíše
     drawPoints();
+  }
+  async function myGpx(){
+    let t = null; try{ t = localStorage.getItem('cenduroff.token'); }catch(e){}
+    const r = await fetch((window.CENDUROFF_API_URL || 'https://api.cenduroff.cz') + '/api/races/' + raceId + '/my-gpx', { credentials:'include', headers:t ? { Authorization:'Bearer ' + t } : {} });
+    if(!r.ok) throw new Error(((await r.json().catch(() => null)) || {}).error || 'GPX se nepodařilo stáhnout.');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'zavod-' + raceId + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   const mapBtn = (t, cls) => '<a class="' + (cls || 'z-sec') + '" href="index.html?zavod=' + raceId + '">' + t + '</a>';
   function step(){
@@ -61,7 +67,7 @@
     return '<h2>' + (race.state === 'confirmed' ? 'Konečný výsledek' : 'Jízda je uložená') + '</h2>' + (!r ? '<p>Výsledek se načítá…</p>' :
       (r.rank ? '<p class="z-place">' + r.rank + '. místo</p>' : r.status === 'mimo pořadí' ? '<p class="z-place">Mimo pořadí</p>' : R.orient() && !r.done ? '<p class="z-place">Bez umístění</p><p>Nemáš všechny body, chybí ' + (r.total - r.points) + '. V pořadí jsou jen jezdci se všemi body.</p>' : '') +
       '<p>' + (R.orient() ? 'Splněné body: <b>' + r.points + ' z ' + r.total + '</b>' : 'Projeto: <b>' + String(r.percent).replace('.', ',') + ' %</b>, ' + (r.done ? 'dokončeno' : 'nedokončeno')) + '<br>Ujeto: <b>' + km(r.km) + ' km</b>' + (r.seconds != null ? '<br>Čas: <b>' + dur(r.seconds) + '</b>' : '') + '</p>' +
-      (race.state === 'confirmed' ? '' : '<p>Výsledky jsou průběžné, dokud je pořadatel nepotvrdí.</p>')) + (race.points || race.route_points ? '<p>' + mapBtn('Ukázat v mapě') + '</p>' : '');
+      (race.state === 'confirmed' ? '' : '<p>Výsledky jsou průběžné, dokud je pořadatel nepotvrdí.</p>')) + (race.points || race.route_points ? '<p>' + mapBtn('Ukázat v mapě') + ' <button type="button" class="z-sec" data-do="gpx">Stáhnout moje GPX</button></p>' : '');
   }
   function drawPoints(){
     const list = S.race.points, hits = S.hits; $('z-points').hidden = !list; if(!list) return;
@@ -89,6 +95,7 @@
   root.addEventListener('click', ev => {
     const b = ev.target.closest('[data-do]'); if(!b) return;
     if(b.dataset.do === 'retry') return show(raceId);
+    if(b.dataset.do === 'gpx') return busy(b, myGpx);
     busy(b, async () => { if(confirm('Odhlásit se ze závodu?')){ await api('/api/races/' + raceId + '/join', null, 'DELETE'); await R.load(); } });
   });
   window.addEventListener('online', () => { if(R) R.send(); });

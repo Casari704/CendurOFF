@@ -45,6 +45,7 @@ public/race-score.js  výpočet splněných bodů, trasy, km a pořadí (stejný
 public/race-ride.js   záznam jízdy v telefonu (GPS, ukládání bez signálu, odesílání), bez vzhledu
 public/race-atlas.js  jízda závodu přímo v Atlasu (`index.html?zavod=ID`): jen trasa nebo body závodu, navigace a podklady z Atlasu
 public/zavod.js       záložka Závody v Komunitě (`komunita.html#zavody/ID`): seznam, přihlášení, pořadí; `zavod.html` sem jen přesměruje
+vyhodnoceni.html      vyhodnocení závodu pro admina: všechny stopy v jedné mapě, pořadí, mezičasy, přehrání, opravy, GPX (public/vyhodnoceni.js)
 race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)

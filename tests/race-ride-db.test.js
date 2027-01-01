@@ -159,6 +159,19 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
     assert.deepStrictEqual([log[3].kind, log[3].point_no, log[3].reason, log[3].by, log[3].start_no], ['add', 3, 'fotka u bodu', 'Admin', 3]);
   });
 
+  await t.test('vyhodnocení: všechny stopy najednou a GPX jen pro admina, vlastní GPX pro jezdce', async () => {
+    assert.strictEqual((await call('GET', AR + '/tracks', A)).code, 403);
+    assert.strictEqual((await call('GET', AR + '/gpx', A)).code, 403);
+    const d = (await call('GET', AR + '/tracks', admin)).data, on = d.riders.filter(x => x.started);
+    assert.strictEqual(d.race.points.length, 3); assert.ok(on.length && on.some(x => x.track.length > 50 && x.track[0].length === 3));
+    const get = (u, tk) => fetch(URL_ + u, { headers: { Authorization: 'Bearer ' + tk } });
+    const zip = require('../export-zip').zipRead(Buffer.from(await (await get(AR + '/gpx', admin)).arrayBuffer()));
+    assert.strictEqual(zip.length, on.filter(x => x.track.length).length);
+    assert.match(zip[0].name, /^001-Alena\.gpx$/); assert.match(zip[0].data.toString(), /<trkpt lat="49\.\d+" lon="18\.\d+"><time>20/);
+    const mine = await get(R + '/my-gpx', A); assert.strictEqual(mine.status, 200); assert.match(await mine.text(), /Alena/);
+    assert.strictEqual((await get(R + '/my-gpx', X)).status, 404);
+  });
+
   await t.test('potvrzené výsledky se samy nemění a neobsahují osobní údaje', async () => {
     assert.strictEqual((await res()).final, false);
     assert.strictEqual((await state('confirmed')).code, 200);

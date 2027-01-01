@@ -7,11 +7,13 @@
 //   GET  /api/races/:id/live     – polohy jezdců (ostatním zaokrouhlené a o 5 minut zpožděné, adminovi přesné)
 //   GET  /api/races/:id/results  – veřejné pořadí; průběžné výsledky jsou zpožděné stejně jako mapa
 //   GET  /api/admin/races/:id/board, /log, /export; GET …/entries/:entry/track; POST …/entries/:entry/fix
+//   GET  /api/admin/races/:id/tracks – všichni jezdci i se stopami (vyhodnoceni.html); …/gpx → ZIP všech, …/gpx?entry= → jeden
+//   GET  /api/races/:id/my-gpx   – vlastní stopa jezdce
 //   PUT  /api/admin/races/:id/live – { public }
 // Výsledek počítá server ze stopy (public/race-score.js), telefon ukazuje jen odhad.
 // ---------------------------------------------------------------
 const { score, at, rank } = require('./public/race-score');
-const { xlsxBuild } = require('./export-zip');
+const { xlsxBuild, zipBuild } = require('./export-zip');
 
 const DELAY_MS = 5 * 60 * 1000;
 const REFRESH_MS = 60 * 1000;      // průběžné výsledky se přepočítají nejvýš jednou za minutu
@@ -210,6 +212,61 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
       res.set('Cache-Control', 'no-store');
       res.json({ track: pts.filter((p, i) => i % step === 0 || i === pts.length - 1).map(p => p.slice(0, 3)), hits: d.result ? d.result.hits : [], flags: d.result ? d.result.flags : [], fixes: d.fixes, deleted: !!d.track_deleted_at });
     } catch (e) { fail(res, e, 'Stopu se nepodařilo načíst.'); }
+  });
+
+  // ---------- stopy na jednom místě a GPX ----------
+  const trackOf = async rideId => [].concat(...(await pool.query('SELECT pts FROM race_track WHERE ride_id = $1 ORDER BY t0', [rideId])).rows.map(x => x.pts)).filter(p => p[3] == null || p[3] <= 80).sort((a, b) => a[0] - b[0]);
+  app.get('/api/admin/races/:id/tracks', admin, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
+      const event = (await pool.query('SELECT title, date_to FROM events WHERE id = $1', [race.event_id])).rows[0];
+      const points = (await pool.query('SELECT no, name, lat, lon, radius_m AS radius FROM race_points WHERE race_id = $1 ORDER BY no', [race.id])).rows;
+      const riders = await board(race);
+      const rides = new Map((await pool.query('SELECT d.id, d.entry_id, d.result, d.fixes, d.track_deleted_at FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1', [race.id])).rows.map(d => [d.entry_id, d]));
+      const most = Math.max(600, Math.min(4000, Math.floor(120000 / Math.max(1, rides.size))));   // celá mapa se musí vejít i do telefonu
+      for (const r of riders) {
+        const d = rides.get(r.entry); if (!d) continue;
+        const pts = await trackOf(d.id), step = Math.ceil(pts.length / most) || 1;
+        Object.assign(r, { track: pts.filter((p, i) => i % step === 0 || i === pts.length - 1).map(p => [p[0], Math.round(p[1] * 1e5) / 1e5, Math.round(p[2] * 1e5) / 1e5]), hitTimes: d.result ? d.result.hits : [], fixes: d.fixes, deleted: !!d.track_deleted_at });
+      }
+      res.set('Cache-Control', 'no-store');
+      res.json({ now: Date.now(), race: { id: race.id, title: race.title, type: race.type, state: race.state, timed: race.timed, min_percent: race.min_percent, event: event && event.title, points, route: race.route_points || [] }, riders });
+    } catch (e) { fail(res, e, 'Stopy se nepodařilo načíst.'); }
+  });
+  const gpx = (race, r, pts, points) => {
+    const x = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])), name = [r.start_no, r.nick || r.full_name].filter(Boolean).join(' ');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="CendurOFF" xmlns="http://www.topografix.com/GPX/1/1">\n' + points.map(p => '  <wpt lat="' + p.lat + '" lon="' + p.lon + '"><name>' + x(p.no + '. ' + p.name) + '</name></wpt>\n').join('') +
+      '  <trk><name>' + x(race.title + ' – ' + name) + '</name><trkseg>\n' + pts.map(p => '    <trkpt lat="' + p[1] + '" lon="' + p[2] + '"><time>' + new Date(p[0]).toISOString() + '</time></trkpt>\n').join('') + '  </trkseg></trk>\n</gpx>\n';
+  };
+  const fileName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jezdec';
+  const sendGpx = (res, name, body) => { res.set({ 'Content-Type': 'application/gpx+xml', 'Content-Disposition': 'attachment; filename="' + name + '.gpx"', 'Cache-Control': 'no-store' }); res.send(body); };
+  const ridesOf = (raceId, where, arg) => pool.query(`SELECT d.id, x.id AS entry, x.start_no, x.full_name, u.display_name AS nick FROM race_rides d JOIN race_entries x ON x.id = d.entry_id LEFT JOIN users u ON u.id = x.user_id WHERE x.race_id = $1 ${where} ORDER BY x.start_no NULLS LAST, x.id`, arg === undefined ? [raceId] : [raceId, arg]).then(r => r.rows);
+  const pointsOf = async race => race.type === 'orientacni' ? (await pool.query('SELECT no, name, lat, lon FROM race_points WHERE race_id = $1 ORDER BY no', [race.id])).rows : [];
+  app.get('/api/admin/races/:id/gpx', admin, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
+      const points = await pointsOf(race), one = req.query.entry, files = [];
+      for (const r of await ridesOf(race.id, one ? 'AND x.id = $2' : '', one ? idOf(one) : undefined)) {
+        const pts = await trackOf(r.id); if (!pts.length) continue;
+        files.push({ name: fileName([r.start_no ? String(r.start_no).padStart(3, '0') : '', r.nick || r.full_name || 'jezdec-' + r.entry].filter(Boolean).join('-')), data: gpx(race, r, pts, points) });
+      }
+      if (!files.length) return res.status(404).json({ error: 'Žádná stopa k stažení tu není.' });
+      if (one) return sendGpx(res, files[0].name, files[0].data);
+      const seen = new Set(); files.forEach((f, i) => { let n = f.name; if (seen.has(n)) n += '-' + (i + 1); seen.add(n); f.name = n + '.gpx'; });
+      res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="gpx-' + race.id + '.zip"', 'Cache-Control': 'no-store' });
+      res.send(zipBuild(files));
+    } catch (e) { fail(res, e, 'GPX se nepodařilo vytvořit.'); }
+  });
+  app.get('/api/races/:id/my-gpx', requireAuth, async (req, res) => {
+    try {
+      const race = await raceBy(req.params.id);
+      if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
+      const r = (await ridesOf(race.id, 'AND x.user_id = $2', req.user.id))[0], pts = r ? await trackOf(r.id) : [];
+      if (!pts.length) return res.status(404).json({ error: 'Tvoje stopa tu není.' });
+      sendGpx(res, fileName(race.title), gpx(race, r, pts, []));
+    } catch (e) { fail(res, e, 'GPX se nepodařilo vytvořit.'); }
   });
 
   app.post('/api/admin/races/:id/entries/:entry/fix', admin, (req, res) => withRace(req, res, 'Opravu se nepodařilo uložit.', async (db, race) => {

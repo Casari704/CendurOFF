@@ -15,3 +15,4 @@
 .z-place{font:800 26px 'Exo 2',sans-serif;color:#2D523A;}
 #zv-root .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .z-back{display:inline-flex;align-items:center;min-height:44px;color:#F0D48C;font-weight:700;text-decoration:none;} .z-back:hover{text-decoration:underline;}
+.z-adm{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
