@@ -2534,17 +2534,20 @@ function destLatLngAt(cx, cy){
 
 function destTmpPinOff(){ if(destTmpPin){ destTmpPin.remove(); destTmpPin = null; } }
 function destLongPress(x, y){
+  if(RACE && RACE.planning()) return;
   if(currentSpeedKmh > DEST_MAX_KMH) return;   // za jízdy ticho
   if((window.CendurHeader && CendurHeader.askOpen()) || (window.CendurRide && CendurRide.isOpen())) return;
   if(!requireLogin('navigaci')) return;
   const p = destLatLngAt(x, y), pt = [p.lat, p.lng];
   destLpFired = Date.now();
   try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
+  destAsk(pt, 'Navigovat sem', pt[0].toFixed(5) + ', ' + pt[1].toFixed(5));
+}
+function destAsk(pt, title, msg){
   destTmpPinOff();
   destTmpPin = destMakePin(pt);
   CendurHeader.ask({
-    title: 'Navigovat sem',
-    msg: pt[0].toFixed(5) + ', ' + pt[1].toFixed(5),
+    title, msg,
     choices: [
       { label:'Navigovat sem offroadem', sub:'po stezkách a značených cestách', cls:'atlas', fn: () => { destTmpPinOff(); destStart(pt, 'teren'); } },
       { label:'Navigovat sem po cestách', sub:'po silnicích, nejkratší cesta', cls:'rb', fn: () => { destTmpPinOff(); destStart(pt, 'silnice'); } },
@@ -3158,20 +3161,30 @@ function setMapRotation(on){
 // mapě, kde vestavěná gesta Leafletu nefungují správně). Po 4 s bez dotyku se mapa sama vrátí
 // na sledování polohy; přiblížení zůstává, jak si ho nastavíš (stejně jako v Roadbook NAVI).
 // ---------------------------------------------------------------
-const NAV_MANUAL_MS = 4000;
+const NAV_MANUAL_MS = RACE ? 10000 : 4000;
 let navManualUntil = 0, navBackTimer = null;
-function navManualActive(){ return navManualUntil > Date.now(); }
+// v závodě se mapa nevrací, dokud jezdec stojí a čte ji (vrátí ji tlačítko Zpět na mě nebo rozjezd)
+function navManualActive(){ return navManualUntil > Date.now() || !!(RACE && navManualUntil && currentSpeedKmh < 8); }
 function navManualTouch(){
   navManualUntil = Date.now() + NAV_MANUAL_MS;
   clearTimeout(navBackTimer);
   navBackTimer = setTimeout(navManualBack, NAV_MANUAL_MS + 30);
 }
 function navManualBack(){
-  if(navManualActive()){ navBackTimer = setTimeout(navManualBack, navManualUntil - Date.now() + 30); return; }
+  if(navManualActive()){ navBackTimer = setTimeout(navManualBack, Math.max(1000, navManualUntil - Date.now() + 30)); return; }
   navManualUntil = 0;
   // mapa se znovu natočí po směru jízdy a vystředí na polohu
   if(headingMode === 'heading' && !panelCoversMap()) setMapRotation(true);
   if(followMode && lastLatLng) setFollowView(shownLatLng || lastLatLng, true);
+}
+// závod: kreslení plánu a pohled na všechny body. Sever nahoře a mapa neutíká za polohou, dokud se jezdec nevrátí
+let raceZoom = 0;
+function raceStill(on){
+  if(!navOn || on === (headingMode === 'north')) return;
+  clearTimeout(navBackTimer); stopGlide(); headingMode = on ? 'north' : 'heading';
+  if(on){ raceZoom = map.getZoom(); navManualUntil = Date.now() + 864e5; tiltCur = tiltTarget = 0; } else navManualUntil = 0;
+  layoutMapForMode(); setMapRotation(!on);
+  if(!on){ map.setZoom(raceZoom, { animate:false }); if(lastLatLng) setFollowView(shownLatLng || lastLatLng, false); }
 }
 (function navGestures(){
   const wrap = mapEl.parentElement;
@@ -3779,7 +3792,11 @@ async function enterApp(){
     }
   }catch(e){}
   if(RACE){
-    RACE.attach({ map, toast, nav: on => { if(navOn !== on) setNavMode(on); else if(!on) endRideSession(); }, look: ll => { if(navOn) navManualTouch(); map.setView(ll, Math.max(map.getZoom(), 15)); } });
+    RACE.attach({ map, toast, nav: on => { if(navOn !== on) setNavMode(on); else if(!on) endRideSession(); }, look: ll => { if(navOn) navManualTouch(); map.setView(ll, Math.max(map.getZoom(), 15)); },
+      me: () => lastLatLng && (Array.isArray(lastLatLng) ? lastLatLng : [lastLatLng.lat, lastLatLng.lng]), latLngAt: destLatLngAt, goTo: destAsk,
+      away: () => navOn && navManualActive(), back: () => { if(headingMode === 'north') raceStill(false); else { navManualUntil = 0; navManualBack(); } },
+      still: raceStill, rolling: () => navOn && currentSpeedKmh >= 8 && headingMode === 'north',
+      view: (box, low) => { raceStill(true); map.fitBounds(box, { paddingTopLeft:[50, 130], paddingBottomRight:[50, low], maxZoom:15 }); } });
     return;
   }
   if(rec.state==='idle' && currentUser) restoreRecording();

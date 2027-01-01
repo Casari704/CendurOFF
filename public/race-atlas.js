@@ -8,9 +8,9 @@
   const id = Number(new URLSearchParams(location.search).get('zavod')) || 0; if(!id) return;
   const { api, esc, km, dur } = window.CendurRaceRide, PAGE = 'zavod.html?id=' + id, LIVE_MS = 60000;
   document.body.classList.add('race-on');
-  document.querySelector('main.mapwrap').insertAdjacentHTML('beforeend', '<div id="race-panel"></div><div class="z-hit" id="z-hit" role="alert" hidden></div><section id="race-start" hidden></section>');
+  document.querySelector('main.mapwrap').insertAdjacentHTML('beforeend', '<div id="race-panel"></div><div id="race-card" hidden></div><div id="race-plan" hidden></div><button type="button" id="race-me" hidden>Zpět na mě</button><div class="z-hit" id="z-hit" role="alert" hidden></div><section id="race-start" hidden></section>');
   const $ = x => document.getElementById(x), panel = $('race-panel'), card = $('race-start');
-  let A = null, layer = null, others = null, line = null, listOpen = false, showOthers = false, liveNote = '', cardSmall = false, lastFixAt = 0, hiddenAt = 0, leaving = false, waitFix = null, drawn = '', endNote = '';
+  let A = null, layer = null, planLayer = null, planOn = false, plans = [[], []], cur = 0, cardNo = 0, others = null, line = null, listOpen = false, showOthers = false, liveNote = '', cardSmall = false, lastFixAt = 0, hiddenAt = 0, leaving = false, waitFix = null, drawn = '', endNote = '';
   const toast = (m, ms) => A && A.toast(m, ms || 4000);
   const R = window.CendurRaceRide.create({ raceId:id, toast, onChange:() => { if(A) draw(); }, onHits, onEnd:why => { endNote = why; A.nav(false); toast(why, 9000); draw(); }, onReset:() => { leaving = true; location.replace(PAGE); } }), S = R.S;
   const task = () => S.race && (S.race.points || S.race.route_points);
@@ -28,8 +28,10 @@
   // ---------- mapa ----------
   function attach(hooks){
     A = hooks; document.title = S.race.title + ' | CendurOFF Závod';
-    layer = L.layerGroup().addTo(A.map); others = L.layerGroup().addTo(A.map);
-    draw(true);
+    planLayer = L.layerGroup().addTo(A.map); layer = L.layerGroup().addTo(A.map); others = L.layerGroup().addTo(A.map);
+    try{ const p = JSON.parse(localStorage.getItem(PLAN_KEY)); if(p && p.plans){ plans = p.plans; cur = p.cur ? 1 : 0; } }catch(e){}
+    draw(true); drawPlan();
+    A.map.on('click', e => { if(planOn) planAdd(e.originalEvent ? A.latLngAt(e.originalEvent.clientX, e.originalEvent.clientY) : e.latlng); else closePoint(); });
     const box = S.race.points ? S.race.points.map(p => [p.lat, p.lon]) : S.race.route_points.map(p => [p[0], p[1]]);
     if(box.length) setTimeout(() => A.map.fitBounds(box, { paddingTopLeft:[40, 110], paddingBottomRight:[40, card.hidden ? 60 : Math.min(card.offsetHeight + 30, innerHeight * .55)], maxZoom:15 }), 120);
     if(R.active()) A.nav(true);
@@ -41,7 +43,7 @@
       const ok = S.hits.has(p.no);
       L.circle([p.lat, p.lon], { radius:p.radius, color:ok ? '#1F8A43' : '#C79A3E', weight:2, fillOpacity:.18, interactive:false }).addTo(layer);
       L.marker([p.lat, p.lon], { zIndexOffset:400, alt:p.no + '. ' + p.name, icon:L.divIcon({ className:'', iconSize:[36, 36], iconAnchor:[18, 18], html:'<div class="z-pin' + (ok ? ' ok' : '') + (p.no === fresh ? ' new' : '') + '">' + p.no + '</div>' }) })
-        .on('click', () => toast(p.no + '. ' + p.name + (S.hits.has(p.no) ? ', splněno' : ', zatím nesplněno'), 3500)).addTo(layer);
+        .on('click', () => planOn ? planAdd({ lat:p.lat, lng:p.lon }) : openPoint(p.no)).addTo(layer);
     });
     if(S.pts.length) line = L.polyline(S.pts.map(p => [p[1], p[2]]), { color:'#9C27B0', weight:4, opacity:.85, interactive:false }).addTo(layer);
   }
@@ -55,6 +57,64 @@
     }catch(e){ liveNote = e.message; }
     drawPanel(true);
   }
+
+  // ---------- bod: jak je daleko a navigace k němu ----------
+  const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111195, (a[1] - b[1]) * 111195 * Math.cos(a[0] * Math.PI / 180));
+  const far = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : km(m / 1000) + ' km';
+  const away = p => { const me = A && A.me(); return me ? metres(me, [p.lat, p.lon]) : null; };
+  function openPoint(no){
+    const p = S.race.points.find(x => x.no === no), c = $('race-card'); if(!p) return; cardNo = no; const d = away(p), ok = S.hits.has(no);
+    c.innerHTML = '<button type="button" class="rc-x" data-pt="x" aria-label="Zavřít">×</button><b>' + p.no + '. ' + esc(p.name) + '</b><span>' + (ok ? '✓ Splněno' : d == null ? 'Zatím nesplněno' : 'Vzdušnou čarou <span id="rc-far">' + far(d) + '</span>') + '</span>' + (ok || card.classList.contains('full') ? '' : '<button type="button" class="rc-go" data-pt="go">Navigovat k bodu</button>');
+    c.hidden = false; clearTimeout(openPoint.h); openPoint.h = setTimeout(closePoint, 15000);
+  }
+  function closePoint(){ cardNo = 0; $('race-card').hidden = true; }
+  $('race-card').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-pt]'); if(!b) return; const p = S.race.points.find(x => x.no === cardNo); closePoint();
+    if(b.dataset.pt === 'go' && p) A.goTo([p.lat, p.lon], 'Navigovat k bodu ' + p.no, p.name);
+  });
+  $('race-me').addEventListener('click', () => { A.back(); $('race-me').hidden = true; });
+
+  // vejdou se nesplněné body a jezdec, pokud je poblízku (z domova by mapa byla moc oddálená)
+  let viewAt = 0;
+  function viewAll(){
+    viewAt = Date.now();
+    let l = (S.race.points || []).filter(p => !S.hits.has(p.no)).map(p => [p.lat, p.lon]); if(!l.length) l = (S.race.points || []).map(p => [p.lat, p.lon]).concat(S.race.route_points || []);
+    const me = A.me(); if(me && Math.min(...l.map(p => metres(me, p))) < 15000) l.push(me.slice()); A.view(l, planOn ? 200 : 90);
+  }
+  // ---------- plán cesty: jezdec si naťuká cestu a hned vidí kilometry; dvě varianty k porovnání ----------
+  const PLAN_KEY = 'cenduroff.plan.' + id, planKm = pl => pl.reduce((m, p, i) => i ? m + metres(pl[i - 1], p) : 0, 0) / 1000;
+  const planPoints = pl => (S.race.points || []).filter(p => pl.some(x => metres(x, [p.lat, p.lon]) <= p.radius)).map(p => p.no);
+  function planSave(){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify({ plans, cur })); }catch(e){} drawPlan(); }
+  function planAdd(ll){
+    let q = [ll.lat, ll.lng]; const z = A.map.latLngToContainerPoint(q);   // těsně vedle bodu = myslel bod
+    (S.race.points || []).forEach(p => { if(z.distanceTo(A.map.latLngToContainerPoint([p.lat, p.lon])) < 28) q = [p.lat, p.lon]; });
+    const last = plans[cur][plans[cur].length - 1]; if(last && metres(last, q) < 1) return;
+    plans[cur].push(q.map(v => Math.round(v * 1e6) / 1e6)); planSave();
+  }
+  function planMode(on){
+    planOn = on; document.body.classList.toggle('race-plan', on); closePoint(); listOpen = false; A.still(on); A.map.doubleClickZoom[on ? 'disable' : 'enable']();   // dva rychlé body po sobě nejsou přiblížení
+    if(on && !plans[cur].length && R.active() && A.me()) plans[cur].push(A.me().slice());   // za jízdy se měří od jezdce
+    drawPlan(); drawPanel(true); if(on) viewAll();
+  }
+  function drawPlan(){
+    planLayer.clearLayers();
+    plans.forEach((pl, i) => {
+      if(!pl.length || (!planOn && i !== cur)) return; const on = i === cur;
+      L.polyline(pl, { color:'#fff', weight:on ? 8 : 5, opacity:on ? .9 : .5, interactive:false }).addTo(planLayer); L.polyline(pl, { color:on ? '#1565C0' : '#6F8FB5', weight:on ? 4 : 3, dashArray:'8 7', interactive:false }).addTo(planLayer);
+      if(planOn && on) pl.forEach(p => L.circleMarker(p, { radius:5, color:'#1565C0', weight:2, fillColor:'#fff', fillOpacity:1, interactive:false }).addTo(planLayer));
+    });
+    const box = $('race-plan'); box.hidden = !planOn; if(!planOn) return;
+    const pl = plans[cur], got = planPoints(pl), all = S.race.points || [], miss = all.filter(p => !got.includes(p.no) && !S.hits.has(p.no)).map(p => p.no);
+    box.innerHTML = '<div class="pl-tabs" role="group" aria-label="Varianta cesty">' + plans.map((x, i) => '<button type="button" data-pl="' + i + '" aria-pressed="' + (i === cur) + '">Cesta ' + 'AB'[i] + '<b>' + (x.length > 1 ? km(planKm(x)) + ' km' : '–') + '</b></button>').join('') + '</div>' +
+      '<p>' + (pl.length < 2 ? 'Ťukej do mapy podél cesty, kterou chceš jet. Hned uvidíš kilometry.' : !all.length ? 'Ťukni dál po cestě.' : miss.length ? 'V plánu chybí bod' + (miss.length > 1 ? 'y' : '') + ' ' + miss.join(', ') + '.' : 'Plán má všechny body.') + '</p>' +
+      '<div class="pl-btns"><button type="button" data-pl="undo"' + (pl.length ? '' : ' disabled') + '>O krok zpět</button><button type="button" data-pl="clear"' + (pl.length ? '' : ' disabled') + '>Smazat</button><button type="button" class="rp-fin" data-pl="done">Zavřít plán</button></div>';
+  }
+  $('race-plan').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-pl]'); if(!b) return; const v = b.dataset.pl;
+    if(v === 'done') return planMode(false);
+    if(v === 'undo') plans[cur].pop(); else if(v === 'clear') plans[cur] = []; else cur = Number(v);
+    planSave();
+  });
 
   // ---------- lišta a okno před startem ----------
   function draw(force){
@@ -71,8 +131,8 @@
     const on = R.active(), orient = R.orient(); panel.classList.toggle('open', on || !card.classList.contains('full'));
     if(full || !panel.firstChild){
       panel.innerHTML = '<div class="rp-row"><div class="rp-stats"><div><b id="rp-done"></b><span>' + (orient ? 'bodů' : 'trasy') + '</span></div>' + (on ? '<div><b id="rp-km"></b><span>km</span></div><div><b id="rp-time"></b><span>čas</span></div>' : '') + '</div>' +
-        '<div class="rp-btns"><button type="button" data-rp="list" aria-expanded="' + listOpen + '">' + (orient ? 'Body' : 'Víc') + ' <i>' + (listOpen ? '▴' : '▾') + '</i></button>' + (on ? '<button type="button" class="rp-fin" data-rp="finish">Hotovo</button>' : '') + '</div></div><p id="rp-note" role="status"></p>' +
-        (listOpen ? '<div class="rp-list">' + (orient ? '<ul>' + S.race.points.map(p => '<li class="' + (S.hits.has(p.no) ? 'ok' : '') + '"><button type="button" data-rp="go" data-no="' + p.no + '"><i>' + (S.hits.has(p.no) ? '✓' : p.no) + '</i>' + esc(p.name) + '</button></li>').join('') + '</ul>' : '') +
+        '<div class="rp-btns"><button type="button" data-rp="list" aria-expanded="' + listOpen + '">' + (orient ? 'Body' : 'Víc') + ' <i>' + (listOpen ? '▴' : '▾') + '</i></button><button type="button" data-rp="plan">Plán</button>' + (on ? '<button type="button" class="rp-fin" data-rp="finish">Hotovo</button>' : '') + '</div></div><p id="rp-note" role="status"></p>' +
+        (listOpen ? '<div class="rp-list">' + (orient ? '<button type="button" data-rp="view">Ukázat všechny body</button><ul>' + S.race.points.map(p => Object.assign({ d:away(p) }, p)).sort((a, b) => S.hits.has(a.no) - S.hits.has(b.no) || (a.d || 0) - (b.d || 0) || a.no - b.no).map(p => '<li class="' + (S.hits.has(p.no) ? 'ok' : '') + '"><button type="button" data-rp="go" data-no="' + p.no + '"><i>' + (S.hits.has(p.no) ? '✓' : p.no) + '</i><span>' + esc(p.name) + '</span>' + (p.d != null && !S.hits.has(p.no) ? '<em>' + far(p.d) + '</em>' : '') + '</button></li>').join('') + '</ul>' : '') +
           (S.race.state === 'open' ? '<label><input type="checkbox" data-rp="others"' + (showOthers ? ' checked' : '') + '> Ukázat ostatní jezdce</label>' + (showOthers && liveNote ? '<p>' + esc(liveNote) + '</p>' : '') : '') + '</div>' : '');
     }
     const set = (i, v) => { const e = $(i); if(e && e.textContent !== v) e.textContent = v; };
@@ -115,7 +175,9 @@
   panel.addEventListener('click', ev => {
     const b = ev.target.closest('button[data-rp]'); if(!b) return;
     if(b.dataset.rp === 'list'){ listOpen = !listOpen; drawPanel(true); }
-    else if(b.dataset.rp === 'go'){ const p = S.race.points.find(x => x.no === Number(b.dataset.no)); listOpen = false; drawPanel(true); A.look([p.lat, p.lon]); }
+    else if(b.dataset.rp === 'go'){ const p = S.race.points.find(x => x.no === Number(b.dataset.no)); listOpen = false; drawPanel(true); A.look([p.lat, p.lon]); openPoint(p.no); }
+    else if(b.dataset.rp === 'plan') planMode(!planOn);
+    else if(b.dataset.rp === 'view'){ listOpen = false; drawPanel(true); viewAll(); }
     else if(b.dataset.rp === 'finish') finish();
   });
   panel.addEventListener('change', ev => { if(ev.target.dataset.rp !== 'others') return; showOthers = ev.target.checked; liveNote = ''; others.clearLayers(); if(showOthers) drawOthers(); else drawPanel(true); });
@@ -129,6 +191,7 @@
   // ---------- poloha a splněné body ----------
   function onFix(pos){
     lastFixAt = Date.now(); onFix.last = pos; if(waitFix) waitFix.ok();
+    if(A && !planOn && viewAt && Date.now() - viewAt > 10000 && A.rolling()){ viewAt = 0; A.back(); }   // rozjel se, mapa se vrátí k němu
     if(R.fix(pos)){ const p = S.pts[S.pts.length - 1]; if(line) line.addLatLng([p[1], p[2]]); else drawTask(); }
   }
   function onGpsError(){ if(waitFix) waitFix.no(new Error('Povol stránce polohu v nastavení telefonu, jinak jízdu nejde zaznamenat.')); }
@@ -147,7 +210,10 @@
   });
   window.addEventListener('beforeunload', e => { if(R.active() && !leaving){ e.preventDefault(); e.returnValue = ''; } });   // odchod by přerušil záznam
   window.addEventListener('online', () => R.send());
-  setInterval(() => { if(A && R.active()) drawPanel(); }, 1000);
+  setInterval(() => {
+    if(!A) return; if(R.active()) drawPanel(); $('race-me').hidden = planOn || !A.away();
+    const p = cardNo && S.race.points.find(x => x.no === cardNo), e = $('rc-far'); if(p && e && away(p) != null) e.textContent = far(away(p));
+  }, 1000);
   setInterval(() => { if(!A) return; if(S.ride) R.send(); drawOthers(); }, LIVE_MS);
-  window.CendurRaceAtlas = { id, open, routes, attach, onFix, onGpsError, active:R.active, _send:R.send, _state:() => S };
+  window.CendurRaceAtlas = { id, open, routes, attach, onFix, onGpsError, active:R.active, planning:() => planOn, _send:R.send, _state:() => S };
 })();

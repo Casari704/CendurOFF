@@ -25,3 +25,13 @@ body.ride-ui .rp-row{gap:4px 12px;} body.ride-ui .rp-stats{gap:12px;} body.ride-
 body.race-on:not(.ride-ui){--ps-l:0px !important;}
 body.race-on .scope-opts,body.race-on #grid-toggle,body.race-on #route-numbers-toggle{display:none !important;}
 #race-panel .rp-list label{margin:0;color:#F6F3E8;font-size:15px;}
+
+#race-card,#race-plan{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:966;box-sizing:border-box;border-radius:12px;background:var(--g-card);border:1px solid #C79A3E;color:#1E2A1E;box-shadow:0 8px 30px rgba(10,20,10,.4);}
+#race-card{width:min(300px,calc(100vw - 160px));padding:10px 12px;display:grid;gap:4px;} #race-card[hidden],#race-plan[hidden],#race-me[hidden]{display:none;} #race-card b{font:800 17px/1.25 'Exo 2',sans-serif;padding-right:34px;overflow-wrap:anywhere;} #race-card span{color:#3E4B3B;}
+.rc-x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:24px;color:#1E2A1E;} .rc-go{min-height:46px;margin-top:4px;font:700 15px 'Roboto',sans-serif;border:1px solid var(--gold-line);border-radius:var(--r-sm);background:var(--g-green);color:#fff;}
+#race-me{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:964;min-height:50px;padding:8px 20px;border-radius:25px;border:2px solid #fff;background:#1565C0;color:#fff;font:700 16px 'Roboto',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);}
+#race-plan{width:min(480px,calc(100vw - 16px));padding:10px;} #race-plan p{margin:8px 2px;font-size:14px;line-height:1.35;} .pl-tabs,.pl-btns{display:flex;gap:6px;} #race-plan button{flex:1;min-height:46px;padding:4px 8px;font:700 14px 'Roboto',sans-serif;border:1px solid var(--gold-line);border-radius:var(--r-sm);background:#fff;color:#2D523A;} #race-plan button:disabled{opacity:.45;} #race-plan .rp-fin{background:#E0B94F;color:#1E1A08;}
+.pl-tabs b{display:block;font:800 19px/1.1 'Exo 2',sans-serif;} #race-plan .pl-tabs [aria-pressed=true]{background:#1565C0;border-color:#1565C0;color:#fff;}
+body.race-plan #locate-controls,body.race-plan #race-start,body.race-plan #free-hud,body.race-plan #race-panel .rp-list,body.race-plan .speed-hud{display:none !important;} body.race-plan #map{cursor:crosshair;}
+.rp-list em{margin-left:auto;font-style:normal;color:#F0D48C;white-space:nowrap;} .rp-list>button{margin-bottom:6px;justify-content:center;}
+body.ride-ui .rp-btns button{padding:4px 4px;font-size:14px;}
