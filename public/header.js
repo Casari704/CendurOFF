@@ -143,7 +143,10 @@ window.CendurPickGpx = function(){
       .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#CFDDD4;} .sm-ver a{color:#F7F3E3;font-weight:700;text-decoration:none;}
       @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
       /* + Přidat trasu: Nakreslit / Nahrát GPX */
-      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(255,255,255,0.3);border-radius:0;background:#0E3B2A;box-shadow:0 10px 26px rgba(0,0,0,.45);}
+      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:0;border-top:5px solid #FF6600;border-radius:0;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.55);}
+      /* v5.328: podnabídka je bílá, aby nesplývala se zeleným menu */
+      .route-new-pop .sm-i{color:#0E3B2A;} .route-new-pop .sm-i svg{stroke:#0E3B2A;} .route-new-pop .sm-i small{color:#4F5B54;}
+      .route-new-pop .sm-i:hover{background:#FFE3CF;} .route-new-pop .sm-i:focus-visible{outline-color:#0E3B2A;}
       .route-new-pop[hidden]{display:none;}
       body.uvod-in #uvod [data-uv="login"]{display:none !important;} body:not(.uvod-in) #uvod .uv-close{display:none !important;}
     </style>`);
