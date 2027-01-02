@@ -34,3 +34,8 @@
 .z-card{padding:12px 16px;} #z-step .z-big{max-width:460px;} .z-how,#z-step p{max-width:80ch;}
 /* na počítači je otevřený závod přes celou šířku: vlevo přihláška nebo výsledek, vpravo pořadí */
 @media (min-width:900px){#z-race{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;} #z-race .z-head,#z-points{grid-column:1/-1;} #z-step:has(+ #z-results[hidden]){grid-column:1/-1;}}
+/* v5.335: stejný zkosený přepínač jako .s-seg v theme.css */
+#zv-root .z-seg{--k:10px;display:flex;gap:0;max-width:none;box-sizing:border-box;padding:2px;border:0;overflow:hidden;background:#0E3B2A;clip-path:polygon(var(--k) 0,100% 0,calc(100% - var(--k)) 100%,0 100%);}
+#zv-root .z-seg button{flex:1 1 0;min-width:0;max-width:none;min-height:46px;margin:0 0 0 calc(2px - var(--k));padding:4px calc(var(--k) + 2px);border:0;border-radius:0;background:#fff;color:#0E3B2A;font:700 var(--fs-sm)/1.2 'Barlow',sans-serif;cursor:pointer;clip-path:polygon(calc(var(--k) - .5px) 0,100% 0,calc(100% - var(--k) + .5px) 100%,0 100%);}
+#zv-root .z-seg button:first-child{margin-left:0;} #zv-root .z-seg button:hover{background:#E4EDE8;} #zv-root .z-seg [aria-pressed=true],#zv-root .z-seg [aria-pressed=true]:hover{background:#0E3B2A;color:#fff;} #zv-root .z-seg button:focus-visible{outline:2px solid #FF6600;outline-offset:-5px;}
+#zv-root .z-seg{max-width:460px;}

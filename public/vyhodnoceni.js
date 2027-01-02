@@ -93,6 +93,8 @@
   }
   // podle výběru a času přehrání nastaví, co je vidět
   function paint(){
+    const on = riders.filter(has), key = !shown.size ? 'none' : on.every(r => shown.has(r.entry)) ? 'all' : on.every(r => shown.has(r.entry) === !!r.done) ? 'done' : '';   // který výběr právě platí
+    document.querySelectorAll('.v-seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key));
     const t = now(), full = t == null;
     riders.forEach(r => {
       const l = lines.get(r.entry), d = dots.get(r.entry); if(!l) return;

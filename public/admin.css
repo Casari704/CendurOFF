@@ -124,3 +124,7 @@
   #rc-points td,#rc-points th{padding:5px 4px;} #rc-points input[type=number]{width:58px;} #rc-points input[data-f=name]{min-width:80px;} #rc-points .a-btn{min-width:40px;padding:0;font-size:20px;line-height:1;} #rc-points .a-btn[aria-pressed=true]{background:#FF6600;}
   @media (max-width:600px){.rc-box{padding:10px 6px;} #rc-points [data-pt=show]{display:none;} #rc-points input[type=number]{width:46px;padding:8px 4px;} #rc-points .a-btn{min-width:34px;} .rc-map-b .a-btn{padding:4px 8px;min-height:36px;font-size:13px;} .rc-tabs button{padding:6px 2px;}}
   @media (max-width:600px){.rc-tabs small{display:block;}}
+/* v5.335: stejný zkosený přepínač jako .s-seg v theme.css */
+#rc-detail .rc-tabs{--k:10px;display:flex;gap:0;max-width:none;box-sizing:border-box;padding:2px;border:0;overflow:hidden;background:#0E3B2A;clip-path:polygon(var(--k) 0,100% 0,calc(100% - var(--k)) 100%,0 100%);}
+#rc-detail .rc-tabs button{flex:1 1 0;min-width:0;max-width:none;min-height:46px;margin:0 0 0 calc(2px - var(--k));padding:4px calc(var(--k) + 2px);border:0;border-radius:0;background:#fff;color:#0E3B2A;font:700 var(--fs-md)/1.2 'Barlow',sans-serif;cursor:pointer;clip-path:polygon(calc(var(--k) - .5px) 0,100% 0,calc(100% - var(--k) + .5px) 100%,0 100%);}
+#rc-detail .rc-tabs button:first-child{margin-left:0;} #rc-detail .rc-tabs button:hover{background:#E4EDE8;} #rc-detail .rc-tabs [aria-selected=true],#rc-detail .rc-tabs [aria-selected=true]:hover{background:#0E3B2A;color:#fff;} #rc-detail .rc-tabs button:focus-visible{outline:2px solid #FF6600;outline-offset:-5px;}
