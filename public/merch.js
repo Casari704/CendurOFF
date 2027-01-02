@@ -118,7 +118,7 @@
   // Zvuk pouští jen návštěvník (žádné automatické přehrávání), video se do kliknutí nestahuje.
   const clip = document.createElement('article');
   clip.className = 'm-card m-clip';
-  clip.innerHTML = '<video controls playsinline preload="none" width="1280" height="720" poster="public/video/zachrana-listonohu.jpg?v=5.331" src="public/video/zachrana-listonohu.mp4?v=5.331" aria-label="Animovaný klip Záchrana listonohů"></video>' +
+  clip.innerHTML = '<video controls playsinline preload="none" width="1280" height="720" poster="public/video/zachrana-listonohu.jpg?v=5.332" src="public/video/zachrana-listonohu.mp4?v=5.332" aria-label="Animovaný klip Záchrana listonohů"></video>' +
     '<div class="m-clip-b"><div><h3 class="m-pname">Záchrana listonohů</h3><p>Kriticky ohrožený druh hledá bydlení. Zasahuje Rescue Team. Pusť si to se zvukem!</p></div>' +
     '<button type="button" class="m-btn m-btn-gold">Chci do Rescue Teamu</button></div>';
   clip.querySelector('button').addEventListener('click', () => {
