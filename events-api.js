@@ -36,7 +36,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     if (to.d < from.d) return { error: 'Konec akce nemůže být před začátkem.' };
     const today = Date.now();
     if (to.d.getTime() < today - 2 * 24 * 3600 * 1000) return { error: 'Datum je v minulosti.' };
-    if (from.d.getTime() > today + 800 * 24 * 3600 * 1000) return { error: 'Datum je příliš daleko.' };
+    if (from.d.getTime() > today + 1200 * 24 * 3600 * 1000) return { error: 'Datum je příliš daleko.' };
     if ((to.d - from.d) / 86400000 > 60) return { error: 'Akce může trvat nejvýš 60 dní.' };
     let url = clean(b.url, 300);
     if (url) {

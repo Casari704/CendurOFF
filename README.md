@@ -125,6 +125,7 @@ Záloha (admin → Záloha) tabulku `schema_migrations` neobsahuje a obnova ji n
 - Role (sloupec `users.role`): `user` (Uživatel), `reporter` (smí psát Články), `moderator` (+ maže cizí chat, články a recenze, schvaluje registrace, mění role Uživatel/Reporter), `admin` (vše). Nepřihlášený je host. Role se mění v Admin sekci.
 - Zapomenuté heslo: člen klepne na „Zapomněl jsem heslo“ (žádost se ukáže v `admin.html`), admin u něj klikne na „Resetovat heslo“, předá mu vygenerované dočasné heslo a člen si po přihlášení musí zvolit nové.
 - Dočasné heslo i jednorázový kód závodníka pustí server jen na změnu hesla. Po ní přestanou platit starší přihlášení k účtu.
+- Nový jezdec se může zaregistrovat přímo ze závodu (`zavod.html?id=ID&kod=KÓD`). Když admin u kódu závodu zapne „Nový účet s tímhle kódem nečeká na schválení“ (`races.code_approves`), účet se schválí sám.
 - Závodníci: `admin.html` → Závody → nahrát tabulku (e-mail, jméno, startovní číslo, motorka), zkontrolovat náhled, uložit, vytvořit a vytisknout kódy. Kódy se ukážou jen jednou.
 - Smazané trasy zůstávají v archivu (jen admin je vidí, obnoví nebo smaže natrvalo).
 - Záloha a obnova databáze: `admin.html` (ZIP s přehledem v Excelu, GPX, fotkami a daty pro obnovu).

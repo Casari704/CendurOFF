@@ -10,53 +10,67 @@
   </section>
 
   <section id="a-race-sec" hidden>
-    <h2>Závody <small>závod patří k akci z Komunity · závodníci se nahrávají z tabulky a noví dostanou jednorázový kód</small></h2>
+    <h2>Závody <small>zadání, jezdci a výsledky na jednom místě · změny se ukládají samy</small></h2>
     <div class="a-box rc-box">
       <div class="rc-line"><label for="rc-sel">Závod</label><select id="rc-sel"></select><button class="a-btn" type="button" id="rc-new-open">Nový závod</button></div>
       <form class="rc-form" id="rc-new" hidden>
-        <label>Akce<select id="rc-event" required></select></label>
-        <label>Název závodu<input id="rc-title" maxlength="120" minlength="3" required></label>
-        <label>Typ<select id="rc-type"><option value="orientacni">Orientační závod</option><option value="trasa">Trasa</option></select></label>
+        <label>Název závodu<input id="rc-title" maxlength="120" minlength="3" required placeholder="Třeba Cendurko 2029, orientační závod"></label>
+        <label>Typ<select id="rc-type"><option value="orientacni">Orientační závod: posbírat body, nejmíň km vyhrává</option><option value="trasa">Trasa: projet danou trasu</option></select></label>
+        <label>Akce, ke které závod patří<select id="rc-event" required></select></label>
+        <div id="rc-ev-new" class="rc-form" hidden>
+          <label>Název akce<input id="rc-ev-title" maxlength="120" minlength="3"></label>
+          <div class="rc-two"><label>Od<input id="rc-ev-from" type="date"></label><label>Do<input id="rc-ev-to" type="date"></label></div>
+          <label>Místo<input id="rc-ev-place" maxlength="120"></label>
+          <p class="a-note">Akce se hned ukáže v Komunitě na záložce Akce.</p>
+        </div>
         <div><button class="a-btn green" type="submit">Založit závod</button><button class="a-btn" type="button" id="rc-new-cancel">Zrušit</button></div>
       </form>
       <div id="rc-detail" hidden>
-        <div class="rc-state"><span class="rc-badge" id="rc-badge"></span><span id="rc-state-info"></span></div>
-        <p id="rc-state-btns"></p>
-        <form class="rc-form rc-wide" id="rc-edit">
-          <label>Název závodu<input id="rc-e-title" maxlength="120" minlength="3" required></label>
+        <div class="rc-state"><span class="rc-badge" id="rc-badge"></span><span id="rc-state-info"></span><span id="rc-state-btns"></span></div>
+        <div class="rc-tabs" role="tablist" aria-label="Části závodu"><button type="button" role="tab" data-tab="edit">1. Zadání <small id="rc-t-edit"></small></button><button type="button" role="tab" data-tab="people">2. Jezdci <small id="rc-t-people"></small></button><button type="button" role="tab" data-tab="board">3. Průběh <small id="rc-t-board"></small></button></div>
+
+        <div data-pane="edit" id="rc-edit">
+          <div class="rc-top"><label>Název závodu<input id="rc-e-title" maxlength="120"></label><span id="rc-dirty" role="status"></span></div>
           <div id="rc-trasa" class="rc-form" hidden>
             <label>Trasa<select id="rc-route"></select></label>
-            <label>Dokončeno od kolika procent<input id="rc-min" type="number" min="1" max="100" required></label>
+            <label>Dokončeno od kolika procent<input id="rc-min" type="number" min="1" max="100"></label>
             <label class="rc-check"><input id="rc-timed" type="checkbox">Pořadí podle času</label>
             <p class="rc-warn" id="rc-timed-warn" hidden>Jezdí se v běžném provozu. Před závodem na čas ověř povolení u obce a silničního úřadu.</p>
           </div>
           <p class="a-note" id="rc-map-hint"></p>
-          <div class="rc-map-w"><div id="rc-map"></div><button type="button" class="a-btn" id="rc-base">Mapa / satelit</button></div>
-          <div id="rc-points"></div>
-          <div id="rc-save-row"><button class="a-btn green" type="submit">Uložit závod</button> <span class="a-note" id="rc-dirty"></span></div>
-        </form>
-        <div id="rc-board-w" hidden>
-          <h3 class="a-sub">Průběh a výsledky <small id="rc-board-info"></small></h3>
-          <p><a class="a-btn green" id="rc-eval">Vyhodnocení: všechny stopy v mapě</a><button class="a-btn" type="button" id="rc-board-load">Obnovit</button><button class="a-btn" type="button" id="rc-export">Stáhnout tabulku (Excel)</button></p>
-          <div id="rc-board"></div>
-          <div id="rc-rider" hidden></div>
-          <details><summary>Deník oprav</summary><div id="rc-log"></div></details>
+          <div class="rc-split"><div class="rc-map-w"><div id="rc-map"></div><div class="rc-map-b"><button type="button" class="a-btn" id="rc-search">Hledat místo</button><button type="button" class="a-btn" id="rc-base">Mapa / satelit</button><button type="button" class="a-btn" id="rc-undo" disabled>Vrátit změnu</button></div></div>
+          <div id="rc-points"></div></div>
         </div>
-        <h3 class="a-sub">Kdo se může přihlásit sám</h3>
-        <form class="rc-line" id="rc-join"><label for="rc-join-code">Kód závodu</label><input id="rc-join-code" maxlength="24" placeholder="bez kódu, přihlásí se kdokoli" autocomplete="off"><label class="rc-inline" id="rc-approves-w"><input type="checkbox" id="rc-approves"> Nový účet s tímhle kódem nečeká na schválení</label><button class="a-btn" type="submit">Uložit kód</button></form>
-        <p class="rc-line" id="rc-link-w"><input id="rc-link" readonly aria-label="Odkaz pro jezdce"><button class="a-btn green" type="button" id="rc-link-copy">Zkopírovat odkaz pro jezdce</button></p>
-        <p class="a-note" id="rc-join-info"></p>
-        <p><label class="rc-inline"><input type="checkbox" id="rc-public"> Mapu jezdců uvidí i nepřihlášení (jde zapnout jen před prvním startem)</label></p>
-        <h3 class="a-sub">Přidat registrované uživatele</h3>
-        <form class="rc-line" id="rc-find"><label for="rc-q">Přezdívka nebo e-mail</label><input id="rc-q" type="search" maxlength="80"><button class="a-btn" type="submit">Hledat</button></form>
-        <div id="rc-cand"></div>
-        <h3 class="a-sub">Nahrát závodníky <small>.xlsx nebo .csv se sloupci e-mail, jméno, startovní číslo, motorka</small></h3>
-        <p><button class="a-btn" type="button" id="rc-file-open">Vybrat tabulku</button><input type="file" id="rc-file" accept=".xlsx,.csv,.txt" hidden></p>
-        <div id="rc-preview"></div>
-        <h3 class="a-sub">Přihlášení jezdci <small id="rc-count"></small></h3>
-        <p id="rc-code-btns"><button class="a-btn green" type="button" data-codes="missing">Vytvořit chybějící kódy</button><button class="a-btn" type="button" data-codes="all">Vytvořit všechny kódy znovu</button></p>
-        <div id="rc-codes"></div>
-        <div id="rc-entries"></div>
+
+        <div data-pane="people" hidden>
+          <h3 class="a-sub">Pozvi jezdce odkazem</h3>
+          <p class="a-note" id="rc-join-info"></p>
+          <p class="rc-line"><input id="rc-link" readonly aria-label="Odkaz pro jezdce"><button class="a-btn green" type="button" id="rc-link-copy">Zkopírovat odkaz</button></p>
+          <form class="rc-line" id="rc-join"><label for="rc-join-code">Kód závodu</label><input id="rc-join-code" maxlength="24" placeholder="bez kódu, přihlásí se kdokoli" autocomplete="off"><label class="rc-inline"><input type="checkbox" id="rc-approves"> Nový účet s tímhle kódem nečeká na schválení</label><button class="a-btn" type="submit">Uložit kód</button></form>
+          <h3 class="a-sub">Přihlášení jezdci <small id="rc-count"></small></h3>
+          <p id="rc-code-btns"><button class="a-btn green" type="button" data-codes="missing">Vytvořit chybějící kódy</button><button class="a-btn" type="button" data-codes="all">Vytvořit všechny kódy znovu</button></p>
+          <div id="rc-codes"></div>
+          <div id="rc-entries"></div>
+          <details><summary>Přidat registrované uživatele</summary>
+            <form class="rc-line" id="rc-find"><label for="rc-q">Přezdívka nebo e-mail</label><input id="rc-q" type="search" maxlength="80"><button class="a-btn" type="submit">Hledat</button></form>
+            <div id="rc-cand"></div></details>
+          <details><summary>Nahrát závodníky z tabulky</summary>
+            <p class="a-note">Soubor .xlsx nebo .csv se sloupci e-mail, jméno, startovní číslo, motorka. Nejdřív uvidíš náhled, nic se neuloží samo. Noví dostanou jednorázový kód.</p>
+            <p><button class="a-btn" type="button" id="rc-file-open">Vybrat tabulku</button><input type="file" id="rc-file" accept=".xlsx,.csv,.txt" hidden></p>
+            <div id="rc-preview"></div></details>
+        </div>
+
+        <div data-pane="board" hidden>
+          <p class="a-note" id="rc-board-no">Průběh se ukáže, až závod otevřeš.</p>
+          <div id="rc-board-w" hidden>
+            <p><a class="a-btn green" id="rc-eval">Otevřít vyhodnocení se všemi stopami v mapě</a><button class="a-btn" type="button" id="rc-board-load">Obnovit</button><button class="a-btn" type="button" id="rc-export">Stáhnout tabulku (Excel)</button></p>
+            <p class="a-note" id="rc-board-info"></p>
+            <div id="rc-board"></div>
+            <div id="rc-rider" hidden></div>
+            <details><summary>Deník oprav</summary><div id="rc-log"></div></details>
+          </div>
+          <p><label class="rc-inline"><input type="checkbox" id="rc-public"> Mapu jezdců uvidí i nepřihlášení (jde zapnout jen před prvním startem)</label></p>
+        </div>
       </div>
     </div>
   </section>
