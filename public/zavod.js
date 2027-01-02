@@ -205,13 +205,13 @@
   }
   async function list(n){
     const [all, run] = await Promise.all([api('/api/races'), window.CendurRaceRide.current()]); if(n !== turn) return;
-    const order = { open:0, draft:1, closed:2, confirmed:3 };   // nejbližší chystaný závod napřed, dojeté od posledního
-    all.sort((a, b) => order[a.state] - order[b.state] || (finished(a) ? -1 : 1) * (a.date_from < b.date_from ? -1 : a.date_from > b.date_from ? 1 : 0));
+    const order = r => r.state === 'open' ? (r.ridden ? 2 : 0) : { draft:1, closed:3, confirmed:4 }[r.state];   // otevřené, chystané, projeté, uzavřené; nejbližší napřed, uzavřené od posledního
+    all.sort((a, b) => order(a) - order(b) || (finished(a) ? -1 : 1) * (a.date_from < b.date_from ? -1 : a.date_from > b.date_from ? 1 : 0));
     root.innerHTML = (mod.on ? '' : '<section class="z-card z-run"><p><b>Závody jsou vypnuté.</b> ' + (mod.manage ? 'Vidí je jen moderátoři a admin.' : 'Teď se žádné nepořádají.') + '</p></section>') +
       (run ? '<section class="z-card z-run"><p><b>Máš rozjetý závod ' + esc(run.race.title) + '.</b></p><a class="primary-btn z-big z-link" href="index.html?zavod=' + run.raceId + '">Zpátky na trasu</a></section>' : '') +
-      '<div class="z-list"></div>' + (!all.length && mod.on ? '<p class="k-empty">Zatím tu žádný závod není.</p>' : '') +
       (mod.manage ? '<a class="z-new" href="#zavody/novy"><b>+ Založit závod</b><span>Vidí jen moderátor a admin</span></a>' : '') +
-      (mod.admin ? '<p class="z-mod"><span>' + (mod.on ? 'Závody vidí všichni.' : 'Závody jsou skryté.') + '</span><button class="z-sec" type="button" data-zv="' + (mod.on ? 'off' : 'on') + '">' + (mod.on ? 'Vypnout závody na webu' : 'Zapnout závody na webu') + '</button></p>' : '');
+      (mod.admin ? '<p class="z-mod"><span>' + (mod.on ? 'Závody vidí všichni.' : 'Závody jsou skryté.') + '</span><button class="z-sec" type="button" data-zv="' + (mod.on ? 'off' : 'on') + '">' + (mod.on ? 'Vypnout závody na webu' : 'Zapnout závody na webu') + '</button></p>' : '') +
+      '<div class="z-list"></div>' + (!all.length && mod.on ? '<p class="k-empty">Zatím tu žádný závod není.</p>' : '');
     let done = 0; panels = all.map(r => panel(r, { closed:finished(r) && ++done > OPEN_DONE }));
     const box = root.querySelector('.z-list'); panels.forEach((p, i) => { box.appendChild(p.root); if(!p.root.querySelector('.z-body').hidden) p.load(); });
   }

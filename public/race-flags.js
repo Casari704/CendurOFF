@@ -15,8 +15,8 @@
   async function load(){
     const R = window.CendurRaceRide; if(!R) return;
     let list; try{ list = await R.api('/api/races'); }catch(e){ return; }   // bez signálu Atlas funguje dál, jen bez vlaječek
-    const order = { open:0, draft:1, closed:2, confirmed:3 };
-    races = list.filter(r => r.area).sort((a, b) => order[a.state] - order[b.state]); place();
+    const order = r => r.state === 'open' ? (r.ridden ? 2 : 0) : { draft:1, closed:3, confirmed:4 }[r.state];   // stejně jako v záložce Závody
+    races = list.filter(r => r.area).sort((a, b) => order(a) - order(b)); place();
   }
   // vidět jsou všechny závody, i dojeté; kde by se vlaječky v daném přiblížení překrývaly, je jedna a pod ní názvy všech
   function place(){

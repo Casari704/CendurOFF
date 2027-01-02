@@ -129,7 +129,7 @@ Záloha (admin → Záloha) tabulku `schema_migrations` neobsahuje a obnova ji n
 - Dočasné heslo i jednorázový kód závodníka pustí server jen na změnu hesla. Po ní přestanou platit starší přihlášení k účtu.
 - Nový jezdec se může zaregistrovat přímo ze závodu (`zavod.html?id=ID&kod=KÓD`). Když admin u kódu závodu zapne „Nový účet s tímhle kódem nečeká na schválení“ (`races.code_approves`), účet se schválí sám.
 - Závodníci: Komunita → Závody → Spravovat závod → Jezdci → nahrát tabulku (e-mail, jméno, startovní číslo, motorka), zkontrolovat náhled, uložit, vytvořit a vytisknout kódy. Kódy se ukážou jen jednou.
-- Celý modul Závody jde vypnout dole v záložce Závody (jen admin, `app_settings.races`). Vypnuté závody vidí jen správci, kdo je na trase, ten dojede.
+- Celý modul Závody jde vypnout nahoře v záložce Závody (jen admin, `app_settings.races`). Vypnuté závody vidí jen správci, kdo je na trase, ten dojede.
 - Smazané trasy zůstávají v archivu (jen admin je vidí, obnoví nebo smaže natrvalo).
 - Záloha a obnova databáze: `admin.html` (ZIP s přehledem v Excelu, GPX, fotkami a daty pro obnovu).
 
