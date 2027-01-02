@@ -33,9 +33,9 @@ window.CendurPickGpx = function(){
 // Na stránce stačí prázdný <header class="topbar" data-page="atlas|planovac|merch"></header>
 // a načíst tento skript (po public/config.js). Skript doplní:
 //   - logo + název stránky u loga,
-//   - MENU: Úvod, Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Facebook | Můj účet,
+//   - MENU: Úvod, Atlas, Přidat trasu, Přehled tras, Roadbook editor | Komunita, Facebook | Můj účet, dole Odhlásit se,
 //   - tlačítko „+ Přidat trasu“ s volbou Nakreslit / Nahrát GPX (Atlas, Přehled tras) nebo „+ Nahrát GPX“ (plánovač) a „Přihlásit se“ (účet je v MENU),
-//   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla + odhlášení).
+//   - okno „O projektu“ a okno „Nastavení účtu“ (změna hesla).
 // Stránka pak zavolá CendurHeader.setUser(user) – nebo setUser(null) pro nepřihlášeného.
 // Merch si přihlášení ověří sám (data-auth="auto").
 // ---------------------------------------------------------------
@@ -139,6 +139,7 @@ window.CendurPickGpx = function(){
       .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:#F7F3E3;color:#0E3B2A;} .sm-i.cur svg{stroke:#0E3B2A;} .sm-i.cur small{color:#3E4B44;}
       .sm-i:focus-visible,.sm-x:focus-visible{outline:2px solid #F7F3E3;outline-offset:-2px;}
       .sm-i[data-n]::after{content:attr(data-n);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:0;background:#FF6600;color:#0B2B1F;font-size:var(--fs-xs);line-height:20px;text-align:center;}
+      .sm-out{margin-top:auto;} .sm-out[hidden]{display:none;} .sm-out:not([hidden]) + .sm-ver{margin-top:0;}
       .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#CFDDD4;} .sm-ver a{color:#F7F3E3;font-weight:700;text-decoration:none;}
       @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
       /* + Přidat trasu: Nakreslit / Nahrát GPX */
@@ -153,7 +154,7 @@ window.CendurPickGpx = function(){
     prehled:'<path d="M5 19c0-6 14-4 14-14"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>', roadbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM9 9h6M9 13h6"/>',
     komunita:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 0 1 0 5.6M17.5 14c2.1.7 3.5 2.5 3.5 5"/>',
    fb:'<path d="M14 21v-7h3l.5-3.5H14V8.3c0-1 .4-1.8 1.9-1.8h1.8V3.3A20 20 0 0 0 15 3.1c-2.7 0-4.5 1.6-4.5 4.7v2.7h-3V14h3v7z"/>',
-    uvod:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', ucet:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>'
+    uvod:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', odhlasit:'<path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10.5 12H21M17 8l4 4-4 4"/>', ucet:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>'
   };
   const inner = (ic, title, sub) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[ic] + '</svg><span>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</span>';
   const ATLAS_URL = 'index.html?atlas=1', UVOD_URL = 'index.html?uvod=1';
@@ -174,6 +175,7 @@ window.CendurPickGpx = function(){
     ${M('fb','fb','https://www.facebook.com/groups/1752507855311941','Facebook','',true)}
     <hr class="sm-sep">
     <button class="sm-i${page==='nastaveni' ? ' cur' : ''}" id="sm-account" type="button">${inner('ucet','Můj účet')}</button>
+    <button class="sm-i sm-out" id="sm-logout" type="button" hidden>${inner('odhlasit','Odhlásit se')}</button>
     <div class="sm-ver" id="sm-ver"></div>
   </nav>
 </div>`);
@@ -287,6 +289,17 @@ window.CendurPickGpx = function(){
     const sa = document.getElementById('menu-route-new'); sa.addEventListener('click', ()=> openAdd(sa));
   }
   // v3.2: Nastavení účtu = samostatná stránka nastaveni.html
+  // v5.325: odhlášení je dole v menu (dřív v Můj účet → Nastavení); při jízdě a v kreslení se nejdřív zeptá
+  async function logout(){
+    try{ await api('/api/auth/logout', { method:'POST' }); }catch(e){}
+    try{ localStorage.removeItem('cenduroff.token'); }catch(e){}
+    location.href = 'index.html';
+  }
+  document.getElementById('sm-logout').addEventListener('click', ()=>{
+    if(!ridingNow() && page !== 'planovac' && page !== 'roadbook'){ logout(); return; }
+    closeMenu();
+    ask({ title:'Odhlásit se?', msg: ridingNow() ? 'Právě běží navigace nebo záznam jízdy.' : 'Rozdělanou práci si nejdřív ulož.', yes:{ label:'Odhlásit se', fn:logout }, no:{ label:'Zůstat' } });
+  });
   document.getElementById('sm-account').addEventListener('click', ()=>{
     if(!user){ goLogin(); return; }
     if(page === 'nastaveni'){ closeMenu(); return; }
@@ -518,6 +531,7 @@ window.CendurPickGpx = function(){
     loginLink.hidden = !!user;
     const tu = document.getElementById('sm-user');
     if(tu) tu.textContent = user ? user.displayName + ({ admin:' · admin', moderator:' · moderátor' }[user.role] || '') : '';
+    document.getElementById('sm-logout').hidden = !user;
     const ta = document.querySelector('#sm-account span');
     if(ta) ta.textContent = user ? 'Můj účet' : 'Přihlásit se';
     window.dispatchEvent(new Event('resize')); // hlavička mohla změnit výšku (mobil)
