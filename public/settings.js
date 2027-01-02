@@ -200,11 +200,6 @@
       toast(r.bike ? 'Motorka uložena: ' + r.bike : 'Motorka smazána.');
     }catch(err){ toast(err.message || 'Uložení se nepovedlo.'); }
   });
-  $('s-logout').addEventListener('click', async () => {
-    try{ await api('/api/auth/logout', { method:'POST' }); }catch(e){}
-    try{ localStorage.removeItem('cenduroff.token'); }catch(e){}
-    location.href = 'index.html';
-  });
 
   // ---------- zvuky ----------
   const S = window.CendurSound;
