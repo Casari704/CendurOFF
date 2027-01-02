@@ -362,3 +362,18 @@ body .master-seg:not([hidden]),body .scope-row,body .ra-row{--k:8px;} body .scop
 .s-seg{min-width:min(100%,400px);}
 @media (max-width:480px){ .s-seg{width:100%;min-width:0;} body .s-tabs .s-tab{flex:1 1 auto;} }
 @media (max-width:375px){ header.topbar .brand-sub{display:none;} }   /* na nejužších telefonech se název stránky vedle loga uřezával */
+/* v5.336 – nabídka TRASY (Atlas i plánovač): pevný je jen nadpis, přepínač, tlačítka i trasy se posouvají společně */
+#route-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+#route-scroll #route-items{flex:none;overflow:visible;}
+#route-list h2{flex:none;}
+#route-master .scope-row{margin:2px 0 6px;} #route-master .scope-row button{min-height:38px;font-size:var(--fs-sm);}
+.scope-opts[hidden]{display:none;}
+/* plánovač */
+#pl-list-back{display:none;}
+body.pl-pickmode #route-list,body.pl-join-mode #route-list,body.pl-split-mode #route-list{display:none;}
+@media (min-width:1321px) and (min-height:521px){ .planner-page.list-open #pl-mapctl-tl,.planner-page.list-open #pl-locate{left:352px;} .planner-page.list-open #pl-quickbar{left:calc(50% + 170px);} }
+@media (max-width:1320px),(max-height:520px){
+  .planner-page #route-list{z-index:960;width:86vw;max-width:360px;}
+  .planner-page.list-open #pl-list-back{display:block;position:absolute;inset:0;z-index:955;background:rgba(11,43,31,.25);}
+  .planner-page #route-list-tab{width:34px;right:-34px;}
+}

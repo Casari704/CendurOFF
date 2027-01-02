@@ -27,10 +27,9 @@
     return { el, open, close };
   }
 
-  // Změnit mapu + Zobrazené trasy
+  // Změnit mapu (výběr Veřejné / Soukromé / Vše je od v5.336 v nabídce TRASY)
   function base(menu, baseCtl){
     baseCtl.renderMenu(menu.el);
-    if(window.CendurHeader && CendurHeader.addScopeMenu) CendurHeader.addScopeMenu(menu.el);
   }
 
   // Na mapě zobrazit + Průhlednost tras
