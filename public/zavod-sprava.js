@@ -343,7 +343,7 @@
   }
   let bound = false;
   async function open(id, mod){
-    if(!bound){ bind(); bound = true; } isAdmin = mod.admin; raceId = id; $('rc-back').href = '#zavody' + (id ? '/' + id : ''); $('rc-back').textContent = id ? '‹ Zpátky na závod' : '‹ Zpátky na závody';
+    if(!bound){ bind(); bound = true; } isAdmin = mod.admin; raceId = id;
     await openRace(); if(id) return;
     $('rc-title').focus();
   }
