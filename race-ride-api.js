@@ -20,11 +20,11 @@ const { xlsxBuild, zipBuild } = require('./export-zip');
 const DELAY_MS = 5 * 60 * 1000;
 const REFRESH_MS = 60 * 1000;      // průběžné výsledky se přepočítají nejvýš jednou za minutu
 const MAX_BATCH = 2000;
-const KEEP = `interval '1 month'`; // podrobná stopa se smaže měsíc po akci
+const KEEP = `interval '1 month'`; // podrobná stopa se smaže měsíc po závodě
 
 function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn, fail, idOf, clean }) {
   const ms = d => d ? new Date(d).getTime() : null;
-  const expired = async (db, race) => (await db.query(`SELECT 1 FROM events WHERE id = $1 AND date_to + ${KEEP} < now()`, [race.event_id])).rows[0];
+  const expired = async (db, race) => (await db.query(`SELECT 1 FROM races WHERE id = $1 AND date_to + ${KEEP} < now()`, [race.id])).rows[0];
   // jízda, které se požadavek týká: pokus daného telefonu, jinak ta rozjetá, jinak poslední
   const rideOf = async (db, raceId, userId, device) => (await db.query(`SELECT d.*, x.id AS entry FROM race_entries x LEFT JOIN race_rides d ON d.entry_id = x.id WHERE x.race_id = $1 AND x.user_id = $2
     ORDER BY (d.device IS NOT DISTINCT FROM $3::text) DESC, (d.finished_at IS NULL) DESC, d.id DESC LIMIT 1`, [raceId, userId, device || ''])).rows[0];
@@ -106,7 +106,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn
     }
     if (b.rules !== true || b.location !== true) return { code: 400, error: 'Před startem potvrď pravidla i sdílení polohy.' };
     if (!(await moduleOn())) return { code: 409, error: 'Závody jsou teď vypnuté.' };
-    if (await expired(db, race)) return { code: 409, error: 'Akce už dávno skončila, odstartovat nejde.' };
+    if (await expired(db, race)) return { code: 409, error: 'Závod už dávno skončil, odstartovat nejde.' };
     if ((await db.query(`SELECT 1 FROM race_rides WHERE entry_id = $1 AND (fixes->>'out')::boolean LIMIT 1`, [d.entry])).rows[0]) return { code: 409, error: 'Pořadatel tě vyřadil z pořadí, znovu odstartovat nejde.' };
     const other = (await db.query(`SELECT r.title FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id
       WHERE x.user_id = $1 AND d.finished_at IS NULL AND r.state = 'open'`, [req.user.id])).rows[0];
@@ -248,7 +248,6 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn
     try {
       const race = await raceBy(req.params.id);
       if (!race) return res.status(404).json({ error: 'Závod nenalezen.' });
-      const event = (await pool.query('SELECT title, date_to FROM events WHERE id = $1', [race.event_id])).rows[0];
       const points = (await pool.query('SELECT no, name, lat, lon, radius_m AS radius FROM race_points WHERE race_id = $1 ORDER BY no', [race.id])).rows;
       const riders = await board(race);
       const rides = new Map((await pool.query('SELECT d.id, d.entry_id, d.result, d.fixes, d.track_deleted_at FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1', [race.id])).rows.map(d => [d.id, d]));
@@ -260,7 +259,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn
         for (const x of r.tries) if (x.ride !== r.ride) x.track = await short(x.ride);   // ostatní pokusy jezdce
       }
       res.set('Cache-Control', 'no-store');
-      res.json({ now: Date.now(), race: { id: race.id, title: race.title, type: race.type, state: race.state, timed: race.timed, min_percent: race.min_percent, event: event && event.title, points, route: race.route_points || [] }, riders });
+      res.json({ now: Date.now(), race: { id: race.id, title: race.title, type: race.type, state: race.state, timed: race.timed, min_percent: race.min_percent, points, route: race.route_points || [] }, riders });
     } catch (e) { fail(res, e, 'Stopy se nepodařilo načíst.'); }
   });
   const gpx = (race, r, pts, points) => {
@@ -362,10 +361,10 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn
     } catch (e) { fail(res, e, 'Tabulku se nepodařilo vytvořit.'); }
   });
 
-  // ---------- úklid: podrobné stopy měsíc po akci, výsledky zůstanou ----------
+  // ---------- úklid: podrobné stopy měsíc po závodě, výsledky zůstanou ----------
   async function cleanup() {
-    const old = (await pool.query(`SELECT d.id, d.rev, d.result_rev, d.result IS NOT NULL AS result, x.race_id FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id JOIN events e ON e.id = r.event_id
-      WHERE d.track_deleted_at IS NULL AND e.date_to + ${KEEP} < now() AND d.started_at + ${KEEP} < now()`)).rows;
+    const old = (await pool.query(`SELECT d.id, d.rev, d.result_rev, d.result IS NOT NULL AS result, x.race_id FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id
+      WHERE d.track_deleted_at IS NULL AND r.date_to + ${KEEP} < now() AND d.started_at + ${KEEP} < now()`)).rows;
     for (const d of old) {
       if (d.rev !== d.result_rev) await compute(d, await taskOf(await raceBy(d.race_id)));
       await pool.query('WITH x AS (DELETE FROM race_track WHERE ride_id = $1) UPDATE race_rides SET track_deleted_at = now() WHERE id = $1', [d.id]);

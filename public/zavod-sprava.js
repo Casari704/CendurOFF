@@ -101,8 +101,7 @@
     const back = ran ? (isAdmin ? btn('wipe', 'Zrušit závod a upravit', 'red') : '') : btn('draft', 'Vrátit do přípravy');   // s jízdami jde zpátky jen zrušením (smaže výsledky), to smí jen admin
     $('rc-state-btns').innerHTML = draft ? btn('open', 'Otevřít závod', 'green big') + btn('delete', 'Smazat závod', 'red') : race.state === 'open' ? btn('closed', 'Ukončit závod', 'green') + back : race.state === 'closed' ? btn('confirmed', 'Potvrdit výsledky', 'green') + btn('open', 'Znovu otevřít') + back : btn('closed', 'Zrušit potvrzení') + back;
     $('rc-lock').hidden = draft; $('rc-lock').innerHTML = draft ? '' : '<span>' + (ran ? 'Závod už běžel, proto je zadání zamčené. ' + (isAdmin ? 'Když ho zrušíš, výsledky se smažou, závod upravíš a otevřeš znovu.' : 'Zrušit ho a upravit může jen admin.') : 'Závod je otevřený, zadání jde měnit jen v přípravě. Zatím nikdo nevyjel, takže ho můžeš v klidu vrátit.') + '</span>' + back;
-    $('rc-name').textContent = race.title; $('rc-w-from').value = race.date_from; $('rc-w-to').value = race.date_to; $('rc-w-place').value = race.place; whenDirty = false;
-    const own = race.event_title === race.title; $('rc-w-note').hidden = own; $('rc-w-note').textContent = own ? '' : 'Datum a místo platí pro celou akci „' + race.event_title + '“.';
+    $('rc-name').textContent = race.title; $('rc-w-from').value = race.date_from; $('rc-w-to').value = race.date_to; $('rc-w-place').value = race.place; $('rc-w-desc').value = race.description; whenDirty = false;
     if(openRider.line){ openRider.line.remove(); openRider.line = null; } if(ridersLayer) ridersLayer.clearLayers(); $('rc-rider').hidden = true;
     $('rc-e-title').value = race.title;
     $('rc-trasa').hidden = !trasa; $('rc-points').hidden = trasa; $('rc-min').disabled = !trasa;
@@ -114,7 +113,7 @@
         (race.route_name && !list.some(r => r.id === race.route_id) ? '<option value="' + (race.route_id || '') + '">' + esc(race.route_name) + ' · ' + km(race.route_km) + '</option>' : '');
       $('rc-route').value = race.route_id || ''; if(!draft) $('rc-route').selectedIndex = $('rc-route').options.length - 1;
     }
-    $('rc-edit').querySelectorAll('input,select').forEach(x => { if('when' in x.dataset) x.disabled = race.state === 'confirmed'; else if(x.id !== 'rc-min' || trasa) x.disabled = !draft; });
+    $('rc-edit').querySelectorAll('input,select,textarea').forEach(x => { if('when' in x.dataset) x.disabled = false; else if(x.id !== 'rc-min' || trasa) x.disabled = !draft; });
     $('rc-map-hint').textContent = trasa ? '' : draft ? 'Klepnutím do mapy přidáš bod, tažením ho posuneš. Kroužek ukazuje, na jakou vzdálenost se bod uzná.' : ''; $('rc-undo').hidden = !draft || trasa;
     insertAt = null; if(draft && !trasa && pts.some((p, i) => p.no !== i + 1)){ renumber(); setDirty(true); }   // mezery v číslech z dřívějška
     renderPoints(); await initMap(); drawMap(true);
@@ -169,7 +168,7 @@
   async function saveRace(){
     const id = raceId, v = ver;
     if(whenDirty){
-      await api('/api/admin/races/' + id + '/when', { dateFrom:$('rc-w-from').value, dateTo:$('rc-w-to').value < $('rc-w-from').value ? $('rc-w-from').value : $('rc-w-to').value, place:$('rc-w-place').value }, 'PUT');
+      await api('/api/admin/races/' + id + '/info', { dateFrom:$('rc-w-from').value, dateTo:$('rc-w-to').value < $('rc-w-from').value ? $('rc-w-from').value : $('rc-w-to').value, place:$('rc-w-place').value, description:$('rc-w-desc').value }, 'PUT');
       if(id !== raceId) return; whenDirty = v !== ver; if($('rc-w-to').value < $('rc-w-from').value && v === ver) $('rc-w-to').value = $('rc-w-from').value;
     }
     if(race.state === 'draft'){
@@ -240,7 +239,6 @@
     $('rc-base').addEventListener('click', () => { if(base) base.toggle(); });
     $('rc-undo').addEventListener('click', undo);
     document.querySelector('.rc-tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if(b) tab(b.dataset.tab); });
-    $('rc-ev-old').addEventListener('toggle', () => { const o = $('rc-ev-old').open; $('rc-ev-new').hidden = o; $('rc-ev-from').required = $('rc-ev-place').required = !o; });
     $('rc-edit').addEventListener('input', ev => {
       if(ev.target.closest('#c-search')) return;   // hledání místa v mapě
       if('when' in ev.target.dataset) whenDirty = true;
@@ -261,9 +259,9 @@
       if(to === race) drawMap(true);
     }));
     $('rc-new').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('[type=submit]'), async () => {
-      const type = ev.target.querySelector('[name=rc-type]:checked').value, old = $('rc-ev-old').open;
-      const r = await api('/api/admin/races', Object.assign({ title:$('rc-title').value, type }, old ? { eventId:Number($('rc-event').value) } : { dateFrom:$('rc-ev-from').value, dateTo:$('rc-ev-to').value, place:$('rc-ev-place').value }));
-      $('rc-new').reset(); $('rc-ev-old').open = false; toast(type === 'trasa' ? 'Závod je založený. Vyber trasu.' : 'Závod je založený. Přidej body do mapy.'); location.hash = '#zavody/' + r.id + '/upravit';
+      const type = ev.target.querySelector('[name=rc-type]:checked').value;
+      const r = await api('/api/admin/races', { title:$('rc-title').value, type, dateFrom:$('rc-ev-from').value, dateTo:$('rc-ev-to').value, place:$('rc-ev-place').value, description:$('rc-ev-desc').value });
+      $('rc-new').reset(); toast(type === 'trasa' ? 'Závod je založený. Vyber trasu.' : 'Závod je založený. Přidej body do mapy.'); location.hash = '#zavody/' + r.id + '/upravit';
     }); });
     $('rc-file-open').addEventListener('click', () => $('rc-file').click());
     $('rc-file').addEventListener('change', () => { const f = $('rc-file').files[0]; $('rc-file').value = ''; if(!f) return; busy($('rc-file-open'), async () => {
@@ -309,7 +307,7 @@
   async function open(id, mod){
     if(!bound){ bind(); bound = true; } isAdmin = mod.admin; raceId = id; $('rc-back').href = '#zavody' + (id ? '/' + id : ''); $('rc-back').textContent = id ? '‹ Zpátky na závod' : '‹ Zpátky na závody';
     await openRace(); if(id) return;
-    const list = (await api('/api/events')).events; $('rc-ev-old').hidden = !list.length; $('rc-event').innerHTML = list.map(e => '<option value="' + e.id + '">' + esc(e.title + ' · ' + day(e.date_from)) + '</option>').join(''); $('rc-title').focus();
+    $('rc-title').focus();
   }
   // odchod ze správy: poslední úprava se ještě uloží
   async function leave(){ if(dirty && race) await saveRace().catch(e => toast('Poslední změna se neuložila: ' + e.message, 9000)); setDirty(false); raceId = 0; race = null; openRace.last = 0; }

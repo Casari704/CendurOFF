@@ -16,6 +16,7 @@
   const days = r => day(r.date_from) + (r.date_to && r.date_to !== r.date_from ? ' až ' + day(r.date_to) : '');
   const plain = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const chip = x => '<span class="z-chip z-' + x + '">' + STATE[x] + '</span>';
+  const link = t => window.CendurHeader && window.CendurHeader.linkify ? window.CendurHeader.linkify(t) : esc(t);
   const finished = r => ['closed', 'confirmed'].includes(r.state);
 
   // okno s otázkou místo confirm(): vrátí true, když se potvrdí; check = text, který se musí zaškrtnout; extra = tlačítko navíc { text, run }
@@ -63,10 +64,12 @@
     root.innerHTML = '<header class="z-head"></header>' + '<div class="z-body"' + (o.closed ? ' hidden' : '') + '><section class="z-step"><p class="z-note">Načítám…</p></section><section class="z-results"></section><section class="z-points" hidden></section></div><footer class="z-adm" hidden></footer>';
     const alive = () => !gone && root.isConnected;
 
+    // dlouhý popis je v seznamu a v Atlasu zkrácený, celý se rozbalí
+    const descHtml = t => !t ? '' : !o.full && (t.length > 320 || t.split('\n').length > 5) ? '<details class="z-desc"><summary><span>' + esc(t.slice(0, 200).split('\n').slice(0, 3).join(' ')) + '…</span> <b>Celý popis</b></summary><p>' + link(t) + '</p></details>' : '<p class="z-desc">' + link(t) + '</p>';
     function headHtml(){
-      const r = S.race, fact = (t, v) => v ? '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>' : '', own = plain(r.event_title) !== plain(r.title), t = plain(r.title).includes(plain(TYPE[r.type])) ? '' : TYPE[r.type];
+      const r = S.race, fact = (t, v) => v ? '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>' : '', t = plain(r.title).includes(plain(TYPE[r.type])) ? '' : TYPE[r.type];
       const name = o.full || o.atlas ? esc(r.title) : '<a href="#zavody/' + raceId + (mod.manage ? '/upravit' : '') + '">' + esc(r.title) + '</a>';
-      return '<div class="z-top"><h2>' + name + '</h2>' + chip(r.state) + '</div>' + '<dl class="z-facts">' + fact('Kdy', days(r)) + fact('Kde', r.place) + fact('Typ', t) + (own ? fact('Akce', r.event_title) : '') + fact('Přihlášených', String(r.entries)) + fact('Tvoje číslo', r.start_no ? String(r.start_no) : '') + '</dl>';
+      return '<div class="z-top"><h2>' + name + '</h2>' + chip(r.state) + '</div>' + '<dl class="z-facts">' + fact('Kdy', days(r)) + fact('Kde', r.place) + fact('Typ', t) + fact('Přihlášených', String(r.entries)) + fact('Tvoje číslo', r.start_no ? String(r.start_no) : '') + '</dl>' + descHtml(r.description);
     }
     function admin(){
       const r = S.race, f = q('.z-adm'); f.hidden = !mod.manage; if(!mod.manage) return;

@@ -32,7 +32,7 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
   const old = (await login('stary@x.cz', 'heslo')).data.token;
   const soon = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
   const eventId = (await call('POST', '/api/events', admin, { title: 'Cendurko', dateFrom: soon, place: 'Benešov' })).data.id;
-  const race = (await call('POST', '/api/admin/races', admin, { eventId, title: 'Zkouška', type: 'orientacni' })).data.id;
+  const race = (await call('POST', '/api/admin/races', admin, { title: 'Zkouška', type: 'orientacni', dateFrom: soon, place: 'Benešov' })).data.id;
   const base = '/api/admin/races/' + race;
   const csv = rows => Buffer.from('email;jméno;číslo;motorka\n' + rows.join('\n')).toString('base64');
   const imp = (rows, commit) => call('POST', base + '/import', admin, { file: csv(rows), commit });
@@ -136,7 +136,7 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
   });
 
   await t.test('registrace ze závodu: kód se ověří předem; bez čekání na schválení jen když to admin zapnul', async () => {
-    const r = (await call('POST', '/api/admin/races', admin, { eventId, title: 'Kódovaný', type: 'orientacni' })).data.id, U = '/api/admin/races/' + r + '/join-code';
+    const r = (await call('POST', '/api/admin/races', admin, { title: 'Kódovaný', type: 'orientacni', dateFrom: soon, place: 'Benešov' })).data.id, U = '/api/admin/races/' + r + '/join-code';
     const sign = (n, code) => call('POST', '/api/auth/register', null, { username: n + '@kod.cz', password: 'heslo', displayName: n, raceId: r, raceCode: code });
     assert.strictEqual((await call('PUT', U, admin, { code: '', approves: true })).data.approves, false);
     await call('PUT', U, admin, { code: 'LES2027', approves: false });
@@ -166,7 +166,7 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
   await t.test('Trasa: závod si drží kopii z otevření, úprava ani smazání trasy ho nezmění', async () => {
     const line = [[49.9, 18.1, 200], [49.95, 18.2, 210]];
     const routeId = (await q(`INSERT INTO routes (owner_id, name, points, distance_km, elev_gain_m) SELECT id, 'Okruh', $1, 9, 10 FROM users WHERE username = 'admin@x.cz' RETURNING id`, [JSON.stringify(line)]))[0].id;
-    const id = (await call('POST', '/api/admin/races', admin, { eventId, title: 'Trasa', type: 'trasa' })).data.id, b = '/api/admin/races/' + id;
+    const id = (await call('POST', '/api/admin/races', admin, { title: 'Trasa', type: 'trasa', dateFrom: soon, place: 'Benešov' })).data.id, b = '/api/admin/races/' + id;
     assert.strictEqual((await call('GET', b, admin)).data.timed, false);
     assert.strictEqual((await call('POST', b + '/state', admin, { state: 'open' })).code, 400);
     assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 0, routeId })).code, 400);
@@ -186,15 +186,14 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     const mk = b => call('POST', '/api/admin/races', mod, { title: 'Daleký závod', type: 'orientacni', place: 'Benešov', ...b });
     assert.strictEqual((await mk({ dateFrom: '2099-01-01' })).code, 400);
     const r = await mk({ dateFrom: far }); assert.strictEqual(r.code, 201);
-    const id = r.data.id, b = '/api/admin/races/' + id, st = (who, x) => call('POST', b + '/state', who, x), ev = async () => (await q('SELECT e.* FROM events e JOIN races r ON r.event_id = e.id WHERE r.id = $1', [id]))[0];
+    const id = r.data.id, b = '/api/admin/races/' + id, st = (who, x) => call('POST', b + '/state', who, x), ev = async () => (await call('GET', '/api/races/' + id)).data;
     const points = [{ no: 1, name: 'A', lat: 49.91234, lon: 18.1, radius: 35 }, { no: 2, name: 'B', lat: 49.91234, lon: 18.12, radius: 35 }];
     assert.strictEqual((await call('GET', '/api/races/' + id)).data.area, null);
     assert.strictEqual((await call('PUT', b, mod, { title: 'Daleký 2029', points })).code, 200);
-    assert.strictEqual((await ev()).title, 'Daleký 2029');
     assert.deepStrictEqual((await call('GET', '/api/races/' + id)).data.area, [49.91, 18.11]);
-    assert.strictEqual((await call('PUT', b + '/when', old, { dateFrom: soon, place: 'Opava' })).code, 403);
-    assert.strictEqual((await call('PUT', b + '/when', mod, { dateFrom: soon, place: 'Opava' })).code, 200);
-    assert.strictEqual((await ev()).place, 'Opava');
+    assert.strictEqual((await call('PUT', b + '/info', old, { dateFrom: soon, place: 'Opava' })).code, 403);
+    assert.strictEqual((await call('PUT', b + '/info', mod, { dateFrom: soon, place: 'Opava', description: 'Sraz v 8' })).code, 200);
+    assert.strictEqual((await ev()).place + (await ev()).description, 'OpavaSraz v 8');
     await call('POST', '/api/races/' + id + '/join', old, {});
     await st(mod, { state: 'open' });
     assert.strictEqual((await call('POST', '/api/races/' + id + '/start', old, { device: 'telefon-aaaa', rules: true, location: true })).code, 200);
@@ -217,16 +216,14 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     assert.deepStrictEqual((await call('GET', '/api/races')).data, []);
     assert.ok((await call('GET', '/api/races', mod)).data.length > 0);
     assert.strictEqual((await call('GET', '/api/races/' + id)).code, 404);
-    assert.ok(!(await call('GET', '/api/events')).data.events.some(e => e.races.length));
     await call('PUT', '/api/races/module', admin, { on: true });
     assert.ok((await call('GET', '/api/races')).data.length > 0);
-    // se závodem zmizí i jeho akce, když v ní nikdo není přihlášený
-    const evId = (await ev()).id; assert.strictEqual((await call('DELETE', b, mod)).code, 200);
-    assert.strictEqual((await q('SELECT 1 FROM events WHERE id = $1', [evId])).length, 0);
+    assert.strictEqual((await call('DELETE', b, mod)).code, 200);
   });
 
-  await t.test('akci se závodem nejde smazat; po smazání účtu zůstane jen číslo', async () => {
-    assert.strictEqual((await call('DELETE', '/api/events/' + eventId, admin)).code, 409);
+  await t.test('závod na akci nezávisí; po smazání účtu zůstane jen číslo', async () => {
+    assert.strictEqual((await call('DELETE', '/api/events/' + eventId, admin)).code, 200);
+    assert.strictEqual((await call('GET', '/api/races/' + race)).data.place, 'Benešov');
     const u = (await q(`SELECT id FROM users WHERE username = 'novy@x.cz'`))[0];
     assert.strictEqual((await call('POST', '/api/admin/users/' + u.id + '/remove', admin, {})).code, 200);
     const e = (await q('SELECT user_id, start_no, full_name, bike FROM race_entries WHERE start_no = 1'))[0];

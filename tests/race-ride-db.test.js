@@ -31,8 +31,7 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
   const admin = await reg('Admin'); await q(`UPDATE users SET role = 'admin'`);
   const A = await reg('Alena'), B = await reg('Bohous'), C = await reg('Cyril'), X = await reg('Xaver');
   const day = new Date().toISOString().slice(0, 10);
-  const eventId = (await call('POST', '/api/events', admin, { title: 'Cendurko', dateFrom: day, place: 'Benešov' })).data.id;
-  const make = async (title, type) => (await call('POST', '/api/admin/races', admin, { eventId, title, type })).data.id;
+  const make = async (title, type) => (await call('POST', '/api/admin/races', admin, { title, type, dateFrom: day, place: 'Benešov' })).data.id;
   const race = await make('Orientační', 'orientacni'), R = '/api/races/' + race, AR = '/api/admin/races/' + race;
   const P = [1, 2, 3].map(no => ({ no, name: 'B' + no, lat: pos(no * 1000)[0], lon: pos(no * 1000)[1], radius: 35 }));
   await call('PUT', AR, admin, { title: 'Orientační', points: P });

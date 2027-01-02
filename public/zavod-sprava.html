@@ -13,7 +13,7 @@
           <div class="rc-two"><label>Od<input id="rc-ev-from" type="date" required></label><label>Do<input id="rc-ev-to" type="date"></label></div>
           <label>Místo<input id="rc-ev-place" maxlength="160" minlength="2" required placeholder="Třeba Dolní Benešov"></label>
         </div>
-        <details id="rc-ev-old" hidden><summary>Závod patří k akci, která už v Komunitě je</summary><label>Akce<select id="rc-event"></select></label><p class="a-note">Datum a místo se vezmou z akce.</p></details>
+        <label>Popis<textarea id="rc-ev-desc" maxlength="3000" rows="4" placeholder="Sraz, startovné, co s sebou, kontakt… Můžeš doplnit i později."></textarea></label>
         <p class="a-note">Body nebo trasu nastavíš hned v dalším kroku. Jezdci uvidí zadání, až závod otevřeš.</p>
         <div><button class="a-btn green" type="submit">Založit závod</button><a class="a-btn" href="#zavody">Zrušit</a></div>
       </form>
@@ -25,7 +25,7 @@
         <div data-pane="edit" id="rc-edit">
           <div class="rc-lock" id="rc-lock" hidden></div>
           <div class="rc-top"><label>Název závodu<input id="rc-e-title" maxlength="120"></label><label class="rc-d">Od<input id="rc-w-from" data-when type="date"></label><label class="rc-d">Do<input id="rc-w-to" data-when type="date"></label><label>Místo<input id="rc-w-place" data-when maxlength="160"></label><span id="rc-dirty" role="status"></span></div>
-          <p class="a-note" id="rc-w-note" hidden></p>
+          <label class="rc-desc">Popis závodu, uvidí ho všichni<textarea id="rc-w-desc" data-when maxlength="3000" rows="4" placeholder="Sraz, startovné, co s sebou, kontakt…"></textarea></label>
           <div id="rc-trasa" class="rc-form" hidden>
             <label>Trasa<select id="rc-route"></select></label>
             <label>Dokončeno od kolika procent<input id="rc-min" type="number" min="1" max="100"></label>
