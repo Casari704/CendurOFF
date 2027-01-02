@@ -22,7 +22,7 @@ const REFRESH_MS = 60 * 1000;      // průběžné výsledky se přepočítají 
 const MAX_BATCH = 2000;
 const KEEP = `interval '1 month'`; // podrobná stopa se smaže měsíc po akci
 
-function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, idOf, clean }) {
+function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn, fail, idOf, clean }) {
   const ms = d => d ? new Date(d).getTime() : null;
   const expired = async (db, race) => (await db.query(`SELECT 1 FROM events WHERE id = $1 AND date_to + ${KEEP} < now()`, [race.event_id])).rows[0];
   // jízda, které se požadavek týká: pokus daného telefonu, jinak ta rozjetá, jinak poslední
@@ -105,6 +105,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
       return { ride: rideOut(t), now: Date.now() };
     }
     if (b.rules !== true || b.location !== true) return { code: 400, error: 'Před startem potvrď pravidla i sdílení polohy.' };
+    if (!(await moduleOn())) return { code: 409, error: 'Závody jsou teď vypnuté.' };
     if (await expired(db, race)) return { code: 409, error: 'Akce už dávno skončila, odstartovat nejde.' };
     if ((await db.query(`SELECT 1 FROM race_rides WHERE entry_id = $1 AND (fixes->>'out')::boolean LIMIT 1`, [d.entry])).rows[0]) return { code: 409, error: 'Pořadatel tě vyřadil z pořadí, znovu odstartovat nejde.' };
     const other = (await db.query(`SELECT r.title FROM race_rides d JOIN race_entries x ON x.id = d.entry_id JOIN races r ON r.id = x.race_id
@@ -183,7 +184,7 @@ function mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, id
       const race = await raceBy(req.params.id);
       if (!race || race.state === 'draft') return res.status(404).json({ error: 'Závod nenalezen.' });
       const me = req.user ? (await pool.query(`SELECT u.role, EXISTS(SELECT 1 FROM race_entries x WHERE x.race_id = $2 AND x.user_id = u.id) AS joined FROM users u WHERE u.id = $1`, [req.user.id, race.id])).rows[0] : null;
-      const boss = !!me && me.role === 'admin';
+      const boss = !!me && ['admin', 'moderator'].includes(me.role);
       if (!boss && !race.live_public && !(me && me.joined)) return res.status(403).json({ error: 'Mapu jezdců vidí jen přihlášení do závodu.' });
       const now = Date.now(), limit = boss ? now + 60000 : now - DELAY_MS;
       const r = race.state !== 'open' ? [] : (await pool.query(`SELECT x.id AS entry, x.start_no, u.display_name AS nick, t.pts FROM race_rides d JOIN race_entries x ON x.id = d.entry_id LEFT JOIN users u ON u.id = x.user_id

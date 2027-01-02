@@ -5,7 +5,10 @@
 //   GET    /api/admin/races/:id            – nastavení závodu včetně bodů
 //   PUT    /api/admin/races/:id            – { title, timed, minPercent, routeId, points:[{ no, name, lat, lon, radius }] }; jen v přípravě
 //   DELETE /api/admin/races/:id            – jen v přípravě
-//   POST   /api/admin/races/:id/state      – { state:'open'|'closed'|'draft' }
+//   PUT    /api/admin/races/:id/when       – { dateFrom, dateTo, place } datum a místo (akce, ke které závod patří)
+//   POST   /api/admin/races/:id/state      – { state:'open'|'closed'|'draft'|'confirmed' }; draft s wipe:true zruší i rozjetý závod a smaže jízdy (jen admin)
+//   GET, PUT /api/races/module             – { on, manage, admin }; PUT { on } vypne celý modul Závody (jen admin)
+// Závody spravuje admin i moderátor.
 //   GET    /api/admin/race-routes          – trasy na výběr
 //   GET    /api/races, /api/races/:id      – závody pro přihlášené členy; body a trasu dostane jen jezdec závodu po otevření
 //   POST, DELETE /api/races/:id/join       – přihlásit se ({ code }, když ho závod má) / odhlásit se
@@ -27,11 +30,30 @@ const NO_PASSWORD = '!';       // není otisk bcrypt → přihlásit se nedá ni
 const MAX_POINTS = 200;
 const CODE_ROUNDS = 8;         // kód má 40 náhodných bitů; nižší náročnost, ať stovky kódů nezdrží server
 
-function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
-  const admin = [requireAuth, (req, res, next) => isAdmin(req) ? next() : res.status(403).json({ error: 'Jen pro admina.' })];
+function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
+  const boss = req => atLeast(req, 'moderator');
+  // optionalAuth roli nečte, tady je potřeba čerstvá z databáze
+  const maybe = [optionalAuth, async (req, res, next) => {
+    try { if (req.user) req.user.role = ((await pool.query('SELECT role FROM users WHERE id = $1', [req.user.id])).rows[0] || {}).role; next(); } catch (e) { fail(res, e, 'Závody se nepodařilo načíst.'); }
+  }];
+  const admin = [requireAuth, (req, res, next) => boss(req) ? next() : res.status(403).json({ error: 'Jen pro moderátora a admina.' })];
   const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
   const fail = (res, e, msg) => { console.error(e); res.status(500).json({ error: msg }); };
   const idOf = v => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 2147483648 ? n : 0; };
+
+  // ---------- vypínač modulu: po vypnutí závody vidí jen správci a kdo je v rozjetém závodě, ten dojede ----------
+  const moduleOn = async () => { const r = (await pool.query(`SELECT value FROM app_settings WHERE key = 'races'`)).rows[0]; return !r || r.value !== false; };
+  app.get('/api/races/module', maybe, async (req, res) => {
+    try { res.set('Cache-Control', 'no-store'); res.json({ on: await moduleOn(), manage: boss(req), admin: !!req.user && isAdmin(req) }); } catch (e) { fail(res, e, 'Nastavení se nepodařilo načíst.'); }
+  });
+  app.put('/api/races/module', requireAuth, async (req, res) => {
+    if (!isAdmin(req)) return res.status(403).json({ error: 'Jen pro admina.' });
+    try {
+      const on = !!req.body && req.body.on === true;
+      await pool.query(`INSERT INTO app_settings (key, value, updated_by) VALUES ('races', $1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`, [JSON.stringify(on), req.user.id]);
+      res.json({ on });
+    } catch (e) { fail(res, e, 'Nastavení se nepodařilo uložit.'); }
+  });
 
   app.get('/api/admin/races', admin, async (req, res) => {
     try {
@@ -47,6 +69,14 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
       const b = req.body || {}, title = clean(b.title, 120);
       if (title.length < 3) return res.status(400).json({ error: 'Napiš název závodu (aspoň 3 znaky).' });
       if (!TYPES.includes(b.type)) return res.status(400).json({ error: 'Vyber typ závodu.' });
+      // bez eventId se k závodu rovnou založí stejnojmenná akce (datum a místo), aby se zadávalo jen jednou
+      if (!b.eventId) {
+        const p = app.locals.eventParse({ title, place: b.place, dateFrom: b.dateFrom, dateTo: b.dateTo || b.dateFrom });
+        if (p.error) return res.status(400).json({ error: p.error });
+        const r = await pool.query(`WITH e AS (INSERT INTO events (user_id, title, date_from, date_to, place, description) VALUES ($1, $2, $3, $4, $5, '') RETURNING id)
+          INSERT INTO races (event_id, title, type, created_by) SELECT id, $2, $6, $1 FROM e RETURNING id`, [req.user.id, title, p.v.dateFrom, p.v.dateTo, p.v.place, b.type]);
+        return res.status(201).json({ id: r.rows[0].id });
+      }
       const r = await pool.query(`INSERT INTO races (event_id, title, type, created_by)
         SELECT id, $2, $3, $4 FROM events WHERE id = $1 RETURNING id`, [idOf(b.eventId), title, b.type, req.user.id]);
       if (!r.rows[0]) return res.status(400).json({ error: 'Vyber akci, ke které závod patří.' });
@@ -67,9 +97,10 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
 
   app.get('/api/admin/races/:id', admin, async (req, res) => {
     try {
-      const r = (await pool.query(`SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.join_code, r.code_approves, r.allow_repeat, r.route_id, r.opened_at, r.closed_at,
+      const r = (await pool.query(`SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.join_code, r.code_approves, r.allow_repeat, r.route_id, r.opened_at, r.closed_at, e.title AS event_title, e.date_from::text AS date_from, e.date_to::text AS date_to, e.place,
+          (SELECT COUNT(*)::int FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = r.id) AS rides,
           COALESCE(r.route_name, t.name) AS route_name, COALESCE(r.route_points, t.points) AS route_points, COALESCE(r.route_km, t.distance_km) AS route_km
-        FROM races r LEFT JOIN routes t ON t.id = r.route_id AND t.deleted_at IS NULL WHERE r.id = $1`, [idOf(req.params.id)])).rows[0];
+        FROM races r JOIN events e ON e.id = r.event_id LEFT JOIN routes t ON t.id = r.route_id AND t.deleted_at IS NULL WHERE r.id = $1`, [idOf(req.params.id)])).rows[0];
       if (!r) return res.status(404).json({ error: 'Závod nenalezen.' });
       r.points = await pointsOf(r.id);
       res.set('Cache-Control', 'no-store'); res.json(r);
@@ -111,6 +142,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     const b = req.body || {}, title = clean(b.title, 120), min = Number(b.minPercent);
     if (race.state !== 'draft') return { code: 409, error: 'Závod jde upravit jen v přípravě.' };
     if (title.length < 3) return { code: 400, error: 'Napiš název závodu (aspoň 3 znaky).' };
+    await db.query('UPDATE events SET title = $2 WHERE id = $1 AND title = $3', [race.event_id, title, race.title]);   // stejnojmenná akce se přejmenuje s ním
     if (race.type === 'trasa') {
       if (!Number.isInteger(min) || min < 1 || min > 100) return { code: 400, error: 'Kolik procent trasy stačí, musí být 1 až 100.' };
       const routeId = b.routeId ? idOf(b.routeId) : null;
@@ -141,10 +173,21 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     return { ok: true, joinCode: code || null, approves };
   }));
 
+  app.put('/api/admin/races/:id/when', admin, (req, res) => withRace(req, res, 'Datum a místo se nepodařilo uložit.', async (db, race) => {
+    const ev = (await db.query('SELECT title, description, url, place FROM events WHERE id = $1', [race.event_id])).rows[0], b = req.body || {};
+    const p = app.locals.eventParse({ title: ev.title, description: ev.description, url: ev.url, place: b.place, dateFrom: b.dateFrom, dateTo: b.dateTo || b.dateFrom });
+    if (p.error) return { code: 400, error: p.error };
+    await db.query('UPDATE events SET date_from = $2, date_to = $3, place = $4 WHERE id = $1', [race.event_id, p.v.dateFrom, p.v.dateTo, p.v.place]);
+    return { ok: true };
+  }));
+
   app.delete('/api/admin/races/:id', admin, (req, res) => withRace(req, res, 'Závod se nepodařilo smazat.', async (db, race) => {
     if (race.state !== 'draft') return { code: 409, error: 'Smazat jde jen závod v přípravě.' };
     await lockUnused(db, race.id);
     await db.query('DELETE FROM races WHERE id = $1', [race.id]);
+    // akce založená se závodem zmizí s ním, pokud v ní nic dalšího není
+    await db.query(`DELETE FROM events e WHERE e.id = $1 AND e.title = $2 AND NOT EXISTS (SELECT 1 FROM races x WHERE x.event_id = e.id)
+      AND NOT EXISTS (SELECT 1 FROM event_rsvps x WHERE x.event_id = e.id) AND NOT EXISTS (SELECT 1 FROM event_photos x WHERE x.event_id = e.id) AND e.description = ''`, [race.event_id, race.title]);
     return { ok: true };
   }));
 
@@ -160,6 +203,13 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
         await db.query('UPDATE races SET route_name = $2, route_points = $3, route_km = $4 WHERE id = $1', [race.id, t.name, JSON.stringify(t.points), t.distance_km]);
       } else if (!(await db.query('SELECT 1 FROM race_points WHERE race_id = $1 LIMIT 1', [race.id])).rows[0]) return { code: 400, error: 'Nejdřív přidej a ulož body závodu.' };
       await db.query(`UPDATE races SET state = 'open', opened_at = now(), closed_at = NULL WHERE id = $1`, [race.id]);
+    } else if (to === 'draft' && req.body.wipe === true && ['open', 'closed', 'confirmed'].includes(from)) {
+      // zrušení závodu, který už běžel: jízdy i výsledky pryč, přihlášení jezdci a zadání zůstanou
+      if (!isAdmin(req)) return { code: 403, error: 'Zrušit rozjetý závod a smazat výsledky může jen admin.' };
+      const n = (await db.query('DELETE FROM race_rides d USING race_entries x WHERE x.id = d.entry_id AND x.race_id = $1', [race.id])).rowCount;
+      await db.query(`UPDATE races SET state = 'draft', opened_at = NULL, closed_at = NULL, final = NULL, route_name = NULL, route_points = NULL, route_km = NULL WHERE id = $1`, [race.id]);
+      await db.query(`INSERT INTO race_log (race_id, kind, reason, by_user) VALUES ($1, 'state', $2, $3)`, [race.id, 'Závod zrušený a vrácený do přípravy, smazaných jízd: ' + n, req.user.id]);
+      return { ok: true, state: to, wiped: n };
     } else if (to === 'draft' && from === 'open') {
       if ((await db.query('SELECT 1 FROM race_rides d JOIN race_entries x ON x.id = d.entry_id WHERE x.race_id = $1 LIMIT 1', [race.id])).rows[0]) return { code: 409, error: 'Někdo už odstartoval, do přípravy závod vrátit nejde.' };
       await db.query(`UPDATE races SET state = 'draft', opened_at = NULL, route_name = NULL, route_points = NULL, route_km = NULL WHERE id = $1`, [race.id]);
@@ -180,21 +230,25 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   }));
 
   // ---------- závody pro členy ----------
-  const PUBLIC = `SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.live_public, r.allow_repeat, r.join_code IS NOT NULL AS needs_code, (r.code_approves AND r.join_code IS NOT NULL) AS code_approves, r.event_id, e.title AS event_title, e.date_from::text AS date_from, e.date_to::text AS date_to,
+  // vlaječka v Atlasu: jen přibližné místo (asi na kilometr), přesné zadání vidí jezdci až po otevření
+  const AREA = `(CASE WHEN r.type = 'orientacni' THEN (SELECT jsonb_build_array(round(avg(p.lat)::numeric, 2), round(avg(p.lon)::numeric, 2)) FROM race_points p WHERE p.race_id = r.id HAVING COUNT(*) > 0)
+      ELSE (SELECT jsonb_build_array(round((x.p->0->>0)::numeric, 2), round((x.p->0->>1)::numeric, 2)) FROM (SELECT COALESCE(r.route_points, (SELECT t.points FROM routes t WHERE t.id = r.route_id AND t.deleted_at IS NULL)) AS p) x WHERE x.p->0 IS NOT NULL) END)`;
+  const PUBLIC = `SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.live_public, r.allow_repeat, r.join_code IS NOT NULL AS needs_code, (r.code_approves AND r.join_code IS NOT NULL) AS code_approves, r.event_id, e.title AS event_title, e.date_from::text AS date_from, e.date_to::text AS date_to, e.place, ${AREA} AS area,
       (SELECT COUNT(*)::int FROM race_entries x WHERE x.race_id = r.id) AS entries, me.id IS NOT NULL AS joined, me.start_no
     FROM races r JOIN events e ON e.id = r.event_id LEFT JOIN race_entries me ON me.race_id = r.id AND me.user_id = $1`;
 
   // seznam a průběžné pořadí vidí i nepřihlášený, zadání (body, trasu) jen jezdec závodu
   const me = req => req.user ? req.user.id : null;
-  app.get('/api/races', optionalAuth, async (req, res) => {
-    try { res.set('Cache-Control', 'no-store'); res.json((await pool.query(PUBLIC + ' ORDER BY e.date_from DESC, r.id DESC LIMIT 100', [me(req)])).rows); }
+  app.get('/api/races', maybe, async (req, res) => {
+    try { res.set('Cache-Control', 'no-store'); if (!boss(req) && !(await moduleOn())) return res.json([]); res.json((await pool.query(PUBLIC + ' ORDER BY e.date_from DESC, r.id DESC LIMIT 100', [me(req)])).rows); }
     catch (e) { fail(res, e, 'Závody se nepodařilo načíst.'); }
   });
 
-  app.get('/api/races/:id', optionalAuth, async (req, res) => {
+  app.get('/api/races/:id', maybe, async (req, res) => {
     try {
       const r = (await pool.query(PUBLIC + ' WHERE r.id = $2', [me(req), idOf(req.params.id)])).rows[0];
       if (!r) return res.status(404).json({ error: 'Závod nenalezen.' });
+      if (!r.joined && !boss(req) && !(await moduleOn())) return res.status(404).json({ error: 'Závody jsou teď vypnuté.' });
       // zadání dostane jen jezdec závodu a až po otevření; stav se kontroluje ve stejném dotazu, který ho čte
       if (r.joined && r.state !== 'draft') {
         const x = (await pool.query(`SELECT route_name, route_points, route_km, ARRAY(SELECT jsonb_build_object('no', p.no, 'name', p.name, 'lat', p.lat, 'lon', p.lon, 'radius', p.radius_m)
@@ -209,6 +263,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   const wrong = new Map();   // závod:uživatel → časy špatných kódů
   app.post('/api/races/:id/join', requireAuth, (req, res) => withRace(req, res, 'Přihlášení do závodu se nepovedlo.', async (db, race) => {
     if (!['draft', 'open'].includes(race.state)) return { code: 409, error: 'Závod už skončil.' };
+    if (!boss(req) && !(await moduleOn())) return { code: 409, error: 'Závody jsou teď vypnuté.' };
     if (!(await db.query('SELECT 1 FROM users WHERE id = $1 AND is_approved', [req.user.id])).rows[0]) return { code: 403, error: 'Účet ještě čeká na schválení.' };
     if (race.join_code && !(await db.query('SELECT 1 FROM race_entries WHERE race_id = $1 AND user_id = $2', [race.id, req.user.id])).rows[0]) {
       const code = normCode(req.body && req.body.code), key = race.id + ':' + req.user.id, now = Date.now();
@@ -224,7 +279,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   const wrongIp = new Map();
   app.locals.raceSignup = async req => {
     const race = (await pool.query('SELECT id, title, state, join_code, code_approves FROM races WHERE id = $1', [idOf(req.body.raceId)])).rows[0];
-    if (!race || !['draft', 'open'].includes(race.state)) return { code: 409, error: 'Do tohohle závodu už se přihlásit nejde.' };
+    if (!race || !['draft', 'open'].includes(race.state) || !(await moduleOn())) return { code: 409, error: 'Do tohohle závodu už se přihlásit nejde.' };
     if (!race.join_code) return { approve: false };
     const now = Date.now(), bad = (wrongIp.get(req.ip) || []).filter(t => now - t < 3600000), code = normCode(req.body.raceCode);
     if (!code) return { code: 403, error: 'Zadej kód závodu od pořadatele.' };
@@ -375,7 +430,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
     } catch (e) { fail(res, e, 'Kódy se nepodařilo vytvořit.'); }
   });
 
-  rideApi = require('./race-ride-api').mount(app, { pool, admin, requireAuth, optionalAuth, withRace, fail, idOf, clean });
+  rideApi = require('./race-ride-api').mount(app, { pool, admin, requireAuth, optionalAuth, withRace, moduleOn, fail, idOf, clean });
 }
 
 module.exports = { mount };

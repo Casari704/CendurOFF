@@ -681,6 +681,16 @@ window.CendurPickGpx = function(){
 
   window.CendurHeader = { userLink, addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openMenu, closeMenu, openAdd, ask, askClose: () => askClose(false), askOpen };
 
+  // vypnutý modul Závody: položka v menu i záložka zmizí (správci závodů je vidí dál); ptá se nejvýš jednou za 10 minut
+  (async () => {
+    const KEY = 'cenduroff.zavody', who = hasLogin() ? 1 : 0; let m = null;
+    try{ m = JSON.parse(sessionStorage.getItem(KEY)); }catch(e){}
+    if(!m || m.who !== who || Date.now() - m.t > 600000) try{
+      const r = await api('/api/races/module'); m = { off:!r.on && !r.manage, who, t:Date.now() }; sessionStorage.setItem(KEY, JSON.stringify(m));
+    }catch(e){ /* bez signálu zůstane, co je */ }
+    if(m && m.off) document.querySelectorAll('a[href$="#zavody"]').forEach(a => { a.hidden = true; a.style.display = 'none'; });
+  })();
+
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));
   }

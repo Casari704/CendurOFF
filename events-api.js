@@ -22,7 +22,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
   const SELECT = `SELECT e.id, e.title, e.date_from::text AS date_from, e.date_to::text AS date_to, e.place, e.description, e.url, e.user_id, ARRAY(SELECT p.id FROM event_photos p WHERE p.event_id = e.id ORDER BY p.pos, p.id) AS photos,
                          u.display_name AS nick, u.role,
                          (SELECT COUNT(*)::int FROM event_rsvps r WHERE r.event_id = e.id) AS going,
-                         (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title) ORDER BY x.id), '[]') FROM races x WHERE x.event_id = e.id) AS races,
+                         (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title) ORDER BY x.id), '[]') FROM races x WHERE x.event_id = e.id AND NOT EXISTS (SELECT 1 FROM app_settings s WHERE s.key = 'races' AND s.value = 'false')) AS races,
                          EXISTS(SELECT 1 FROM event_rsvps r WHERE r.event_id = e.id AND r.user_id = $1) AS joined
                   FROM events e LEFT JOIN users u ON u.id = e.user_id`;
 
@@ -36,7 +36,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     if (to.d < from.d) return { error: 'Konec akce nemůže být před začátkem.' };
     const today = Date.now();
     if (to.d.getTime() < today - 2 * 24 * 3600 * 1000) return { error: 'Datum je v minulosti.' };
-    if (from.d.getTime() > today + 1200 * 24 * 3600 * 1000) return { error: 'Datum je příliš daleko.' };
+    if (from.d.getTime() > today + 5 * 366 * 24 * 3600 * 1000) return { error: 'Datum může být nejvýš 5 let dopředu.' };
     if ((to.d - from.d) / 86400000 > 60) return { error: 'Akce může trvat nejvýš 60 dní.' };
     let url = clean(b.url, 300);
     if (url) {
@@ -46,6 +46,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
     return { v: { title, place, description, url: url || null, dateFrom: from.s, dateTo: to.s } };
   }
 
+  app.locals.eventParse = parse;   // datum a místo upravuje i správa závodu (races-api.js)
   app.get('/api/events', optionalAuth, async (req, res) => {
     try {
       const uid = req.user ? req.user.id : 0;
@@ -84,7 +85,7 @@ function mount(app, { pool, requireAuth, optionalAuth, atLeast }) {
       const dec = decodePhotos(list0); if (dec.error) return res.status(400).json({ error: dec.error });
       const now = Date.now();
       const list = (hits.get(req.user.id) || []).filter(t => now - t < 3600000);
-      if (list.length >= 5) return res.status(429).json({ error: 'Přidáváš moc akcí, zkus to později.' });
+      if (list.length >= 5 && !atLeast(req, 'moderator')) return res.status(429).json({ error: 'Přidáváš moc akcí, zkus to později.' });
       list.push(now); hits.set(req.user.id, list);
       if (hits.size > 5000) hits.clear();
       const ins = await pool.query(

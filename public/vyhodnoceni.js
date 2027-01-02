@@ -1,4 +1,4 @@
-// CendurOFF Závod – vyhodnocení na jednom místě (vyhodnoceni.html?zavod=ID, jen admin).
+// CendurOFF Závod – vyhodnocení na jednom místě (vyhodnoceni.html?zavod=ID, moderátor a admin).
 // Všechny stopy přes sebe, pořadí, mezičasy, upozornění, opravy, přehrání závodu a stažení GPX. Data: GET /api/admin/races/:id/tracks
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz', id = Number(new URLSearchParams(location.search).get('zavod')) || 0;
@@ -161,6 +161,6 @@
     if(!await ask(to === 'closed' ? 'Ukončit závod?' : 'Potvrdit výsledky?', to === 'closed' ? (riding ? 'Na trase je ještě ' + riding + ' jezdců, záznam jim skončí. ' : '') + 'Výsledky pak ještě můžeš opravit.' : 'Výsledky budou konečné a uvidí je všichni. Další data z telefonů už se nepřijmou.', to === 'closed' ? 'Ukončit závod' : 'Potvrdit výsledky')) return;
     await api(AR + '/state', { state:to }); await load(); toast(to === 'closed' ? 'Závod je ukončený.' : 'Výsledky jsou potvrzené.');
   }));
-  const start = () => load().catch(e => { const login = e.status === 401 || e.status === 403; $('v-list').innerHTML = '<p class="v-note">' + esc(login ? 'Vyhodnocení vidí jen admin. Přihlas se svým účtem.' : e.message) + '</p>' + (login ? '<a class="v-back" href="index.html?next=' + encodeURIComponent('vyhodnoceni.html?zavod=' + id) + '">Přihlásit se</a>' : ''); });
+  const start = () => load().catch(e => { const login = e.status === 401 || e.status === 403; $('v-list').innerHTML = '<p class="v-note">' + esc(login ? 'Vyhodnocení vidí jen moderátor a admin. Přihlas se svým účtem.' : e.message) + '</p>' + (login ? '<a class="v-back" href="index.html?next=' + encodeURIComponent('vyhodnoceni.html?zavod=' + id) + '">Přihlásit se</a>' : ''); });
   start(); setInterval(() => { if(race && race.state === 'open' && document.visibilityState === 'visible' && !play && !replay && !$('v-ask').open) load().catch(() => {}); }, 60000);
 })();

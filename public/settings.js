@@ -97,8 +97,8 @@
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'public/admin.css' + v; document.head.appendChild(l);
       const r = await fetch('public/admin-body.html' + v); if(!r.ok) throw new Error('Obsah Adminu se nepodařilo načíst.');
       $('a-main').innerHTML = await r.text();
-      await loadScript('public/thumb.js'); await loadScript('public/admin.js'); await loadScript('public/admin-zavod.js');
-      adminState = 'ready'; window.CendurAdminInit(me); window.CendurAdminZavod(me);
+      await loadScript('public/thumb.js'); await loadScript('public/admin.js');
+      adminState = 'ready'; window.CendurAdminInit(me);
     }catch(e){ adminState = ''; $('a-msg').textContent = e.message || 'Admin se nepodařilo načíst.'; }
   }
   document.getElementById('s-tabs').addEventListener('click', e => { const b = e.target.closest && e.target.closest('.s-tab'); if(b && location.hash !== '#' + b.dataset.tab) location.hash = b.dataset.tab; else if(b) route(); });

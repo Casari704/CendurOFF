@@ -915,7 +915,7 @@ try {
 }
 // Závody u akcí: závodníci z tabulky a jednorázové kódy
 try {
-  require('./races-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin });
+  require('./races-api').mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast });
 } catch (e) {
   console.error('Závody: modul se nepodařilo připojit:', e);
 }

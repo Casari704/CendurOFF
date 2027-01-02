@@ -1399,8 +1399,18 @@ window.addEventListener('cendur:ride', ev => {
   refreshRidden();
 });
 
+// detail závodu používá stejný panel jako detail trasy (public/race-flags.js)
+function openRacePanel(){
+  if(selectMode) setSelectMode(false);
+  closeDetail();
+  document.getElementById('detail-panel').classList.add('open');
+  if(isMobileViewport()) routeListEl.classList.add('collapsed');
+  syncMobilePanelTabs();
+  return document.getElementById('detail-inner');
+}
 async function openDetail(id){
   if(RACE) return;   // trasa závodu nemá detail
+  window.dispatchEvent(new Event('cendur:detail-close'));   // otevřený detail závodu nahradí trasa
   if(selectMode) setSelectMode(false);
   activeRouteId = id;
   setUrlRoute(id);
@@ -1801,6 +1811,7 @@ lightbox.addEventListener('touchend', (e)=>{
 
 function closeDetail(){
   lastDetailClose = Date.now();
+  window.dispatchEvent(new Event('cendur:detail-close'));
   closeLightbox();
   setUrlRoute(null);
   document.getElementById('detail-panel').classList.remove('open');
@@ -3804,6 +3815,7 @@ async function enterApp(){
       } });
     return;
   }
+  if(window.CendurRaceFlags) CendurRaceFlags.attach({ map, panel: openRacePanel, nav: () => navOn });
   if(rec.state==='idle' && currentUser) restoreRecording();
   if(pendingLinkId){
     const linked = pendingLinkId;
