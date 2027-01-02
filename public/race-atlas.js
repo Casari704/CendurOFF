@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------
 (function(){
   const id = Number(new URLSearchParams(location.search).get('zavod')) || 0; if(!id) return;
-  const { api, esc, km, dur } = window.CendurRaceRide, PAGE = 'zavod.html?id=' + id, LIVE_MS = 60000;
+  const { api, esc, km, dur, lapTime, diff } = window.CendurRaceRide, PAGE = 'zavod.html?id=' + id, LIVE_MS = 60000;
   document.body.classList.add('race-on');
   document.querySelector('main.mapwrap').insertAdjacentHTML('beforeend', '<div id="race-panel"></div><div id="race-card" hidden></div><div id="race-plan" hidden></div><button type="button" id="race-me" hidden>Zpět na mě</button><div class="z-hit" id="z-hit" role="alert" hidden></div><section id="race-start" hidden></section>');
   const $ = x => document.getElementById(x), panel = $('race-panel'), card = $('race-start');
@@ -139,20 +139,46 @@
     if(!R.active()) return '';
     if(!lastFixAt) return 'Hledám GPS…';
     if(S.netBad === 'login') return 'Přihlášení vypršelo. Jízda se dál ukládá v telefonu.';
-    return S.netBad ? 'Bez signálu. Jízda se ukládá v telefonu.' : '';
+    if(S.netBad) return 'Bez signálu. Jízda se ukládá v telefonu.';
+    if(!R.loop()) return '';
+    const n = R.laps().length; if(n && S.race.allow_repeat === false) return 'Kolo máš dojeté, klepni na Hotovo.';
+    return !n && !(S.est.now && S.est.now.t0) ? 'Kolo se začne měřit, až projedeš startem.' : '';
   }
   function drawPanel(full){
-    const on = R.active(), orient = R.orient(); panel.classList.toggle('open', on || !card.classList.contains('full'));
+    const on = R.active(), orient = R.orient(), loop = on && R.loop(); panel.classList.toggle('open', on || !card.classList.contains('full'));
     if(full || !panel.firstChild){
-      panel.innerHTML = '<div class="rp-row"><div class="rp-stats"><div><b id="rp-done"></b><span>' + (orient ? 'bodů' : 'trasy') + '</span></div>' + (on ? '<div><b id="rp-km"></b><span>km</span></div><div><b id="rp-time"></b><span>čas</span></div>' : '') + '</div>' +
+      panel.innerHTML = '<div class="rp-row"><div class="rp-stats"><div><b id="rp-done"></b><span>' + (orient ? 'bodů' : loop ? '<i id="rp-lap"></i>. kolo' : 'trasy') + '</span></div>' + (loop ? '<div><b id="rp-time"></b><span>čas kola</span></div><div><b id="rp-diff"></b><span>proti minulému</span></div>' : on ? '<div><b id="rp-km"></b><span>km</span></div><div><b id="rp-time"></b><span>čas</span></div>' : '') + '</div>' +
         '<div class="rp-btns"><button type="button" data-rp="list" aria-expanded="' + listOpen + '">' + (orient ? 'Body' : 'Víc') + ' <i>' + (listOpen ? '▴' : '▾') + '</i></button>' + (S.serverRide && S.serverRide.finished && !again() ? '' : '<button type="button" data-rp="plan">Plán</button>') + (on ? '<button type="button" class="rp-fin" data-rp="finish">Hotovo</button>' : '') + '</div></div><p id="rp-note" role="status"></p>' +
-        (listOpen ? '<div class="rp-list">' + (orient ? '<button type="button" data-rp="view">Ukázat všechny body</button><ul>' + S.race.points.map(p => Object.assign({ d:away(p) }, p)).sort((a, b) => S.hits.has(a.no) - S.hits.has(b.no) || (a.d || 0) - (b.d || 0) || a.no - b.no).map(p => '<li class="' + (S.hits.has(p.no) ? 'ok' : '') + '"><button type="button" data-rp="go" data-no="' + p.no + '"><i>' + (S.hits.has(p.no) ? '✓' : p.no) + '</i><span>' + esc(p.name) + '</span>' + (p.d != null && !S.hits.has(p.no) ? '<em>' + far(p.d) + '</em>' : '') + '</button></li>').join('') + '</ul>' : '') +
+        (listOpen ? '<div class="rp-list">' + (loop ? lapList() : '') + (orient ? '<button type="button" data-rp="view">Ukázat všechny body</button><ul>' + S.race.points.map(p => Object.assign({ d:away(p) }, p)).sort((a, b) => S.hits.has(a.no) - S.hits.has(b.no) || (a.d || 0) - (b.d || 0) || a.no - b.no).map(p => '<li class="' + (S.hits.has(p.no) ? 'ok' : '') + '"><button type="button" data-rp="go" data-no="' + p.no + '"><i>' + (S.hits.has(p.no) ? '✓' : p.no) + '</i><span>' + esc(p.name) + '</span>' + (p.d != null && !S.hits.has(p.no) ? '<em>' + far(p.d) + '</em>' : '') + '</button></li>').join('') + '</ul>' : '') +
           (S.race.state === 'open' ? '<label><input type="checkbox" data-rp="others"' + (showOthers ? ' checked' : '') + '> Ukázat ostatní jezdce</label>' + (showOthers && liveNote ? '<p>' + esc(liveNote) + '</p>' : '') : '') + (on ? '<button type="button" class="rp-quit" data-rp="quit">Odstoupit a nic neuložit</button>' : '') + '</div>' : '');
     }
     const set = (i, v) => { const e = $(i); if(e && e.textContent !== v) e.textContent = v; };
     set('rp-done', orient ? S.hits.size + '/' + S.race.points.length : Math.floor(S.est.percent || (S.me && S.me.result && S.me.result.percent) || 0) + ' %');
-    if(on){ set('rp-km', km(S.est.km)); set('rp-time', dur(Math.max(0, R.now() - S.ride.started) / 1000)); }
+    if(loop){
+      const w = S.est.now || { percent:0 }, d = w.delta, e = $('rp-diff');
+      set('rp-done', Math.floor(w.percent) + ' %'); set('rp-lap', String(R.laps().length + 1)); set('rp-time', w.t0 ? lapTime(Math.max(0, R.now() - w.t0) / 1000) : '–:––');
+      set('rp-diff', d == null ? '–' : diff(d)); e.className = d == null || !d ? '' : d < 0 ? 'fast' : 'slow'; lapCheck();
+    } else if(on){ set('rp-km', km(S.est.km)); set('rp-time', dur(Math.max(0, R.now() - S.ride.started) / 1000)); }
     const n = note(); set('rp-note', n); $('rp-note').hidden = !n;
+  }
+  // ---------- okruh: kola ----------
+  function lapList(){
+    const l = R.laps(); if(!l.length) return '<p>Kola se počítají sama, když projedeš startem. Do pořadí jde nejrychlejší.</p>'; const best = Math.min(...l);
+    return '<table class="rp-laps"><tbody>' + l.map((s, i) => '<tr' + (s === best ? ' class="best"' : '') + '><td>' + (i + 1) + '. kolo</td><td>' + lapTime(s) + '</td><td>' + (i ? diff(s - l[i - 1]) : '') + '</td><td>' + (s === best ? 'nejrychlejší' : '') + '</td></tr>').reverse().join('') + '</tbody></table>';
+  }
+  // okno po dojetí kola; počká, až je čas konečný, nebo jezdec u startu zastaví
+  let told = null, seenAt = 0;
+  const spoken = s => { const u = (n, a, b, c) => n + ' ' + (n === 1 ? a : n < 5 && n ? b : c), m = Math.floor(s / 60), x = s % 60; return [m && u(m, 'minutu', 'minuty', 'minut'), (x || !m) && u(x, 'sekundu', 'sekundy', 'sekund')].filter(Boolean).join(' '); };
+  function lapCheck(){
+    const l = R.laps(), n = l.length; if(told == null || n < told){ told = n; seenAt = 0; } if(n === told) return;
+    if(!seenAt) seenAt = Date.now(); if(!(S.est.now && S.est.now.ready) && Date.now() - seenAt < 6000) return;
+    told = n; seenAt = 0; const s = l[n - 1], d = n > 1 ? s - l[n - 2] : null, top = n > 1 && s < Math.min(...l.slice(0, -1)), h = $('z-hit');
+    const word = d == null ? '' : d ? 'O ' + spoken(Math.abs(d)) + (d < 0 ? ' rychlejší' : ' pomalejší') : 'Stejně rychlé';
+    h.className = 'z-hit lap' + (d == null || !d ? '' : d < 0 ? ' fast' : ' slow'); h.style.top = Math.round(panel.getBoundingClientRect().bottom + 8) + 'px';
+    h.innerHTML = '<small>' + n + '. kolo</small>' + lapTime(s) + '<span>' + (word ? word + (d ? ' než minulé' : ' jako minulé') : 'Další kolo už se měří.') + '</span>' + (d == null ? '' : '<em>' + (top ? 'Tvoje nejrychlejší kolo' : 'Nejrychlejší zatím ' + lapTime(Math.min(...l))) + '</em>');
+    h.hidden = false; clearTimeout(onHits.h); onHits.h = setTimeout(() => { h.hidden = true; }, 9000); drawPanel(true);
+    try{ navigator.vibrate && navigator.vibrate([250, 120, 250]); }catch(e){}
+    try{ window.CendurSound.announce('gentle', n + '. kolo za ' + spoken(s) + '.' + (word ? ' ' + word + '.' : '')); }catch(e){}
   }
   function drawCard(){
     const r = S.race, on = R.active(), more = again(), can = r.joined && r.state === 'open' && (more || !S.serverRide && !(S.ride && !S.ride.cancel && (S.ride.finishedAt || S.ride.ended))), other = r.state === 'open' && S.serverRide && !S.serverRide.finished && !on && !(S.ride && S.ride.finishedAt);
@@ -160,7 +186,7 @@
     const back = '<a class="rs-back" href="' + PAGE + '">‹ Zpět na závod</a>';
     card.innerHTML = can && cardSmall ? '<div class="rs-row">' + back + '<button type="button" class="primary-btn" data-rs="open">' + (more ? 'Jet znovu' : 'Start závodu') + '</button></div>' :
       can ? '<div class="rs-row">' + back + '<button type="button" class="rs-sec" data-rs="map">Prohlédnout mapu</button></div><h2>' + esc(r.title) + '</h2>' + (more ? '<p class="rs-more"><b>Jedeš znovu.</b> Dosavadní výsledek ti zůstane, počítá se ten lepší.</p>' : '') +
-        '<p>' + (R.orient() ? 'Projeď všechny body v libovolném pořadí, cestu si hledáš sám. Vyhrává nejmíň kilometrů. Bez všech bodů nebudeš v pořadí.' : 'Projeď trasu podle čáry v mapě. Dokončeno máš od ' + r.min_percent + ' %.' + (r.timed ? ' Pořadí je podle času od Startu po Hotovo.' : '')) + '</p>' +
+        '<p>' + (R.orient() ? 'Projeď všechny body v libovolném pořadí, cestu si hledáš sám. Vyhrává nejmíň kilometrů. Bez všech bodů nebudeš v pořadí.' : 'Projeď trasu podle čáry v mapě. Dokončeno máš od ' + r.min_percent + ' %.' + (R.loop() ? r.allow_repeat === false ? ' Je to okruh: měří se jedno kolo, od průjezdu startem do dalšího průjezdu.' : ' <b>Je to okruh, jeď kolik kol chceš.</b> Kola se měří sama při průjezdu startem a do pořadí jde nejrychlejší.' : r.timed ? ' Pořadí je podle času od Startu po Hotovo.' : '')) + '</p>' +
         '<p class="rs-warn"><b>Nech rozsvícený displej a tuhle stránku otevřenou,</b> jinak se body neuznají. Dej telefon na nabíječku.</p>' +
         '<form id="race-form"><label><input type="checkbox" name="rules" required><span>Dodržím předpisy, pojedu jen tam, kam se smí, a za jízdy nebudu klepat do telefonu.</span></label>' +
         '<label><input type="checkbox" name="location" required><span>Souhlasím, že ' + (r.live_public ? 'kdokoli na webu' : 'ostatní závodníci') + ' během jízdy uvidí moji přibližnou polohu se zpožděním 5 minut. Pořadatel ji vidí přesně a hned. Sdílení skončí po klepnutí na Hotovo nebo po ukončení závodu.</span></label>' +
@@ -190,7 +216,7 @@
   });
   panel.addEventListener('click', ev => {
     const b = ev.target.closest('button[data-rp]'); if(!b) return;
-    if(b.dataset.rp === 'list'){ listOpen = !listOpen; drawPanel(true); }
+    if(b.dataset.rp === 'list'){ listOpen = !listOpen; if(listOpen) $('z-hit').hidden = true; drawPanel(true); }
     else if(b.dataset.rp === 'go'){ const p = S.race.points.find(x => x.no === Number(b.dataset.no)); listOpen = false; drawPanel(true); A.look([p.lat, p.lon]); openPoint(p.no); }
     else if(b.dataset.rp === 'plan') planMode(!planOn);
     else if(b.dataset.rp === 'view'){ listOpen = false; drawPanel(true); viewAll(); }
@@ -199,10 +225,11 @@
   });
   panel.addEventListener('change', ev => { if(ev.target.dataset.rp !== 'others') return; showOthers = ev.target.checked; liveNote = ''; others.clearLayers(); if(showOthers) drawOthers(); else drawPanel(true); });
   function finish(){
-    const miss = R.orient() ? S.race.points.length - S.hits.size : Math.floor(S.est.percent || 0) < S.race.min_percent, rep = S.race.allow_repeat;
-    window.CendurHeader.ask({ title:miss ? 'Ukončit jízdu?' : 'Jsi v cíli?', msg:(R.orient() ? 'Máš ' + S.hits.size + ' z ' + S.race.points.length + ' bodů. ' + (miss ? 'Bez všech bodů nebudeš v pořadí. ' : '') : 'Projeto máš ' + Math.floor(S.est.percent || 0) + ' % trasy. ') + 'Záznam tím skončí.' + (rep ? ' Závod pak můžeš jet znovu, počítá se nejlepší výsledek.' : ''), choices:[
+    const loop = R.loop(), l = loop ? R.laps() : [];
+    const miss = loop ? !l.length : R.orient() ? S.race.points.length - S.hits.size : Math.floor(S.est.percent || 0) < S.race.min_percent, rep = S.race.allow_repeat;
+    window.CendurHeader.ask({ title:miss || loop ? 'Ukončit jízdu?' : 'Jsi v cíli?', msg:(R.orient() ? 'Máš ' + S.hits.size + ' z ' + S.race.points.length + ' bodů. ' + (miss ? 'Bez všech bodů nebudeš v pořadí. ' : '') : loop ? (l.length ? 'Dojetých kol: ' + l.length + ', nejrychlejší ' + lapTime(Math.min(...l)) + '. Rozjeté kolo se nezapočítá. ' : 'Ještě nemáš celé kolo. Platí, až znovu projedeš startem. ') : 'Projeto máš ' + Math.floor(S.est.percent || 0) + ' % trasy. ') + 'Záznam tím skončí.' + (rep ? ' Závod pak můžeš jet znovu, počítá se nejlepší výsledek.' : ''), choices:[
       ...(miss ? [{ label:'Jedu dál', cls:'atlas', fn:() => {} }] : []),
-      { label:miss ? 'Ukončit a uložit výsledek' : 'Hotovo, jsem v cíli', cls:miss ? 'rb' : 'atlas', fn:async () => { toast('Ukládám jízdu…', 8000); const done = R.finish(); A.nav(false); await Promise.race([done, new Promise(ok => setTimeout(ok, 8000))]); leave(); } },
+      { label:miss ? 'Ukončit a uložit výsledek' : loop ? 'Hotovo, uložit kola' : 'Hotovo, jsem v cíli', cls:miss ? 'rb' : 'atlas', fn:async () => { toast('Ukládám jízdu…', 8000); const done = R.finish(); A.nav(false); await Promise.race([done, new Promise(ok => setTimeout(ok, 8000))]); leave(); } },
       miss ? { label:'Odstoupit a nic neuložit', cls:'no', fn:quit } : { label:'Jedu dál', cls:'no', fn:() => {} } ] });
   }
   // odstoupení: omyl hned po startu se zruší rovnou, u rozjeté jízdy se ještě zeptá
@@ -222,7 +249,7 @@
   function onHits(fresh, all){
     drawn = JSON.stringify([[...S.hits], S.race.state, R.active()]); drawTask(fresh[fresh.length - 1]); drawPanel(true);
     const title = fresh.length > 1 ? 'Body ' + fresh.join(', ') + ' splněny' : 'Bod ' + fresh[0] + ' splněn', h = $('z-hit');
-    h.innerHTML = '✓ ' + title + '<span>' + (all ? 'Máš všechny body! V cíli klepni na Hotovo.' : S.hits.size + ' z ' + S.race.points.length) + '</span>'; h.hidden = false;
+    h.className = 'z-hit'; h.style.top = ''; h.innerHTML = '✓ ' + title + '<span>' + (all ? 'Máš všechny body! V cíli klepni na Hotovo.' : S.hits.size + ' z ' + S.race.points.length) + '</span>'; h.hidden = false;
     clearTimeout(onHits.h); onHits.h = setTimeout(() => { h.hidden = true; }, all ? 9000 : 5000);
     try{ navigator.vibrate && navigator.vibrate([250, 120, 250]); }catch(e){}
     try{ window.CendurSound.announce('gentle', all ? 'Máš všechny body.' : title); }catch(e){}

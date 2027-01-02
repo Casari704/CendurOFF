@@ -12,6 +12,10 @@
   const km = v => (+v || 0).toFixed(1).replace('.', ',');
   const dur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(Math.floor(s) % 60).padStart(2, '0');
 
+  // čas kola: 2:31, nad hodinu 1:02:31
+  const lapTime = s => s >= 3600 ? dur(s) : Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
+  const diff = s => s ? (s < 0 ? '−' : '+') + (Math.abs(s) < 60 ? Math.abs(s) + ' s' : lapTime(Math.abs(s))) : '0 s';
+
   // chyba bez status = není signál
   async function api(url, body, method, ms){
     const o = { credentials:'include', headers:{}, method:method || (body ? 'POST' : 'GET') };
@@ -32,6 +36,9 @@
     const raceId = o.raceId, S = { user:null, race:null, ride:null, serverRide:null, me:null, pts:[], hits:new Set(), est:{ km:0, percent:0 }, netBad:'' };
     const changed = () => { if(o.onChange) o.onChange(); };
     const orient = () => S.race.type === 'orientacni';
+    let loopOf = null, loopIs = false;
+    const loop = () => { const r = S.race && S.race.route_points || null; if(r !== loopOf){ loopOf = r; loopIs = !!r && Score.isLoop(r); } return loopIs; };   // trasa je okruh, počítají se kola
+    const laps = () => (S.est.laps || []).slice(0, S.race.allow_repeat === false ? 1 : undefined).map(l => Math.round((l[1] - l[0]) / 1000));   // časy dojetých kol v s
     const now = () => Date.now() + (S.ride ? S.ride.offset || 0 : 0);   // čas serveru, hodiny telefonu můžou jít špatně
     const active = () => running(S.ride);
     let scoreAt = 0, gone = false;
@@ -100,7 +107,7 @@
     // odhad z celé stopy; u dlouhé jízdy se počítá řidčeji, ať telefon nebrzdí
     function rescore(force){
       const t = Date.now(); if(!force && t < scoreAt) return;
-      S.est = Score.score(S.pts, { points:S.race.points, route:S.race.route_points }); S.est.hits.forEach(h => S.hits.add(h[0]));
+      S.est = Score.score(S.pts, { points:S.race.points, route:S.race.route_points, min_percent:S.race.min_percent }); S.est.hits.forEach(h => S.hits.add(h[0]));
       scoreAt = Date.now() + Math.max(3000, (Date.now() - t) * 30);
     }
     async function begin(takeover){
@@ -143,9 +150,9 @@
     }
     async function end(why){ const was = active(); S.ride.ended = true; await Store.save(S.ride).catch(() => {}); if(was && o.onEnd) o.onEnd(why); await refresh().catch(() => {}); }
 
-    return { S, open, load, refresh, fix, begin, finish, cancel, send, active, orient, now };
+    return { S, open, load, refresh, fix, begin, finish, cancel, send, active, orient, loop, laps, now };
   }
   // rozjetá jízda uložená v tomto telefonu
   async function current(userId){ return (await Store.rides().catch(() => [])).find(r => running(r) && (!userId || r.userId === userId)) || null; }
-  window.CendurRaceRide = { create, current, api, esc, km, dur };
+  window.CendurRaceRide = { create, current, api, esc, km, dur, lapTime, diff };
 })();
