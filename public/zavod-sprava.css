@@ -51,3 +51,5 @@ table.a-t{width:100%;border-collapse:collapse;font-size:var(--fs-sm);}
 #rc-state-btns .a-btn.big{min-height:46px;font-size:var(--fs-md);font-weight:700;} .rc-lock{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-left:6px solid #FF6600;background:#FFF0E5;padding:8px 12px;margin:0 0 10px;} .rc-lock .a-btn{margin:0;}
 #rc-board td:last-child,#rc-board th:last-child{position:sticky;right:0;background:#fff;} #rc-board tr.rc-on td:last-child{background:#FFE3CF;}
 .rc-box textarea{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit;resize:vertical;} .rc-desc{display:grid;gap:4px;font-weight:600;margin:0 0 10px;} .rc-box textarea{font-weight:400;}
+
+#rc-points input.bad{border:2px solid #B3261E;background:#FBE9E7;} #rc-pt-note{margin:8px 4px;} #rc-pt-note.rc-pt-bad{padding:8px 10px;border-left:6px solid #B3261E;background:#FBE9E7;color:#B3261E;font-weight:700;}

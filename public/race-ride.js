@@ -7,7 +7,7 @@
 (function(){
   const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz';
   const Store = window.CendurRaceStore, Score = window.CendurRaceScore;
-  const MAX_ACC = 80, MIN_STEP = 8;
+  const MAX_ACC = 80, MIN_STEP = 8, FINE_STEP = 3;   // m – u bodů do 20 m se ukládá hustěji, jinak by otočka u bodu mohla chybět
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const km = v => (+v || 0).toFixed(1).replace('.', ',');
   const dur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(Math.floor(s) % 60).padStart(2, '0');
@@ -36,6 +36,7 @@
     const raceId = o.raceId, S = { user:null, race:null, ride:null, serverRide:null, me:null, pts:[], hits:new Set(), est:{ km:0, percent:0 }, netBad:'' };
     const changed = () => { if(o.onChange) o.onChange(); };
     const orient = () => S.race.type === 'orientacni';
+    const step = () => (S.race.points || []).some(p => p.radius < 20) ? FINE_STEP : MIN_STEP;
     let loopOf = null, loopIs = false;
     const loop = () => { const r = S.race && S.race.route_points || null; if(r !== loopOf){ loopOf = r; loopIs = !!r && Score.isLoop(r); } return loopIs; };   // trasa je okruh, počítají se kola
     const laps = () => (S.est.laps || []).slice(0, S.race.allow_repeat === false ? 1 : undefined).map(l => Math.round((l[1] - l[0]) / 1000));   // časy dojetých kol v s
@@ -94,7 +95,7 @@
     function fix(pos){
       const c = pos.coords; if(!active() || c.accuracy > MAX_ACC) return false;
       const p = [now(), +c.latitude.toFixed(6), +c.longitude.toFixed(6), Math.round(c.accuracy)], last = S.pts[S.pts.length - 1];
-      if(last && metres(last, p) < MIN_STEP && p[0] - last[0] < 60000) return false;
+      if(last && metres(last, p) < step() && p[0] - last[0] < 60000) return false;
       S.pts.push(p);
       Store.add(S.ride.key, p).catch(() => o.toast('Telefon nemá místo na uložení jízdy. Uvolni paměť.', 9000));
       if(orient()) newHits(Score.score(last ? [last, p] : [p], { points:S.race.points }).hits.map(h => h[0]));
