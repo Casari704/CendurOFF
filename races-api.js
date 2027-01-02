@@ -122,7 +122,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       if (seen.has(x.no)) return { error: 'Číslo bodu ' + x.no + ' je v závodě dvakrát.' };
       if (!x.name) return { error: 'Bod ' + x.no + ' nemá název.' };
       if (typeof x.lat !== 'number' || typeof x.lon !== 'number' || !(Math.abs(x.lat) <= 90) || !(Math.abs(x.lon) <= 180)) return { error: 'Bod ' + x.no + ' nemá platnou polohu.' };
-      if (!Number.isInteger(x.radius) || x.radius < 5 || x.radius > 500) return { error: 'Bod ' + x.no + ': do metrů zadej celé číslo 5 až 500.' };
+      if (!Number.isInteger(x.radius) || x.radius < 5 || x.radius > 500) return { error: 'Bod ' + x.no + ': uznat jde na 5 až 500 m od bodu (celé číslo).' };
       seen.add(x.no); points.push(x);
     }
     return { points };

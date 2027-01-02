@@ -85,7 +85,7 @@
   // bod se špatnou hodnotou se označí přímo v tabulce; vrátí první z nich
   function badPoint(){
     const bad = p => !String(p.name).trim() ? 'name' : !Number.isInteger(p.radius) || p.radius < 5 || p.radius > 500 ? 'radius' : null, ori = race.type === 'orientacni' && race.state === 'draft'; let first = null;
-    $('rc-points').querySelectorAll('tr[data-i]').forEach(tr => { const p = pts[tr.dataset.i], f = ori && p && bad(p); tr.querySelectorAll('input').forEach(x => { const on = !!f && x.dataset.f === f; x.classList.toggle('bad', on); x.setAttribute('aria-invalid', on); if(on && !first) first = { input:x, text:'Bod ' + p.no + ': ' + (f === 'name' ? 'doplň název.' : 'do metrů zadej celé číslo 5 až 500.') }; }); });
+    $('rc-points').querySelectorAll('tr[data-i]').forEach(tr => { const p = pts[tr.dataset.i], f = ori && p && bad(p); tr.querySelectorAll('input').forEach(x => { const on = !!f && x.dataset.f === f; x.classList.toggle('bad', on); x.setAttribute('aria-invalid', on); if(on && !first) first = { input:x, text:'Bod ' + p.no + ': ' + (f === 'name' ? 'doplň název.' : 'uznat jde na 5 až 500 m od bodu.') }; }); });
     const n = $('rc-pt-note'); if(n){ const tiny = ori ? pts.filter(p => p.radius >= 5 && p.radius < 15).map(p => p.no) : []; n.className = first ? 'rc-pt-bad' : 'a-note'; n.textContent = first ? first.text : tiny.length ? 'Bod' + (tiny.length > 1 ? 'y ' : ' ') + tiny.join(', ') + ': GPS v telefonu se běžně plete o 3 až 10 m, takže se průjezd nemusí vždy uznat. Spolehlivější je aspoň 15 m.' : ''; n.hidden = !n.textContent; }
     return first;
   }
@@ -164,11 +164,11 @@
   function pointsChanged(){ renumber(); snap(); setDirty(true); renderPoints(); drawMap(); }
   function renderPoints(){
     $('rc-t-edit').textContent = race.type === 'orientacni' ? pts.length + (pts.length === 1 ? ' bod' : pts.length > 1 && pts.length < 5 ? ' body' : ' bodů') : '';
-    if(race.type === 'orientacni' && race.state === 'draft') $('rc-map-hint').textContent = insertAt == null ? 'Klepnutím do mapy přidáš bod na konec, tažením ho posuneš. Tlačítkem + vložíš nový bod před vybraný. Pořadí změníš přepsáním čísla.' : 'Klepni do mapy, kde má být nový bod. Dostane číslo ' + (insertAt + 1) + ' a další se posunou.';
+    if(race.type === 'orientacni' && race.state === 'draft') $('rc-map-hint').textContent = insertAt == null ? 'Klepnutím do mapy přidáš bod na konec, tažením ho posuneš. Tlačítkem + vložíš nový bod před vybraný. Pořadí změníš přepsáním čísla. Oranžový kroužek ukazuje, jak blízko musí jezdec dojet, aby se bod uznal.' : 'Klepni do mapy, kde má být nový bod. Dostane číslo ' + (insertAt + 1) + ' a další se posunou.';
     $('rc-map-hint').classList.toggle('rc-arm', insertAt != null);
     if(race.type === 'trasa') return;
     const ro = race.state === 'draft' ? '' : ' disabled';
-    $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Číslo</th><th>Název</th><th title="Na jakou vzdálenost se bod uzná">Do metrů</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
+    $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Číslo</th><th>Název</th><th title="Jak blízko k bodu musí jezdec dojet, aby se uznal">Uznat do (m)</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
       '<tr data-i="' + i + '"><td><input data-f="no" aria-label="Číslo bodu" type="number" min="1" max="9999" value="' + esc(p.no) + '"' + ro + '></td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="5" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show" title="Ukázat v mapě" aria-label="Ukázat v mapě">◎</button>' +
       (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '" title="Vložit nový bod před tenhle" aria-label="Vložit nový bod před tenhle">+</button><button class="a-btn red" type="button" data-pt="del" title="Smazat bod" aria-label="Smazat bod">×</button>') + '</td></tr>').join('') + '</tbody></table></div><p id="rc-pt-note" role="status" hidden></p>'; badPoint();
   }
