@@ -139,6 +139,9 @@ body:not(.ride-ui) #locate-controls #rec-btn:not(.rec-on):not(.rec-paused){paddi
 body:not(.ride-ui) #rec-btn .map-btn-label{font-size:var(--fs-lg);}
 .nav-grid .nav-issue,.map-btn.nav-issue{background:#D0021B;color:#fff;} .map-btn.nav-issue:hover{background:#A80016;}
 .panel-tab{background:#0E3B2A;color:#fff;border:0;} .panel-tab:hover{background:#17503A;color:#fff;}
+/* v5.331: svislý nápis TRASY větší a vzdušnější */
+#route-list-tab .tab-txt{font-size:18px;letter-spacing:.16em;padding-top:.16em;}
+#route-list.collapsed #route-list-tab{min-height:104px;}
 #route-list,#detail-panel,#pl-panel{border-color:#0E3B2A;}
 #route-list h2{font-size:var(--fs-xl);}
 .route-item:hover,.layer-opt:hover{background:#FFF0E5;}
