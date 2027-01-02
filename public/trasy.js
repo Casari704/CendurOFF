@@ -110,14 +110,15 @@
   }
   function card(r){
     const ty = TYPES[typeOf(r)];
-    const rating = r.rating_count > 0 ? '<div><span>Hodnocení</span><b>★ ' + num(r.rating_avg) + ' <small>(' + r.rating_count + ')</small></b></div>' : '';
+    const rating = r.rating_count > 0 ? '<span>Hodnocení: <b>★ ' + num(r.rating_avg) + '</b> (' + r.rating_count + ')</span>' : '';
     const media = r.thumb_id ? '<img class="tr-c-img" loading="lazy" alt="" src="' + API + '/api/photos/' + r.thumb_id + '/thumb">' : r.shape ? shapeBox(r.shape, ty.color) : '';
-    return '<a class="tr-card" href="#trasy/' + r.id + '"><div class="tr-c-info">' +
-      '<div class="tr-c-top">' + (window.CendurDiff ? CendurDiff.img(typeOf(r)) : '<span class="tr-dot" style="background:' + ty.color + '"></span>') + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</div>' +
+    // v5.333: stejná stavba jako karta aktuality – obrázek vlevo, název, řádky údajů
+    return '<a class="tr-card" href="#trasy/' + r.id + '">' + media + '<div class="tr-c-info">' +
       '<div class="tr-c-name">' + esc(r.name) + '</div>' +
-      '<div class="tr-c-stats"><div><span>Vzdálenost</span><b>' + num(r.distance_km) + ' km</b></div>' +
-        (r.elev_gain_m != null ? '<div><span>Převýšení +</span><b>' + Math.round(r.elev_gain_m) + ' m</b></div>' : '') + rating + '</div>' +
-      '<div class="tr-c-by"><span>Autor</span><b>' + esc(r.owner_display) + '</b></div></div>' + media +
+      '<div class="tr-c-l tr-c-type">' + (window.CendurDiff ? CendurDiff.img(typeOf(r)) : '<span class="tr-dot" style="background:' + ty.color + '"></span>') + '<span>' + ty.label + (r.scope === 'personal' ? ' · soukromá' : '') + (r.regions && r.regions.length ? ' · ' + r.regions.map(k => KRAJE[k] || k).join(', ') : '') + '</span></div>' +
+      '<div class="tr-c-l"><span>Délka: <b>' + num(r.distance_km) + ' km</b></span>' +
+        (r.elev_gain_m != null ? '<span>Převýšení: <b>' + Math.round(r.elev_gain_m) + ' m</b></span>' : '') + rating + '</div>' +
+      '<div class="tr-c-l"><span>Autor: <b>' + esc(r.owner_display) + '</b></span></div></div>' +
     '</a>';
   }
   async function loadList(reset){
