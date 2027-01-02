@@ -74,7 +74,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       if (to.t < from.t) return { error: 'Konec závodu nemůže být před začátkem.' };
       if (to.t < Date.now() - 2 * 864e5) return { error: 'Datum je v minulosti.' };
       if (from.t > Date.now() + 5 * 366 * 864e5) return { error: 'Datum může být nejvýš 5 let dopředu.' };
-      if (to.t - from.t > 60 * 864e5) return { error: 'Závod může trvat nejvýš 60 dní.' };
+      if (to.t > new Date(from.t).setUTCFullYear(new Date(from.t).getUTCFullYear() + 1)) return { error: 'Závod může trvat nejvýš 12 měsíců.' };
     }
     return { from: from.s, to: to.s, place, description };
   }
