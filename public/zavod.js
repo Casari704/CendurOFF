@@ -11,6 +11,9 @@
   async function busy(btn, fn){ if(btn.disabled) return; btn.disabled = true; try{ await fn(); }catch(e){ toast(e.message, 6000); } btn.disabled = false; }
   const day = s => s ? s.split('-').reverse().map(Number).join('. ') : '';
   const days = r => day(r.date_from) + (r.date_to && r.date_to !== r.date_from ? ' až ' + day(r.date_to) : '');
+  // typ závodu se vynechá, když už je v názvu závodu nebo akce („Orientační závod · Orientační závod Cendurko“)
+  const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const about = r => [[r.title, r.event_title].some(x => plain(x).includes(plain(TYPE[r.type]))) ? '' : TYPE[r.type], plain(r.event_title) === plain(r.title) ? '' : 'Akce: ' + r.event_title, days(r)].filter(Boolean).join(' · ');
   const chip = s => '<span class="z-chip z-' + s + '">' + STATE[s] + '</span>';
   const failed = (e, back) => { root.innerHTML = '<section class="z-card"><p>' + esc(e.message) + '</p><button class="z-sec" type="button" data-do="retry">Zkusit znovu</button>' + (back ? ' <a class="z-sec" href="#zavody">Všechny závody</a>' : '') + '</section>'; };
 
@@ -25,7 +28,7 @@
     const run = await window.CendurRaceRide.current(), order = { open:0, draft:1, closed:2, confirmed:3 };
     all.sort((a, b) => order[a.state] - order[b.state] || (b.joined - a.joined));
     root.innerHTML = (run ? '<section class="z-card z-run"><p><b>Máš rozjetý závod ' + esc(run.race.title) + '.</b></p><a class="primary-btn z-big z-link" href="index.html?zavod=' + run.raceId + '">Zpátky na trasu</a></section>' : '') +
-      (all.length ? '<div class="z-list">' + all.map(r => '<a class="z-card z-item" href="#zavody/' + r.id + '"><div><b>' + esc(r.title) + '</b><span>' + TYPE[r.type] + ' · ' + esc(r.event_title) + ' · ' + days(r) + '</span><span>Přihlášených jezdců: ' + r.entries + (r.joined ? ' · <strong>jsi přihlášený</strong>' : '') + '</span></div>' + chip(r.state) + '</a>').join('') + '</div>' : '<p class="k-empty">Zatím tu žádný závod není.</p>');
+      (all.length ? '<div class="z-list">' + all.map(r => '<a class="z-card z-item" href="#zavody/' + r.id + '"><div><b>' + esc(r.title) + '</b><span>' + esc(about(r)) + '</span><span>Přihlášených jezdců: ' + r.entries + (r.joined ? ' · <strong>jsi přihlášený</strong>' : '') + '</span></div>' + chip(r.state) + '</a>').join('') + '</div>' : '<p class="k-empty">Zatím tu žádný závod není.</p>');
   }
   async function openRace(n){
     const r0 = window.CendurRaceRide.create({ raceId, toast, guest:true, onChange:() => { if(n === turn && R && S.race) render(); }, onReset:() => { if(n === turn) show(raceId); } });
@@ -39,7 +42,7 @@
   function render(){
     const race = S.race;
     $('z-title').textContent = race.title;
-    $('z-sub').innerHTML = chip(race.state) + ' ' + esc(TYPE[race.type] + ' · ' + race.event_title + ' · ' + days(race) + (race.start_no ? ' · startovní číslo ' + race.start_no : '')) + (S.user && S.user.role === 'admin' ? '<span class="z-adm"><a class="z-sec" href="vyhodnoceni.html?zavod=' + raceId + '">Vyhodnocení</a> <a class="z-sec" href="nastaveni.html?zavod=' + raceId + '#admin">Upravit závod</a></span>' : '');
+    $('z-sub').innerHTML = chip(race.state) + ' ' + esc(about(race) + (race.start_no ? ' · startovní číslo ' + race.start_no : '')) + (S.user && S.user.role === 'admin' ? '<span class="z-adm"><a class="z-sec" href="vyhodnoceni.html?zavod=' + raceId + '">Vyhodnocení</a> <a class="z-sec" href="nastaveni.html?zavod=' + raceId + '#admin">Upravit závod</a></span>' : '');
     const html = step(); if(html !== shown){ shown = html; $('z-step').innerHTML = html; }   // rozepsaný formulář se zbytečně nepřepíše
     drawPoints();
   }
