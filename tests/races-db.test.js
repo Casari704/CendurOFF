@@ -185,6 +185,9 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     const mod = (await login('mod@x.cz', 'heslo')).data.token, far = new Date(Date.now() + 4 * 365 * 864e5).toISOString().slice(0, 10);
     const mk = b => call('POST', '/api/admin/races', mod, { title: 'Daleký závod', type: 'orientacni', place: 'Benešov', ...b });
     assert.strictEqual((await mk({ dateFrom: '2099-01-01' })).code, 400);
+    const plus = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCFullYear(x.getUTCFullYear() + 1); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const long = await mk({ dateFrom: far, dateTo: plus(far, 1) }); assert.deepStrictEqual([long.code, long.data.error], [400, 'Závod může trvat nejvýš 12 měsíců.']);
+    const year = await mk({ dateFrom: far, dateTo: plus(far, 0) }); assert.strictEqual(year.code, 201); await q('DELETE FROM races WHERE id = $1', [year.data.id]);
     const r = await mk({ dateFrom: far }); assert.strictEqual(r.code, 201);
     const id = r.data.id, b = '/api/admin/races/' + id, st = (who, x) => call('POST', b + '/state', who, x), ev = async () => (await call('GET', '/api/races/' + id)).data;
     const points = [{ no: 1, name: 'A', lat: 49.91234, lon: 18.1, radius: 35 }, { no: 2, name: 'B', lat: 49.91234, lon: 18.12, radius: 35 }];
