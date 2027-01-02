@@ -14,10 +14,10 @@
     b.id = 'pwa-update';
     b.setAttribute('role', 'status');
     b.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5000;display:flex;align-items:center;gap:10px;' +
-      'background:#172218;color:#EFEAD8;border:2px solid #C79A3E;border-radius:7px;padding:8px 10px 8px 14px;font:600 14px Roboto,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw;';
+      'background:#0E3B2A;color:#F7F3E3;border:2px solid #FF6600;border-radius:0;padding:8px 10px 8px 14px;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw;';
     b.innerHTML = '<span>Je dostupná nová verze CendurOFF.</span>' +
-      '<button type="button" id="pwa-update-go" style="border:0;border-radius:4px;background:#C79A3E;color:#172218;font:800 14px \'Exo 2\',sans-serif;padding:8px 12px;cursor:pointer">Obnovit</button>' +
-      '<button type="button" id="pwa-update-x" aria-label="Později" style="border:0;background:none;color:#EFEAD8;font-size:18px;cursor:pointer;padding:4px 6px">×</button>';
+      '<button type="button" id="pwa-update-go" style="border:0;border-radius:0;background:#FF6600;color:#0E3B2A;font:800 14px \'Anton\',sans-serif;padding:8px 12px;cursor:pointer">Obnovit</button>' +
+      '<button type="button" id="pwa-update-x" aria-label="Později" style="border:0;background:none;color:#F7F3E3;font-size:18px;cursor:pointer;padding:4px 6px">×</button>';
     document.body.appendChild(b);
     document.getElementById('pwa-update-go').addEventListener('click', e => {
       e.target.textContent = 'Načítám…'; e.target.disabled = true;

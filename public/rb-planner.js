@@ -126,7 +126,7 @@ function drawRoute(fit){
   if(routeLine) map.removeLayer(routeLine);
   if(routeHit) map.removeLayer(routeHit);
   const ll = R.lat.map((la, i) => [la, R.lon[i]]);
-  routeLine = L.polyline(ll, { color:'#4F7048', weight:6, opacity:.95 }).addTo(map);
+  routeLine = L.polyline(ll, { color:'#FF6600', weight:6, opacity:.95 }).addTo(map);
   window.CendurMaps && CendurMaps.casing(map, routeLine, 399);
   // širší neviditelná čára pro snadné klikání
   routeHit = L.polyline(ll, { color:'#000', weight:22, opacity:0, bubblingMouseEvents:false }).addTo(map);

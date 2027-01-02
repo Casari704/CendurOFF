@@ -1859,7 +1859,7 @@ function restoreDraft(){
       document.body.classList.remove('auth-pending');
       document.getElementById('app-screen').innerHTML =
         '<div style="margin:auto;max-width:420px;padding:32px;text-align:center;font-family:Roboto,sans-serif">' +
-        '<h2 style="font-family:\'Exo 2\',sans-serif">Přihlášení se nepodařilo ověřit</h2>' +
+        '<h2 style="font-family:\'Barlow\',sans-serif">Přihlášení se nepodařilo ověřit</h2>' +
         '<p>Server teď neodpovídá nebo prohlížeč blokuje přihlašovací cookie. Zkus to prosím za chvíli znovu.</p>' +
         '<p><a href="index.html?atlas=1">Přejít do Atlasu</a></p></div>';
       return;

@@ -6,32 +6,32 @@
 <title>CendurOFF Přehled tras</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#172218">
+<meta name="theme-color" content="#0E3B2A">
 <link rel="icon" type="image/png" sizes="192x192" href="public/img/icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.323">
-<link rel="stylesheet" href="public/theme.css?v=5.323">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="public/style.css?v=5.324">
+<link rel="stylesheet" href="public/theme.css?v=5.324">
 <style>
   html,body{height:100%;margin:0;}
-  body{display:flex;flex-direction:column;background:#E9E2CB;font-family:'Exo 2',system-ui,sans-serif;color:#1E2A1E;}
-  .pv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;background:linear-gradient(180deg,#1B2A1E,#121C14);color:#E6EBDD;font-size:var(--fs-sm);}
-  .pv-bar label{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-sm);color:#E6EBDD;font-weight:600;}
-  .pv-bar select{width:auto;margin:0;font:inherit;font-size:var(--fs-sm);padding:4px 8px;border:1px solid #C79A3E;border-radius:var(--r-sm);background:#FBF8EE;color:#1E2A1E;}
+  body{display:flex;flex-direction:column;background:#EDEDED;font-family:'Anton',system-ui,sans-serif;color:#12291F;}
+  .pv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;background:#17503A;color:#E4EDE8;font-size:var(--fs-sm);}
+  .pv-bar label{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-sm);color:#E4EDE8;font-weight:600;}
+  .pv-bar select{width:auto;margin:0;font:inherit;font-size:var(--fs-sm);padding:4px 8px;border:1px solid #FF6600;border-radius:var(--r-sm);background:#FFFFFF;color:#12291F;}
   .pv-bar input[type=checkbox]{width:auto;margin:0;}
-  .pv-btn{font:inherit;font-size:var(--fs-sm);font-weight:700;padding:5px 12px;border:1px solid #C79A3E;border-radius:var(--r-sm);background:linear-gradient(145deg,#4F7048,#3B5736);color:#fff;cursor:pointer;}
+  .pv-btn{font:inherit;font-size:var(--fs-sm);font-weight:700;padding:5px 12px;border:1px solid #FF6600;border-radius:var(--r-sm);background:#0E3B2A;color:#fff;cursor:pointer;}
   .pv-btn:hover{filter:brightness(1.1);}
   /* v5.283: filtr typů – stejná tlačítka jako v Atlasu, jen na šířku a na tmavé liště */
   #pv-types{display:flex;gap:6px;}
-  #pv-types .dif-flt{flex:none;flex-direction:row;gap:6px;padding:3px 9px 3px 6px;background:#FBF8EE;color:#1E2A1E;border-radius:var(--r-sm);font-family:inherit;}
+  #pv-types .dif-flt{flex:none;flex-direction:row;gap:6px;padding:3px 9px 3px 6px;background:#FFFFFF;color:#12291F;border-radius:var(--r-sm);font-family:inherit;}
   #pv-types .dif-flt .dif-ico{height:22px;}
-  .pv-info{font-size:var(--fs-xs);color:#C9D2BF;margin-left:auto;}
+  .pv-info{font-size:var(--fs-xs);color:#CFDDD4;margin-left:auto;}
   #pv-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
-  #pv-map{position:absolute;inset:0;background:#DDE6D0;}
+  #pv-map{position:absolute;inset:0;background:#E4EDE8;}
   #pv-cv{position:absolute;inset:0;pointer-events:none;z-index:500;}
-  #pv-tip{position:absolute;z-index:550;pointer-events:none;white-space:nowrap;font-size:var(--fs-xs);background:#1E2A1E;color:#EFEAD8;padding:6px 10px;border-radius:4px;}
+  #pv-tip{position:absolute;z-index:550;pointer-events:none;white-space:nowrap;font-size:var(--fs-xs);background:#12291F;color:#F7F3E3;padding:6px 10px;border-radius:0;}
   #pv-tip[hidden]{display:none;}
-  #pv-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;background:rgba(255,255,255,.92);padding:10px 16px;border-radius:8px;font-size:var(--fs-sm);}
+  #pv-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;background:rgba(255,255,255,.92);padding:10px 16px;border-radius:0;font-size:var(--fs-sm);}
   #pv-msg[hidden]{display:none;}
   .leaflet-control-attribution{font-size:10px;}
 </style>
@@ -53,12 +53,12 @@
 </div>
 <div id="pv-wrap"><div id="pv-map"></div><canvas id="pv-cv"></canvas><div id="pv-tip" hidden></div><div id="pv-msg">Načítám trasy…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.323"></script>
-<script src="public/errors.js?v=5.323"></script>
-<script src="public/header.js?v=5.323"></script>
-<script src="public/pwa.js?v=5.323"></script>
-<script src="public/difficulty.js?v=5.323"></script>
-<script src="public/netmap.js?v=5.323"></script>
-<script src="public/prehled.js?v=5.323"></script>
+<script src="public/config.js?v=5.324"></script>
+<script src="public/errors.js?v=5.324"></script>
+<script src="public/header.js?v=5.324"></script>
+<script src="public/pwa.js?v=5.324"></script>
+<script src="public/difficulty.js?v=5.324"></script>
+<script src="public/netmap.js?v=5.324"></script>
+<script src="public/prehled.js?v=5.324"></script>
 </body>
 </html>

@@ -17,13 +17,13 @@
   const SVG_MAP = '<svg class="bm-ico" viewBox="0 0 28 28" aria-hidden="true">' +
     '<path d="M3.5 7.2 10 4.5l8 2.8 6.5-2.7v16.2L18 23.5l-8-2.8-6.5 2.7z" fill="#FBF8EE" stroke="#1E2A1E" stroke-width="1.8" stroke-linejoin="round"/>' +
     '<path d="M10 4.5v16.2M18 7.3v16.2" stroke="#1E2A1E" stroke-width="1.5"/>' +
-    '<path d="M10 4.5l8 2.8v16.2l-8-2.8z" fill="#4F7048" fill-opacity="0.28"/>' +
+    '<path d="M10 4.5l8 2.8v16.2l-8-2.8z" fill="#0E3B2A" fill-opacity="0.28"/>' +
     '<path d="M5.5 17.5c2.5-1 3.5-4 6.5-4.2s3.5 2.4 6.2 1.6 3-4 4.3-5.4" fill="none" stroke="#A8572E" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 3.1"/>' +
     '</svg>';
   const SVG_SAT = '<svg class="bm-ico" viewBox="0 0 28 28" aria-hidden="true">' +
     '<g transform="rotate(-38 14 14)">' +
-    '<rect x="-0.5" y="9.5" width="10" height="8.5" rx="1.2" fill="#4F7048" stroke="#1E2A1E" stroke-width="1.6"/>' +
-    '<rect x="18.5" y="9.5" width="10" height="8.5" rx="1.2" fill="#4F7048" stroke="#1E2A1E" stroke-width="1.6"/>' +
+    '<rect x="-0.5" y="9.5" width="10" height="8.5" rx="1.2" fill="#0E3B2A" stroke="#1E2A1E" stroke-width="1.6"/>' +
+    '<rect x="18.5" y="9.5" width="10" height="8.5" rx="1.2" fill="#0E3B2A" stroke="#1E2A1E" stroke-width="1.6"/>' +
     '<path d="M4.5 9.5v8.5M23.5 9.5v8.5M-0.5 13.75h10M18.5 13.75h10" stroke="#FBF8EE" stroke-width="1" stroke-opacity="0.85"/>' +
     '<path d="M9.5 13.75h1.6M16.9 13.75h1.6" stroke="#1E2A1E" stroke-width="1.6"/>' +
     '<rect x="10.8" y="8.6" width="6.4" height="10.3" rx="1.6" fill="#C79A3E" stroke="#1E2A1E" stroke-width="1.6"/>' +
@@ -159,16 +159,21 @@
   // v5.259: velmi jemné tmavé obtažení čáry trasy (stejné jako v Atlasu), aby byla vidět i na světlé cestě.
   // Druhá čára sdílí body té první, leží v samostatné vrstvě pod trasami (z) a nereaguje na dotek.
   // Sama se zobrazuje, skrývá a sleduje změnu bodů i šířky.
+  // v5.324: obrys trasy je tmavší odstín její vlastní barvy (nikdy bílý – to vypadá jako cesta v mapě)
+  function shade(hex, f){
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if(!m) return '#101810';
+    return '#' + [0, 2, 4].map(i => Math.round(parseInt(m[1].substr(i, 2), 16) * (f || 0.62)).toString(16).padStart(2, '0')).join('');
+  }
   function casing(map, line, z, extra, opacity){
     if(!line || line._casing || !map) return line;
     const paneName = 'casing-' + z;
     if(!map.getPane(paneName)){ const pn = map.createPane(paneName); pn.style.zIndex = z; pn.style.pointerEvents = 'none'; }
     const o = line.options || {};
-    const cs = L.polyline(line.getLatLngs(), { pane: paneName, color:'#101810', weight:(o.weight || 4) + (extra || 2), opacity: opacity || 0.28, interactive:false, lineCap:'round', lineJoin:'round', dashArray: o.dashArray || null });
+    const cs = L.polyline(line.getLatLngs(), { pane: paneName, color: shade(o.color), weight:(o.weight || 4) + (extra || 3), opacity: opacity || 0.9, interactive:false, lineCap:'round', lineJoin:'round', dashArray: o.dashArray || null });
     line._casing = cs;
-    const upd = () => { cs.setStyle({ weight:(line.options.weight || 4) + (extra || 2), dashArray: line.options.dashArray || null }); };
+    const upd = () => { cs.setStyle({ color: shade(line.options.color), weight:(line.options.weight || 4) + (extra || 3), dashArray: line.options.dashArray || null }); };
     const setStyle = line.setStyle.bind(line);
-    line.setStyle = function(s){ const r = setStyle(s); if(s && (s.weight != null || 'dashArray' in s)) upd(); if(s && s.opacity != null) cs.setStyle({ opacity:(opacity || 0.28) * Math.min(1, s.opacity / 0.95) }); return r; };
+    line.setStyle = function(s){ const r = setStyle(s); if(s && (s.color || s.weight != null || 'dashArray' in s)) upd(); if(s && s.opacity != null) cs.setStyle({ opacity:(opacity || 0.9) * Math.min(1, s.opacity / 0.95) }); return r; };
     const setLatLngs = line.setLatLngs.bind(line);
     line.setLatLngs = function(ll){ const r = setLatLngs(ll); cs.setLatLngs(line.getLatLngs()); return r; };
     line.on('add', () => { if(!map.hasLayer(cs)) cs.addTo(map); });
@@ -177,5 +182,5 @@
     return line;
   }
 
-  window.CendurMaps = { attach, MAPY_KEY, ORDER, NAMES, casing };
+  window.CendurMaps = { attach, MAPY_KEY, ORDER, NAMES, casing, shade };
 })();
