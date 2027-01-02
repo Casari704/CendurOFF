@@ -53,3 +53,8 @@ table.a-t{width:100%;border-collapse:collapse;font-size:var(--fs-sm);}
 .rc-box textarea{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit;resize:vertical;} .rc-desc{display:grid;gap:4px;font-weight:600;margin:0 0 10px;} .rc-box textarea{font-weight:400;}
 
 #rc-points input.bad{border:2px solid #B3261E;background:#FBE9E7;} #rc-pt-note{margin:8px 4px;} #rc-pt-note.rc-pt-bad{padding:8px 10px;border-left:6px solid #B3261E;background:#FBE9E7;color:#B3261E;font-weight:700;}
+
+/* pořadí bodů se mění přetažením za číslo */
+.rc-no{font-size:var(--fs-md);font-variant-numeric:tabular-nums;} .rc-grip{display:inline-flex;align-items:center;gap:8px;min-width:58px;min-height:40px;padding:4px 8px;border:0;background:#E4EDE8;color:#0E3B2A;font:inherit;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;} .rc-grip:hover{background:#D2E2D9;}
+.rc-grip i{width:10px;height:18px;flex:none;background:radial-gradient(circle,#0E3B2A 1.6px,transparent 2px) 0 0/5px 6px;} .rc-drag td{background:#FFE3CF;} .rc-drag .rc-grip{background:#FF6600;cursor:grabbing;} body.rc-dragging,body.rc-dragging *{cursor:grabbing !important;user-select:none;}
+@media (max-width:600px){.rc-grip{min-width:50px;gap:6px;padding:4px 6px;}}
