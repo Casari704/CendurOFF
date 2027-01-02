@@ -7,7 +7,7 @@
         <label>Název závodu<input id="rc-title" maxlength="120" minlength="3" required placeholder="Třeba Cendurko 2029"></label>
         <fieldset class="rc-types"><legend>Jak se pojede</legend>
           <label><input type="radio" name="rc-type" value="orientacni" checked><span><b>Orientační závod</b>Jezdci objíždějí body v mapě, cestu si volí sami. Vyhrává nejmíň kilometrů se všemi body.</span></label>
-          <label><input type="radio" name="rc-type" value="trasa"><span><b>Trasa</b>Všichni jedou stejnou trasu z Atlasu a počítá se, kolik z ní projeli.</span></label>
+          <label><input type="radio" name="rc-type" value="trasa"><span><b>Trasa</b>Všichni jedou stejnou trasu z Atlasu. Vyhrává nejrychlejší čas.</span></label>
         </fieldset>
         <div id="rc-ev-new" class="rc-form">
           <div class="rc-two"><label>Od<input id="rc-ev-from" type="date" required></label><label>Do<input id="rc-ev-to" type="date"></label></div>
@@ -29,8 +29,8 @@
           <div id="rc-trasa" class="rc-form" hidden>
             <label>Trasa<select id="rc-route"></select></label>
             <label>Dokončeno od kolika procent<input id="rc-min" type="number" min="1" max="100"></label>
-            <label class="rc-check"><input id="rc-timed" type="checkbox">Pořadí podle času</label>
-            <p class="rc-warn" id="rc-timed-warn" hidden>Jezdí se v běžném provozu. Před závodem na čas ověř povolení u obce a silničního úřadu.</p>
+            <p class="a-note">Pořadí je podle času od startu do cíle. Kdo projede méně procent trasy, nemá umístění.</p>
+            <p class="rc-warn" >Jezdí se v běžném provozu. Před závodem na čas ověř povolení u obce a silničního úřadu.</p>
           </div>
           <p class="a-note" id="rc-map-hint"></p>
           <div class="rc-split"><div class="rc-map-w"><div id="rc-map"></div><div class="rc-map-b"><button type="button" class="a-btn" id="rc-search">Hledat místo</button><button type="button" class="a-btn" id="rc-base">Mapa / satelit</button><button type="button" class="a-btn" id="rc-undo" disabled>Vrátit změnu</button></div></div>

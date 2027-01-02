@@ -3,7 +3,7 @@
 //   GET    /api/admin/races                – závody s počty jezdců
 //   POST   /api/admin/races                – { title, type:'orientacni'|'trasa', dateFrom, dateTo, place, description }
 //   GET    /api/admin/races/:id            – nastavení závodu včetně bodů
-//   PUT    /api/admin/races/:id            – { title, timed, minPercent, routeId, points:[{ no, name, lat, lon, radius }] }; jen v přípravě
+//   PUT    /api/admin/races/:id            – { title, minPercent, routeId, points:[{ no, name, lat, lon, radius }] }; jen v přípravě
 //   DELETE /api/admin/races/:id            – jen v přípravě
 //   PUT    /api/admin/races/:id/info       – { dateFrom, dateTo, place, description } jde měnit i u otevřeného závodu
 //   POST   /api/admin/races/:id/state      – { state:'open'|'closed'|'draft'|'confirmed' }; draft s wipe:true zruší i rozjetý závod a smaže jízdy (jen admin)
@@ -85,7 +85,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       if (title.length < 3) return res.status(400).json({ error: 'Napiš název závodu (aspoň 3 znaky).' });
       if (!TYPES.includes(b.type)) return res.status(400).json({ error: 'Vyber typ závodu.' });
       const p = readInfo(b); if (p.error) return res.status(400).json({ error: p.error });
-      const r = await pool.query('INSERT INTO races (title, type, date_from, date_to, place, description, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id', [title, b.type, p.from, p.to, p.place, p.description, req.user.id]);
+      const r = await pool.query('INSERT INTO races (title, type, timed, date_from, date_to, place, description, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id', [title, b.type, b.type === 'trasa', p.from, p.to, p.place, p.description, req.user.id]);
       res.status(201).json({ id: r.rows[0].id });
     } catch (e) { fail(res, e, 'Závod se nepodařilo založit.'); }
   });
@@ -152,7 +152,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
       if (!Number.isInteger(min) || min < 1 || min > 100) return { code: 400, error: 'Kolik procent trasy stačí, musí být 1 až 100.' };
       const routeId = b.routeId ? idOf(b.routeId) : null;
       if (b.routeId && !(await db.query('SELECT 1 FROM routes WHERE id = $1 AND ' + ROUTE_OK, [routeId, req.user.id])).rows[0]) return { code: 400, error: 'Trasa nenalezena, vyber jinou.' };
-      await db.query('UPDATE races SET title = $2, timed = $3, min_percent = $4, route_id = $5 WHERE id = $1', [race.id, title, b.timed === true, min, routeId]);
+      await db.query('UPDATE races SET title = $2, min_percent = $3, route_id = $4 WHERE id = $1', [race.id, title, min, routeId]);
       return { ok: true };
     }
     const r = readPoints(b.points);

@@ -167,10 +167,10 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     const line = [[49.9, 18.1, 200], [49.95, 18.2, 210]];
     const routeId = (await q(`INSERT INTO routes (owner_id, name, points, distance_km, elev_gain_m) SELECT id, 'Okruh', $1, 9, 10 FROM users WHERE username = 'admin@x.cz' RETURNING id`, [JSON.stringify(line)]))[0].id;
     const id = (await call('POST', '/api/admin/races', admin, { title: 'Trasa', type: 'trasa', dateFrom: soon, place: 'Benešov' })).data.id, b = '/api/admin/races/' + id;
-    assert.strictEqual((await call('GET', b, admin)).data.timed, false);
+    assert.strictEqual((await call('GET', b, admin)).data.timed, true);
     assert.strictEqual((await call('POST', b + '/state', admin, { state: 'open' })).code, 400);
     assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 0, routeId })).code, 400);
-    assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 70, routeId, timed: true })).code, 200);
+    assert.strictEqual((await call('PUT', b, admin, { title: 'Trasa', minPercent: 70, routeId })).code, 200);
     await call('POST', '/api/races/' + id + '/join', old);
     const before = (await call('GET', '/api/races/' + id, old)).data;
     assert.ok(before.joined && !('route_points' in before) && !/Okruh/.test(JSON.stringify(before)));

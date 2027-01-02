@@ -105,7 +105,7 @@
     if(openRider.line){ openRider.line.remove(); openRider.line = null; } if(ridersLayer) ridersLayer.clearLayers(); $('rc-rider').hidden = true;
     $('rc-e-title').value = race.title;
     $('rc-trasa').hidden = !trasa; $('rc-points').hidden = trasa; $('rc-min').disabled = !trasa;
-    $('rc-min').value = race.min_percent; $('rc-timed').checked = race.timed; $('rc-timed-warn').hidden = !race.timed;
+    $('rc-min').value = race.min_percent;
     if(trasa){
       if(draft && !routes) routes = await api('/api/admin/race-routes');
       const list = draft ? routes : [];
@@ -173,7 +173,7 @@
     }
     if(race.state === 'draft'){
       if($('rc-e-title').value.trim().length < 3) throw new Error('napiš název závodu (aspoň 3 znaky).');
-      await api('/api/admin/races/' + id, { title:$('rc-e-title').value, timed:$('rc-timed').checked, minPercent:Number($('rc-min').value), routeId:Number($('rc-route').value) || null, points:pts }, 'PUT');
+      await api('/api/admin/races/' + id, { title:$('rc-e-title').value, minPercent:Number($('rc-min').value), routeId:Number($('rc-route').value) || null, points:pts }, 'PUT');
       if(id === raceId) $('rc-name').textContent = race.title = $('rc-e-title').value.trim();
     }
     if(id === raceId && v === ver){ setDirty(false); savedText('✓ Uloženo'); }   // mezitím další úprava se uloží zvlášť
@@ -242,7 +242,7 @@
     $('rc-edit').addEventListener('input', ev => {
       if(ev.target.closest('#c-search')) return;   // hledání místa v mapě
       if('when' in ev.target.dataset) whenDirty = true;
-      setDirty(true); $('rc-timed-warn').hidden = !$('rc-timed').checked;
+      setDirty(true);
       const f = ev.target.dataset.f, tr = ev.target.closest('tr'); if(!f || !tr) return;
       if(f === 'no') return;   // přesun až po dopsání čísla
       pts[tr.dataset.i][f] = f === 'name' ? ev.target.value : Number(ev.target.value); drawMap();

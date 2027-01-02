@@ -3,7 +3,7 @@
 --
 -- Zdroj pravdy jsou migrace ve složce migrations/ – tenhle soubor je jen čitelný přehled,
 -- jak databáze vypadá po všech migracích. Nespouští se.
--- Stav: po migraci 007_race_own_date.sql (web v5.337).
+-- Stav: po migraci 008_race_always_timed.sql (web v5.337).
 --
 -- Po přidání nové migrace ho přegeneruj (potřebuje pg_dump a prázdnou databázi):
 --   DATABASE_URL=postgres://…/prazdna npm run migrate
