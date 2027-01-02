@@ -119,7 +119,12 @@ body.kom-page,body.settings-page,body.faq-page{background:#EDEDED;min-height:100
 body:not(.ride-ui) #locate-btn{clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%);padding:0 20px;}
 body:not(.ride-ui) #locate-btn .map-btn-label{font-size:var(--fs-lg);}
 body:not(.ride-ui) #locate-btn.active{background:#F7F3E3;border:0;box-shadow:none;}
-body:not(.ride-ui) #rec-btn:not(.rec-on):not(.rec-paused){background:#0E3B2A;color:#fff;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%);}
+/* v5.326: Stopař bílý se zeleným textem; zkosený tvar kreslí ::before, aby tlačítko mělo na mapě stín */
+body:not(.ride-ui) #rec-btn:not(.rec-on):not(.rec-paused){background:none;border:0;box-shadow:none;color:#0E3B2A;isolation:isolate;filter:drop-shadow(0 3px 7px rgba(11,43,31,.4));}
+body:not(.ride-ui) #rec-btn:not(.rec-on):not(.rec-paused)::before{content:'';position:absolute;inset:0;z-index:-1;background:#fff;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%);}
+body:not(.ride-ui) #rec-btn:not(.rec-on):not(.rec-paused):hover::before{background:#E4EDE8;}
+body:not(.ride-ui) #rec-btn:not(.rec-on):not(.rec-paused) .map-btn-label{color:#0E3B2A;}
+body:not(.ride-ui) #locate-controls #rec-btn:not(.rec-on):not(.rec-paused){padding:0 22px;}
 body:not(.ride-ui) #rec-btn .map-btn-label{font-size:var(--fs-lg);}
 .nav-grid .nav-issue,.map-btn.nav-issue{background:#D0021B;color:#fff;} .map-btn.nav-issue:hover{background:#A80016;}
 .panel-tab{background:#0E3B2A;color:#fff;border:0;} .panel-tab:hover{background:#17503A;color:#fff;}
