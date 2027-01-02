@@ -16,7 +16,7 @@
 
   // sub = číslo závodu, nebo prázdné pro seznam
   async function show(sub){
-    const n = ++turn; raceId = Number(sub) || 0; R = S = null; shown = '';
+    const n = ++turn; raceId = Number(sub) || 0; root.parentElement.classList.toggle('z-one', !!raceId); R = S = null; shown = '';
     root.innerHTML = '<p class="k-empty">Načítám…</p>';
     try{ await (raceId ? openRace(n) : list(n)); }catch(e){ if(n === turn) failed(e, !!raceId); }
   }
@@ -58,7 +58,7 @@
     if(ride && ride.finishedAt && !ride.finishSent && !ride.ended) return '<h2>Jsi v cíli</h2><p class="z-warn">Čekám na signál, abych odeslal zbytek jízdy. Nech stránku otevřenou, nic se neztratí.</p>' + (S.netBad === 'login' ? '<p><a href="' + LOGIN(raceId) + '">Přihlas se</a>, přihlášení mezitím vypršelo.</p>' : '');
     if(serverRide && serverRide.finished || (ride && ride.finishSent)) return doneHtml();
     if(['closed', 'confirmed'].includes(race.state)) return serverRide ? doneHtml() : '<h2>Závod skončil</h2><p>Výsledky najdeš níž.</p>';
-    if(!race.joined) return steps(1) + '<h2>Přihlas se do závodu</h2><form id="z-join">' + codeField() + '<button class="primary-btn z-big">Přihlásit se do závodu</button></form>' + HOW();
+    if(!race.joined) return steps(1) + '<h2>Přihlas se do závodu</h2><form id="z-join">' + codeField() + '<p class="z-err" role="alert" hidden></p><button class="primary-btn z-big">Přihlásit se do závodu</button></form>' + HOW();
     if(race.state === 'draft') return steps(2) + '<h2>Jsi přihlášený</h2><p>Závod ještě není otevřený. Zadání se tu objeví samo, jakmile ho pořadatel otevře.</p>' + (race.start_no ? '' : '<button class="z-sec" type="button" data-do="leave">Odhlásit se ze závodu</button>') + HOW();
     return steps(2) + '<h2>' + (serverRide ? 'Jízda běží na jiném telefonu' : 'Závod je otevřený') + '</h2><p>' + (serverRide ? 'V mapě můžeš pokračovat na tomhle telefonu.' : 'V mapě uvidíš ' + (R.orient() ? 'body' : 'trasu') + ' závodu a odstartuješ. Jede se s navigací jako v Atlasu.') + '</p>' + mapBtn('Otevřít závod v mapě', 'primary-btn z-big z-link') + (serverRide ? '' : HOW());
   }
@@ -105,8 +105,8 @@
       const d = await api('/api/races/' + raceId + '/results'), o = d.type === 'orientacni', box = $('z-results'); if(n !== turn || !box) return;
       box.hidden = false;
       box.innerHTML = '<h2>' + (d.final ? 'Konečné pořadí' : 'Průběžné pořadí') + '</h2>' + (d.final ? '' : '<p class="z-note">Celá tabulka, i tvůj řádek, má zpoždění ' + d.delayMinutes + ' minut. Obnovuje se sama, naposledy v ' + new Date().toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }) + '.</p>') + (!d.results.length ? '<p>Zatím nikdo nevyjel.</p>' :
-        '<div class="z-tab"><table><thead><tr><th class="n">' + (o || d.timed ? 'Místo' : '') + '</th><th>Jezdec</th><th class="n">' + (o ? 'Body' : 'Trasa') + '</th><th class="n">Km</th>' + (d.timed ? '<th class="n">Čas</th>' : '') + '<th>Stav</th></tr></thead><tbody>' + d.results.map(r =>
-          '<tr' + (race.start_no && r.startNo === race.start_no ? ' class="me"' : '') + '><td class="n">' + (r.rank ? r.rank + '.' : o ? '–' : '') + '</td><td>' + esc((r.startNo ? r.startNo + ' · ' : '') + (r.nick || 'smazaný účet')) + '</td><td class="n">' + (o ? r.points + '/' + r.total : String(r.percent).replace('.', ',') + ' %') + '</td><td class="n">' + km(r.km) + '</td>' + (d.timed ? '<td class="n">' + (r.seconds != null ? dur(r.seconds) : '') + '</td>' : '') + '<td' + (/^nemá/.test(r.status) ? ' class="miss"' : '') + '>' + esc(r.done && !o && r.status !== 'na trase' ? 'dokončeno' : r.status) + '</td></tr>').join('') + '</tbody></table></div>');
+        '<div class="z-tab"><table><thead><tr><th class="n">' + (o || d.timed ? 'Místo' : '') + '</th><th>Jezdec</th><th class="n">' + (o ? 'Body' : 'Trasa') + '</th><th class="n">Km</th>' + (d.timed ? '<th class="n">Čas</th>' : '') + '</tr></thead><tbody>' + d.results.map(r =>
+          '<tr' + (race.start_no && r.startNo === race.start_no ? ' class="me"' : '') + '><td class="n">' + (r.rank ? r.rank + '.' : o ? '–' : '') + '</td><td>' + esc((r.startNo ? r.startNo + ' · ' : '') + (r.nick || 'smazaný účet')) + '<small' + (/^nemá|^mimo/.test(r.status) ? ' class="miss"' : '') + '>' + esc(!o && !/^mimo|^na trase/.test(r.status) ? (r.done ? 'dokončeno' : 'nedokončeno') : r.status) + '</small></td><td class="n">' + (o ? r.points + '/' + r.total : String(r.percent).replace('.', ',') + ' %') + '</td><td class="n">' + km(r.km) + '</td>' + (d.timed ? '<td class="n">' + (r.seconds != null ? dur(r.seconds) : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>');
     }catch(e){ /* bez signálu zůstane poslední tabulka */ }
   }
 
@@ -116,7 +116,7 @@
     busy(b, async () => {
       if(f.id === 'z-acc') return account(f);
       if(f.id === 'z-nick'){ await api('/api/auth/change-nick', { displayName:f.nick.value }); S.user = await api('/api/auth/me'); window.CendurHeader.setUser(S.user); render(); }
-      else if(f.id === 'z-join'){ await api('/api/races/' + raceId + '/join', { code:f.code ? f.code.value : undefined }); await R.load(); results(); toast('Jsi přihlášený do závodu.'); }
+      else if(f.id === 'z-join'){ try{ await api('/api/races/' + raceId + '/join', { code:f.code ? f.code.value : undefined }); }catch(e){ const x = f.querySelector('.z-err'); x.textContent = e.message; x.hidden = false; return; } await R.load(); results(); toast('Jsi přihlášený do závodu.'); }
     });
   });
   root.addEventListener('click', ev => {

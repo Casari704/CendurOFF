@@ -22,3 +22,4 @@
 .z-how{margin-top:16px;border-top:1px solid #E1D8BD;padding-top:6px;} .z-how summary{min-height:40px;display:flex;align-items:center;font-weight:700;color:#2D523A;cursor:pointer;} .z-how ol{margin:0 0 8px;padding-left:20px;line-height:1.5;}
 .z-bar{height:10px;border-radius:5px;background:#E6DFC6;margin:0 0 10px;overflow:hidden;} .z-bar i{display:block;height:100%;background:#1F8A43;} .z-card h2 small{font-size:15px;font-weight:600;color:#5A6A5A;}
 .z-how summary::after{content:'▾';margin-left:8px;} .z-how[open] summary::after{content:'▴';}
+#zavody.z-one > h2{display:none;} .z-tab small{display:block;font-size:13px;color:#5A6A5A;font-weight:400;} .z-tab small.miss{color:#9B1C1C;font-weight:700;}

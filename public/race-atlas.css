@@ -35,3 +35,6 @@ body.race-on .scope-opts,body.race-on #grid-toggle,body.race-on #route-numbers-t
 body.race-plan #locate-controls,body.race-plan #race-start,body.race-plan #free-hud,body.race-plan #race-panel .rp-list,body.race-plan .speed-hud{display:none !important;} body.race-plan #map{cursor:crosshair;}
 .rp-list em{margin-left:auto;font-style:normal;color:#F0D48C;white-space:nowrap;} .rp-list>button{margin-bottom:6px;justify-content:center;}
 body.ride-ui .rp-btns button{padding:4px 4px;font-size:14px;}
+.race-far .z-pin{width:26px;height:26px;margin:5px;border-width:2px;font-size:12px;} .race-far .z-pin.ok::after{width:13px;height:13px;font-size:10px;right:-7px;top:-7px;}
+#race-start .rs-err{margin:8px 0;padding:8px 10px;border-radius:8px;background:#FBE9E5;border:1px solid #9B1C1C;color:#9B1C1C;font-weight:700;} .rs-err[hidden]{display:none;}
+@media (orientation:landscape) and (max-height:520px){#race-plan{left:auto;right:8px;transform:none;width:300px;} #race-plan button{min-height:42px;}}

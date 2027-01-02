@@ -3796,7 +3796,10 @@ async function enterApp(){
       me: () => lastLatLng && (Array.isArray(lastLatLng) ? lastLatLng : [lastLatLng.lat, lastLatLng.lng]), latLngAt: destLatLngAt, goTo: destAsk,
       away: () => navOn && navManualActive(), back: () => { if(headingMode === 'north') raceStill(false); else { navManualUntil = 0; navManualBack(); } },
       still: raceStill, rolling: () => navOn && currentSpeedKmh >= 8 && headingMode === 'north',
-      view: (box, low) => { raceStill(true); map.fitBounds(box, { paddingTopLeft:[50, 130], paddingBottomRight:[50, low], maxZoom:15 }); } });
+      view: (box, low, right) => {
+        raceStill(true); const wide = innerWidth > innerHeight;
+        map.options.zoomSnap = .25; map.fitBounds(box, { paddingTopLeft:[wide ? 90 : 30, wide ? 80 : 125], paddingBottomRight:[right, wide ? 30 : low], maxZoom:15 }); map.options.zoomSnap = 1;
+      } });
     return;
   }
   if(rec.state==='idle' && currentUser) restoreRecording();

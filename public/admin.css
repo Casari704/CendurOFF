@@ -123,3 +123,4 @@
   .rc-box .a-btn{min-height:40px;padding:6px 12px;margin:0 6px 6px 0;} .rc-box a.a-btn{display:inline-flex;align-items:center;text-decoration:none;} .rc-box .rc-form label,.rc-box .rc-line label{margin:0;} .rc-tab .a-btn{margin:2px 4px 2px 0;} .rc-tab td{white-space:nowrap;}
   #rc-points td,#rc-points th{padding:5px 4px;} #rc-points input[type=number]{width:58px;} #rc-points input[data-f=name]{min-width:80px;} #rc-points .a-btn{min-width:40px;padding:0;font-size:20px;line-height:1;} #rc-points .a-btn[aria-pressed=true]{background:#E0B94F;}
   @media (max-width:600px){.rc-box{padding:10px 6px;} #rc-points [data-pt=show]{display:none;} #rc-points input[type=number]{width:46px;padding:8px 4px;} #rc-points .a-btn{min-width:34px;} .rc-map-b .a-btn{padding:4px 8px;min-height:36px;font-size:13px;} .rc-tabs button{padding:6px 2px;}}
+  @media (max-width:600px){.rc-tabs small{display:block;}}
