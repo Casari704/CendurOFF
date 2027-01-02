@@ -23,8 +23,8 @@
 #zavody.z-one > h2{display:none;} .z-tab small{display:block;font-size:13px;color:#4F5B54;font-weight:400;} .z-tab small.miss{color:#B3261E;font-weight:700;}
 /* v5.324: vzhled webu (theme.css) */
 .z-card{border:1px solid #D2D2D2;} .z-card h1,.z-card h2,.z-place{font-family:var(--head);font-weight:400;text-transform:uppercase;letter-spacing:var(--ls);line-height:1.3;color:#0E3B2A;}
-.z-sec,.z-seg button{border:2px solid #0E3B2A;} .z-sec:hover{background:#E4EDE8;} .z-warn{border:0;border-left:6px solid #FF6600;} .z-back{color:#B34700;} .z-chip{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:3px 14px;} .z-chip.z-open{background:#FF6600;color:#0B2B1F;} .z-chip.z-confirmed{color:#fff;}
-.z-place{display:table;background:#0E3B2A;color:#fff;padding:.1em .7em;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);} .z-tab th{background:#0E3B2A;color:#fff;} .z-field input{border-color:#7C8A82;} .z-run{border-color:#FF6600;}
+.z-sec,.z-seg button{border:2px solid #0E3B2A;} .z-sec:hover{background:#E4EDE8;} .z-warn{border:0;border-left:6px solid #FF6600;} .z-back{color:#B34700;} .z-chip.z-open{background:#FF6600;color:#0B2B1F;} .z-chip.z-confirmed{color:#fff;}
+.z-place{display:table;background:#0E3B2A;color:#fff;padding:.1em .5em;} .z-tab th{background:#0E3B2A;color:#fff;} .z-field input{border-color:#7C8A82;} .z-run{border-color:#FF6600;}
 /* v5.333: velikosti podle theme.css; název položky Barlow, nadpis karty Anton */
 .z-card h1{font-size:var(--t-sec);line-height:1.35;} .z-card h2{font-size:var(--t-card);line-height:1.35;}
 .z-note,.z-steps li,.z-tab small,.z-field small{font-size:var(--fs-sm);} .z-tab table,.z-card p{font-size:var(--fs-md);} .z-tab th{font-size:var(--fs-xs);} .z-card .z-note{font-size:var(--fs-sm);} .z-card h2 small{font:500 var(--fs-sm)/1.4 'Barlow',sans-serif;letter-spacing:0;text-transform:none;} .z-card .z-place{font-size:var(--t-sec);}
@@ -37,8 +37,9 @@
 /* velký panel závodu: nahoře co, kdy a kde, vlevo přihláška, start nebo výsledek, vpravo pořadí; v Atlasu a na telefonu pod sebou */
 .z-race{container-type:inline-size;background:#fff;border:1px solid #D2D2D2;border-top:6px solid #0E3B2A;color:#12291F;min-width:0;} .z-race:has(.z-open){border-top-color:#FF6600;} .z-race [hidden]{display:none !important;}
 .z-head{padding:14px 16px;} .z-top{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:0 0 10px;}
-.z-race .z-top h2{margin:0;padding:.14em .62em;border:0;background:#FF6600;color:#0B2B1F;font:400 var(--t-sec)/1.35 var(--head);letter-spacing:var(--ls);text-transform:uppercase;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);overflow-wrap:anywhere;} .z-race .z-top h2 a{color:#0B2B1F;text-decoration:none;} .z-top h2 a:hover{text-decoration:underline;}
-.z-chip.z-open{background:#0E3B2A;color:#fff;}
+.z-race .z-top h2{margin:0;padding:0;border:0;background:none;color:#0E3B2A;font:400 var(--t-page)/1.25 var(--head);letter-spacing:var(--ls);text-transform:uppercase;overflow-wrap:anywhere;} .z-race .z-top h2 a{color:inherit;text-decoration:none;} .z-top h2 a:hover{text-decoration:underline;}
+/* stav závodu je popisek s tečkou, ne tlačítko; zkosené je v kartě jen hlavní tlačítko */
+.z-race .z-chip,.z-race .z-chip.z-open,.z-race .z-chip.z-confirmed{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:#12291F;font-weight:700;} .z-race .z-chip::before{content:'';width:11px;height:11px;border-radius:50%;background:#7C8A82;} .z-race .z-chip.z-open::before{background:#14804A;}
 .z-facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0;} .z-facts div{min-width:0;} .z-facts dt{font-size:var(--fs-xs);color:#4F5B54;} .z-facts dd{margin:0;font-weight:700;font-size:var(--fs-md);overflow-wrap:anywhere;} .z-head > .z-sec{margin-top:12px;}
 .z-body{display:grid;border-top:1px solid #D2D2D2;} .z-body > section{padding:14px 16px;min-width:0;} .z-body > section + section{border-top:1px solid #D2D2D2;} .z-body > section:empty{display:none;}
 .z-race .z-body h2{margin:0 0 6px;padding:0;border:0;color:#0E3B2A;font:400 var(--t-card)/1.35 var(--head);letter-spacing:var(--ls);text-transform:uppercase;} .z-race .z-body h2 small{font:500 var(--fs-sm)/1.4 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:#4F5B54;}
