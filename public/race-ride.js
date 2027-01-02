@@ -25,7 +25,7 @@
     if(!res.ok){ const e = new Error((data && data.error) || 'Něco se pokazilo.'); e.status = res.status; e.data = data || {}; throw e; }
     return data;
   }
-  const running = r => !!(r && r.started && !r.finishedAt && !r.ended);
+  const running = r => !!(r && r.started && !r.finishedAt && !r.ended && !r.cancel);
   const metres = (a, b) => Math.hypot((a[1] - b[1]) * 111195, (a[2] - b[2]) * 111195 * Math.cos(a[1] * Math.PI / 180));
 
   function create(o){
@@ -56,6 +56,7 @@
         const ride = S.ride, sr = S.serverRide;
         if(ride && S.me){
           if(!sr && ride.started){ await Store.drop(ride.key); S.ride = null; }             // admin jízdu vynuloval
+          else if(sr && !ride.started && sr.device !== ride.device){ await Store.drop(ride.key); S.ride = null; }   // start dalšího pokusu k serveru nedošel
           else if(sr && sr.device !== ride.device) ride.ended = true;                        // jede se na jiném telefonu
           else if(sr){
             if(ride.finishSent && !sr.finished){ ride.finishedAt = null; ride.finishSent = false; }   // admin vrátil jezdce na trasu
@@ -67,14 +68,18 @@
         if(e.status || !S.ride) throw e;
         S.race = S.ride.race; S.netBad = 'off';
       }
-      if(S.ride && S.ride.started && !S.pts.length){ S.pts = await Store.track(S.ride.key); rescore(true); }
-      if(S.me && S.me.result) S.me.result.hits.forEach(n => S.hits.add(n));
+      if(S.ride && S.ride.cancel) S.serverRide = null;                                         // odstoupil, jen to ještě neodešlo
+      else if(S.ride && S.ride.started && !S.pts.length && !(S.me && S.ride.finishSent)){   // odeslaná jízda se bere ze serveru: počítá se nejlepší pokus
+        S.pts = await Store.track(S.ride.key); rescore(true); }
+      serverHits();
       changed();
       if(S.ride) send();
     }
+    // body rozjeté jízdy, jinak body pokusu, který se počítá
+    function serverHits(){ const l = S.me && (S.me.currentHits || (!active() && !(S.ride && S.ride.cancel) && S.me.result && S.me.result.hits)); if(l) l.forEach(n => S.hits.add(n)); }
     async function refresh(){
       S.race = await api('/api/races/' + raceId);
-      if(S.race.joined){ S.me = await api('/api/races/' + raceId + '/me'); S.serverRide = S.me.ride; if(S.me.result) S.hits = new Set(S.me.result.hits); }
+      if(S.race.joined){ S.me = await api('/api/races/' + raceId + '/me'); S.serverRide = S.me.ride; if(!active()) S.hits.clear(); serverHits(); }
       changed();
     }
 
@@ -101,12 +106,16 @@
     async function begin(takeover){
       const key = Store.keyOf(raceId, S.user.id);
       // označení telefonu se uloží dřív, než odejde Start: když se odpověď ztratí, další pokus pokračuje ve stejné jízdě
-      if(!S.ride || takeover){ if(takeover) await Store.drop(key); S.ride = { key, raceId, userId:S.user.id, device:crypto.randomUUID(), started:null, offset:0, sent:0, pend:null, race:S.race }; await Store.save(S.ride); S.pts = []; }
-      const r = await api('/api/races/' + raceId + '/start', { device:S.ride.device, rules:true, location:true, takeover:!!takeover });
+      const again = !takeover && !!(S.serverRide && S.serverRide.finished);
+      if(S.ride && (S.ride.cancel || (S.ride.finishedAt && !S.ride.finishSent))){ await send(); if(S.ride && (S.ride.cancel || !S.ride.finishSent)) throw new Error('Nejdřív musím odeslat předchozí jízdu a není signál. Zkus to za chvíli.'); }
+      if(!S.ride || takeover || S.ride.started){ await send(); await Store.drop(key); S.ride = { key, raceId, userId:S.user.id, device:crypto.randomUUID(), started:null, offset:0, sent:0, pend:null, race:S.race }; await Store.save(S.ride); S.pts = []; }
+      const r = await api('/api/races/' + raceId + '/start', { device:S.ride.device, rules:true, location:true, takeover:!!takeover, again });
       Object.assign(S.ride, { started:r.ride.started, offset:r.now - Date.now(), race:S.race }); S.serverRide = r.ride; await Store.save(S.ride);
       try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
-      S.hits = new Set(takeover && S.me && S.me.result ? S.me.result.hits : []); changed();
+      S.hits = new Set(takeover && S.me && S.me.currentHits || []); S.est = { km:0, percent:0 }; changed();
     }
+    // odstoupení: jízda zmizí z telefonu i ze serveru; bez signálu se to dokončí později samo
+    async function cancel(){ S.ride.cancel = true; await Store.save(S.ride); S.pts = []; S.hits.clear(); S.est = { km:0, percent:0 }; S.serverRide = null; changed(); await send(); }
     async function finish(){ S.ride.finishedAt = now(); await Store.save(S.ride); changed(); await send(); }
 
     // ---------- odeslání: nejdřív všechny dávky, teprve potom Hotovo ----------
@@ -115,14 +124,15 @@
     async function sendAll(){
       const ride = S.ride; if(gone || !ride || !ride.started) return;
       try{
-        for(let b; (b = await Store.next(ride));){
+        if(ride.cancel){ await api('/api/races/' + raceId + '/cancel', { device:ride.device }); await Store.drop(ride.key); if(S.ride === ride) S.ride = null; S.netBad = ''; await refresh().catch(() => {}); return; }
+        for(let b; !ride.cancel && (b = await Store.next(ride));){
           const r = await api('/api/races/' + raceId + '/track', { device:ride.device, seq:b.seq, points:b.points });
           await Store.sent(ride);
           if(r.moved && active()){ await end('Jízda pokračuje na jiném telefonu.'); break; }
           if(r.finished && active()){ await end('Jízda už je dokončená.'); break; }
           if(r.state !== 'open' && active()) await end('Pořadatel závod ukončil.');
         }
-        if(ride.finishedAt && !ride.finishSent){ await api('/api/races/' + raceId + '/finish', { t:ride.finishedAt }); ride.finishSent = true; await Store.save(ride); await refresh().catch(() => {}); }
+        if(ride.finishedAt && !ride.finishSent){ await api('/api/races/' + raceId + '/finish', { t:ride.finishedAt, device:ride.device }); ride.finishSent = true; await Store.save(ride); await refresh().catch(() => {}); }
         S.netBad = '';
       }catch(e){
         if(e.status === 409 && e.data.noRide){ await Store.drop(ride.key); S.ride = null; S.pts = []; S.hits.clear(); gone = true; if(o.onReset) o.onReset(); }
@@ -133,7 +143,7 @@
     }
     async function end(why){ const was = active(); S.ride.ended = true; await Store.save(S.ride).catch(() => {}); if(was && o.onEnd) o.onEnd(why); await refresh().catch(() => {}); }
 
-    return { S, open, load, refresh, fix, begin, finish, send, active, orient, now };
+    return { S, open, load, refresh, fix, begin, finish, cancel, send, active, orient, now };
   }
   // rozjetá jízda uložená v tomto telefonu
   async function current(userId){ return (await Store.rides().catch(() => [])).find(r => running(r) && (!userId || r.userId === userId)) || null; }

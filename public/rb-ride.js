@@ -386,7 +386,8 @@ function setupMaps(){
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(mini);
   }
   mini.eachLayer(l => { if(l instanceof L.Polyline || l instanceof L.Marker) mini.removeLayer(l); });
-  L.polyline(ll, { color:'#4F7048', weight:6 }).addTo(mini);
+  L.polyline(ll, { color:'#9E3F00', weight:9 }).addTo(mini);
+  L.polyline(ll, { color:'#FF6600', weight:6 }).addTo(mini);
   if(miniArrows) miniArrows.remove();
   miniArrows = window.CendurArrows ? window.CendurArrows.attach(mini, ll, { spacing:120, size:16 }) : null;
   miniMe = L.marker(ll[0], { icon: meIcon(), keyboard:false, interactive:false }).addTo(mini);
@@ -396,7 +397,8 @@ function setupMaps(){
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap contributors' }).addTo(big);
   }
   big.eachLayer(l => { if(l instanceof L.Polyline || l instanceof L.Marker) big.removeLayer(l); });
-  L.polyline(ll, { color:'#4F7048', weight:6 }).addTo(big);
+  L.polyline(ll, { color:'#9E3F00', weight:9 }).addTo(big);
+  L.polyline(ll, { color:'#FF6600', weight:6 }).addTo(big);
   if(bigArrows) bigArrows.remove();
   bigArrows = window.CendurArrows ? window.CendurArrows.attach(big, ll, { spacing:180, size:20 }) : null;
   vis.forEach(it => L.marker([it.lat, it.lon], { icon: L.divIcon({ className:'', html:'<div class="rb-mk' + (it.kind ? ' kind' : '') + '">' + (it.kind === 'start' ? 'S' : it.kind === 'finish' ? 'C' : it.n) + '</div>', iconSize:[26, 26], iconAnchor:[13, 13] }) })

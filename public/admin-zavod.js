@@ -47,20 +47,20 @@
   // ---------- průběh, výsledky a opravy ----------
   let board = null, rider = 0, riderData = null;
   const FLAG = { gap:f => 'Výpadek GPS ' + Math.round(f.s / 60) + ' min, ' + (f.m / 1000).toFixed(1).replace('.', ',') + ' km', jump:f => 'Skok v poloze ' + (f.m / 1000).toFixed(1).replace('.', ',') + ' km', speed:f => 'Nereálná rychlost ' + f.kmh + ' km/h' };
-  const KIND = { add:'Uznaný bod', remove:'Odebraný bod', out:'Vyřazení', in:'Zpět do pořadí', accept:'Uznáno jako dokončené', unaccept:'Zrušené uznání', unfinish:'Vrácen na trasu', reset:'Vynulovaná jízda', state:'Stav závodu' };
+  const KIND = { add:'Uznaný bod', remove:'Odebraný bod', out:'Vyřazení', in:'Zpět do pořadí', accept:'Uznáno jako dokončené', unaccept:'Zrušené uznání', unfinish:'Vrácen na trasu', reset:'Vynulovaná jízda', cancel:'Odstoupení jezdce', state:'Stav závodu' };
   const clock = t => t ? new Date(t).toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }) : '–';
   const dur = s => s == null ? '–' : Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   const joinInfo = () => { $('rc-approves').checked = !!race.code_approves; $('rc-link').value = location.origin + location.pathname.replace(/[^/]*$/, '') + 'zavod.html?id=' + race.id + (race.join_code ? '&kod=' + encodeURIComponent(race.join_code) : ''); $('rc-join-info').textContent = (race.join_code ? 'Členové se přihlásí na ' + HERE + ' kódem ' + race.join_code + '.' : 'Na ' + HERE + ' se může přihlásit kdokoli se schváleným účtem.') + ' Lidé z tabulky a lidé, které přidáš, kód závodu nepotřebují.'; };
   async function loadBoard(){
     $('rc-board-w').hidden = race.state === 'draft'; $('rc-board-no').hidden = race.state !== 'draft'; $('rc-eval').href = 'vyhodnoceni.html?zavod=' + raceId;
     const id = raceId, d = await api('/api/admin/races/' + id + '/board'); if(id !== raceId) return;
-    board = d.riders; $('rc-public').checked = d.livePublic; $('rc-t-board').textContent = race.state === 'draft' ? '' : board.filter(r => r.started).length + ' vyjelo';
+    board = d.riders; $('rc-public').checked = d.livePublic; $('rc-repeat').checked = race.allow_repeat; $('rc-t-board').textContent = race.state === 'draft' ? '' : board.filter(r => r.started).length + ' vyjelo';
     if(race.state === 'draft') return;
     const n = s => board.filter(r => r.status === s).length, orient = race.type === 'orientacni';
     $('rc-board-info').textContent = (race.state === 'confirmed' ? 'konečné' : 'průběžné') + ' · nevyjelo ' + n('nevyjel') + ' · na trase ' + n('na trase') + ' · v cíli ' + n('v cíli') + (n('bez Hotovo') ? ' · bez Hotovo ' + n('bez Hotovo') : '') + ' · ' + clock(d.now);
     const list = board.slice().sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || !!b.started - !!a.started || !!a.out - !!b.out || (b.hits || 0) - (a.hits || 0) || (b.percent || 0) - (a.percent || 0) || (a.start_no || 1e9) - (b.start_no || 1e9));
     $('rc-board').innerHTML = !list.length ? '<p class="a-note">Zatím nikdo není přihlášený.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th class="num">Pořadí</th><th class="num">Číslo</th><th>Jezdec</th><th>Stav</th><th class="num">' + (orient ? 'Body' : 'Trasa') + '</th><th class="num">Km</th><th>Start</th><th>Cíl</th><th>Čas</th><th>Poslední poloha</th><th>Upozornění</th><th></th></tr></thead><tbody>' + list.map(r =>
-      '<tr' + (r.entry === rider ? ' class="rc-on"' : '') + '><td class="num">' + (r.rank || '–') + '</td><td class="num">' + (r.start_no || '–') + '</td><td>' + esc(r.nick || 'smazaný účet') + (r.full_name ? '<br><small>' + esc(r.full_name) + '</small>' : '') + '</td><td>' + esc(r.status) + (orient && r.started && r.status !== 'na trase' && !r.out && r.hits < r.total ? '<br><small class="rc-miss">nemá všechny body (chybí ' + (r.total - r.hits) + ')</small>' : '') + '</td>' + (!r.started ? '<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>' :
+      '<tr' + (r.entry === rider ? ' class="rc-on"' : '') + '><td class="num">' + (r.rank || '–') + '</td><td class="num">' + (r.start_no || '–') + '</td><td>' + esc(r.nick || 'smazaný účet') + (r.full_name ? '<br><small>' + esc(r.full_name) + '</small>' : '') + '</td><td>' + esc(r.status + (r.again ? ', jede znovu' : '')) + (r.tries && r.tries.length > 1 ? '<br><small>pokusů ' + r.tries.length + '</small>' : '') + (orient && r.started && r.status !== 'na trase' && !r.out && r.hits < r.total ? '<br><small class="rc-miss">nemá všechny body (chybí ' + (r.total - r.hits) + ')</small>' : '') + '</td>' + (!r.started ? '<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>' :
         '<td class="num">' + (orient ? r.hits + '/' + r.total : String(r.percent).replace('.', ',') + ' %' + (r.accepted ? ' (uznáno)' : '')) + '</td><td class="num">' + km(r.km) + '</td><td>' + clock(r.started) + '</td><td>' + clock(r.finished) + '</td><td>' + dur(r.seconds) + '</td><td>' + (r.last ? 'před ' + Math.max(0, Math.round((d.now - r.last) / 60000)) + ' min' : 'žádná') + '</td><td>' + (r.flags.length ? '<span class="rc-flag">' + r.flags.length + '×</span>' : '') + '</td><td><button class="a-btn" type="button" data-rider="' + r.entry + '">Detail</button></td>') + '</tr>').join('') + '</tbody></table></div>';
     await drawRiders(); if(rider) await openRider(rider);
     const log = await api('/api/admin/races/' + id + '/log');
@@ -78,7 +78,7 @@
     const r = board.find(x => x.entry === entry), box = $('rc-rider'); if(!r || !r.started){ rider = 0; box.hidden = true; return; }
     rider = entry; const d = riderData = await api('/api/admin/races/' + raceId + '/entries/' + entry + '/track'); if(rider !== entry) return;
     if(openRider.line) openRider.line.remove();
-    if(map && d.track.length){ openRider.line = L.polyline(d.track.map(p => [p[1], p[2]]), { color:'#9C27B0', weight:4, interactive:false }).addTo(map); }
+    if(map && d.track.length){ openRider.line = L.polyline(d.track.map(p => [p[1], p[2]]), { color:'#9C27B0', weight:4, interactive:false }).addTo(map); window.CendurMaps.casing(map, openRider.line, 399); }
     const can = ['open', 'closed'].includes(race.state), b = (k, t, no, c) => '<button class="a-btn ' + (c || '') + '" type="button" data-fix="' + k + '"' + (no ? ' data-no="' + no + '"' : '') + '>' + t + '</button>', hit = new Map(d.hits);
     box.hidden = false; box.className = 'rc-rider';
     box.innerHTML = '<h3 class="a-sub">' + esc((r.start_no ? r.start_no + ' · ' : '') + (r.nick || '')) + ' <small>' + esc(r.full_name || '') + '</small></h3><p>' + (d.deleted ? 'Podrobná stopa je smazaná, výsledek zůstal.' : d.track.length ? 'Stopa je fialově v mapě. ' : 'Telefon zatím žádnou polohu neposlal. ') + '</p>' +
@@ -88,7 +88,7 @@
     document.querySelectorAll('#rc-board tr.rc-on').forEach(x => x.classList.remove('rc-on')); const row = document.querySelector('[data-rider="' + entry + '"]'); if(row) row.closest('tr').classList.add('rc-on');
   }
   async function fixRider(kind, no){
-    const reason = prompt(KIND[kind] + (no ? ' ' + no : '') + (kind === 'reset' ? ': smaže se celá stopa i výsledek jezdce a bude moct odstartovat znovu' : '') + '. Důvod (zapíše se do deníku):'); if(!reason) return;
+    const reason = prompt(KIND[kind] + (no ? ' ' + no : '') + (kind === 'reset' ? ': smažou se všechny pokusy jezdce i s výsledkem a bude moct odstartovat znovu' : '') + '. Důvod (zapíše se do deníku):'); if(!reason) return;
     await api('/api/admin/races/' + raceId + '/entries/' + rider + '/fix', { kind, pointNo:no, reason }); toast('Oprava je uložená.'); await loadBoard();
   }
   async function exportTable(){
@@ -163,9 +163,9 @@
     map.invalidateSize(); layer.clearLayers(); let box = [];
     if(race.type === 'trasa'){
       box = (race.route_points || []).map(p => [p[0], p[1]]);
-      if(box.length > 1) L.polyline(box, { color:'#C79A3E', weight:5 }).addTo(layer);
+      if(box.length > 1) { L.polyline(box, { color:window.CendurMaps.shade('#FF6600'), weight:8, interactive:false }).addTo(layer); L.polyline(box, { color:'#FF6600', weight:5 }).addTo(layer); }
     } else pts.forEach(p => {
-      const ring = L.circle([p.lat, p.lon], { radius:p.radius || 35, color:'#2F5D3A', weight:2, fillOpacity:.15, interactive:false }).addTo(layer);
+      const ring = L.circle([p.lat, p.lon], { radius:p.radius || 35, color:'#FF6600', weight:2, fillOpacity:.15, interactive:false }).addTo(layer);
       const m = L.marker([p.lat, p.lon], { draggable:race.state === 'draft', title:p.name, icon:L.divIcon({ className:'', iconSize:[30, 30], iconAnchor:[15, 15], html:'<div class="rc-pin">' + esc(p.no || '?') + '</div>' }) }).addTo(layer);
       m.on('drag', () => ring.setLatLng(m.getLatLng()));
       m.on('dragend', () => { const l = m.getLatLng(); p.lat = l.lat; p.lon = l.lng; snap(); setDirty(true); });
@@ -249,6 +249,7 @@
     $('rc-board-load').addEventListener('click', ev => busy(ev.currentTarget, loadBoard));
     $('rc-export').addEventListener('click', ev => busy(ev.currentTarget, exportTable));
     $('rc-join').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), async () => { const r = await api('/api/admin/races/' + raceId + '/join-code', { code:$('rc-join-code').value, approves:$('rc-approves').checked }, 'PUT'); race.join_code = r.joinCode; race.code_approves = r.approves; $('rc-join-code').value = race.join_code || ''; joinInfo(); toast('Kód závodu je uložený.'); }); });
+    $('rc-repeat').addEventListener('change', async () => { const x = $('rc-repeat'); x.disabled = true; try{ await api('/api/admin/races/' + raceId + '/repeat', { allow:x.checked }, 'PUT'); race.allow_repeat = x.checked; }catch(e){ x.checked = !x.checked; toast(e.message); } x.disabled = false; });
     $('rc-public').addEventListener('change', async () => { const x = $('rc-public'); x.disabled = true; try{ await api('/api/admin/races/' + raceId + '/live', { public:x.checked }, 'PUT'); }catch(e){ x.checked = !x.checked; toast(e.message); } x.disabled = false; });
     $('rc-link-copy').addEventListener('click', async () => { const x = $('rc-link'); x.select(); try{ await navigator.clipboard.writeText(x.value); }catch(e){ document.execCommand('copy'); } toast('Odkaz je zkopírovaný, pošli ho jezdcům.'); });
     $('rc-find').addEventListener('submit', ev => { ev.preventDefault(); busy(ev.target.querySelector('button'), findUsers); });

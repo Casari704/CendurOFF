@@ -89,8 +89,7 @@ window.CendurPickGpx = function(){
   // v2.11: hlavička je jen tenký pruh – název stránky, tlačítka stránky a MENU.
   header.innerHTML = `
     <a class="brand-link" href="#" id="hdr-brand" title="Menu">
-      <img class="brand-logo" src="public/img/pms-logo.png" alt="">
-      <span class="brand">CendurOFF <span class="brand-sub">${current.label}</span></span>
+      <span class="brand"><span class="co-logo" role="img" aria-label="CendurOFF"><i aria-hidden="true">Cendur</i><i aria-hidden="true">OFF</i></span><span class="brand-sub">${current.label}</span></span>
     </a>
     <div class="site-actions">
       ${page==='atlas' || page==='planovac' || page==='prehled' ? '<button class="btn solid hdr-up" id="open-upload" type="button">' + (page==='planovac' ? '+ Nahrát<span class="hdr-up-l"> GPX</span>' : '+ Přidat<span class="hdr-up-l"> trasu</span> <span class="hdr-up-v" aria-hidden="true">▾</span>') + '</button>' : ''}
@@ -105,12 +104,12 @@ window.CendurPickGpx = function(){
   if(!document.getElementById('nav-menu-style')){
     document.head.insertAdjacentHTML('beforeend', `<style id="nav-menu-style">
       header.topbar{flex-wrap:nowrap;}
-      .hdr-menu{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.06em;border:1px solid rgba(199,154,62,.75);} .hdr-menu svg{display:block;} .hdr-menu:hover{border-color:#D9BC74;}
+      .hdr-menu{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.06em;border:1px solid rgba(255,255,255,0.38);} .hdr-menu svg{display:block;} .hdr-menu:hover{border-color:#F7F3E3;}
       @media (max-width:760px){ .hdr-menu svg{display:none;} .hdr-menu{letter-spacing:.03em;} }
       .hdr-pts{flex:none;white-space:nowrap;font-weight:700;}
       .hdr-msg{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
       .hdr-msg[hidden]{display:none;}
-      .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:#A8572E;color:#fff;font-size:var(--fs-xs);font-weight:800;line-height:18px;text-align:center;}
+      .hdr-msg-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:0;background:#FF6600;color:#0B2B1F;font-size:var(--fs-xs);font-weight:800;line-height:18px;text-align:center;}
       .hdr-msg-n[hidden]{display:none;}
       .hdr-up{flex:none;white-space:nowrap;}
       @media (max-width:760px){ .hdr-up-l{display:none;} }
@@ -118,32 +117,32 @@ window.CendurPickGpx = function(){
       header.topbar .brand{overflow:hidden;text-overflow:ellipsis;}
       header.topbar .site-actions{flex-wrap:nowrap;margin-left:auto;}
       @media (max-width:760px){ header.topbar .hdr-wide{display:none !important;} header.topbar .site-actions{display:flex;} }
-      #site-menu{position:fixed;inset:0;z-index:5000;visibility:hidden;background:rgba(10,16,12,0);transition:background .18s,visibility 0s .18s;font-family:'Roboto',sans-serif;}
-      #site-menu.open{visibility:visible;background:rgba(10,16,12,.55);transition:background .18s;}
-      .sm-box{position:absolute;top:0;right:0;bottom:0;width:min(340px,88vw);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;color:#F1EEE2;
-        background:linear-gradient(165deg,#25382C 0%,#1A271F 50%,#121A15 100%);border-left:1px solid rgba(199,154,62,.55);box-shadow:-10px 0 30px rgba(0,0,0,.4);
+      #site-menu{position:fixed;inset:0;z-index:5000;visibility:hidden;background:rgba(11,43,31,0);transition:background .18s,visibility 0s .18s;font-family:'Barlow',sans-serif;}
+      #site-menu.open{visibility:visible;background:rgba(11,43,31,.55);transition:background .18s;}
+      .sm-box{position:absolute;top:0;right:0;bottom:0;width:min(340px,88vw);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;color:#FFFFFF;
+        background:#0E3B2A;border-left:8px solid #FF6600;box-shadow:-10px 0 30px rgba(0,0,0,.4);
         padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 14px) 12px;
         transform:translateX(100%);transition:transform .18s ease-out;display:flex;flex-direction:column;}
       #site-menu.open .sm-box{transform:none;}
       @media (prefers-reduced-motion:reduce){ #site-menu,.sm-box{transition:none !important;} }
       .sm-head{display:flex;align-items:center;gap:10px;padding:0 0 10px 6px;}
-      .sm-head img{width:40px;height:40px;object-fit:cover;border-radius:50%;border:1px solid rgba(199,154,62,.7);}
-      .sm-head div{flex:1;min-width:0;} .sm-head b{display:block;font:700 var(--fs-lg)/1.2 'Exo 2',sans-serif;}
-      .sm-head span{display:block;font-size:var(--fs-sm);color:#C9B87A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-      .sm-x{flex:none;width:44px;height:44px;border:0;border-radius:7px;background:none;color:#F1EEE2;font-size:26px;line-height:1;cursor:pointer;}
+      .sm-head .co-logo{font-size:23px;}
+      .sm-head div{flex:1;min-width:0;}
+      .sm-head #sm-user{display:block;margin-top:4px;font-size:var(--fs-sm);color:#CFDDD4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .sm-x{flex:none;width:44px;height:44px;border:0;border-radius:0;background:none;color:#FFFFFF;font-size:26px;line-height:1;cursor:pointer;}
       .sm-x:hover{background:rgba(255,255,255,.08);}
-      .sm-sep{border:0;border-top:1px solid rgba(199,154,62,.28);margin:7px 6px;width:auto;}
-      .sm-i{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:7px;background:none;color:#F1EEE2;
-        font:700 var(--fs-md)/1.2 'Roboto',sans-serif;text-align:left;text-decoration:none;cursor:pointer;}
-      .sm-i svg{flex:none;width:22px;height:22px;fill:none;stroke:#E0C27A;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
-      .sm-i span{flex:1;min-width:0;} .sm-i small{display:block;margin-top:2px;font-weight:400;font-size:var(--fs-xs);color:#B9C3B3;}
-      .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:rgba(199,154,62,.18);}
-      .sm-i:focus-visible,.sm-x:focus-visible{outline:2px solid #E0C27A;outline-offset:-2px;}
-      .sm-i[data-n]::after{content:attr(data-n);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:7px;background:#A8572E;color:#fff;font-size:var(--fs-xs);line-height:20px;text-align:center;}
-      .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#8E9A86;} .sm-ver a{color:#F5D36A;font-weight:700;text-decoration:none;}
+      .sm-sep{border:0;border-top:1px solid rgba(255,255,255,0.14);margin:7px 6px;width:auto;}
+      .sm-i{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:0;background:none;color:#FFFFFF;
+        font:400 var(--fs-lg)/1.3 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.015em;text-align:left;text-decoration:none;cursor:pointer;}
+      .sm-i svg{flex:none;width:22px;height:22px;fill:none;stroke:#F7F3E3;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+      .sm-i span{flex:1;min-width:0;} .sm-i small{display:block;margin-top:1px;font:500 var(--fs-sm)/1.3 'Barlow',sans-serif;text-transform:none;letter-spacing:0;color:#CFDDD4;}
+      .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:#F7F3E3;color:#0E3B2A;} .sm-i.cur svg{stroke:#0E3B2A;} .sm-i.cur small{color:#3E4B44;}
+      .sm-i:focus-visible,.sm-x:focus-visible{outline:2px solid #F7F3E3;outline-offset:-2px;}
+      .sm-i[data-n]::after{content:attr(data-n);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:0;background:#FF6600;color:#0B2B1F;font-size:var(--fs-xs);line-height:20px;text-align:center;}
+      .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#CFDDD4;} .sm-ver a{color:#F7F3E3;font-weight:700;text-decoration:none;}
       @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
       /* + Přidat trasu: Nakreslit / Nahrát GPX */
-      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(199,154,62,.6);border-radius:9px;background:linear-gradient(165deg,#25382C,#141D17);box-shadow:0 10px 26px rgba(0,0,0,.45);}
+      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(255,255,255,0.3);border-radius:0;background:#0E3B2A;box-shadow:0 10px 26px rgba(0,0,0,.45);}
       .route-new-pop[hidden]{display:none;}
       body.uvod-in #uvod [data-uv="login"]{display:none !important;} body:not(.uvod-in) #uvod .uv-close{display:none !important;}
     </style>`);
@@ -163,7 +162,7 @@ window.CendurPickGpx = function(){
     document.body.insertAdjacentHTML('beforeend', `
 <div id="site-menu" role="dialog" aria-modal="true" aria-label="Menu CendurOFF">
   <nav class="sm-box">
-    <div class="sm-head"><img src="public/img/pms-logo.png" alt=""><div><b>CendurOFF</b><span id="sm-user"></span></div><button class="sm-x" id="sm-close" type="button" aria-label="Zavřít menu">×</button></div>
+    <div class="sm-head"><div><span class="co-logo" role="img" aria-label="CendurOFF"><i aria-hidden="true">Cendur</i><i aria-hidden="true">OFF</i></span><span id="sm-user"></span></div><button class="sm-x" id="sm-close" type="button" aria-label="Zavřít menu">×</button></div>
     ${M('uvod','uvod',UVOD_URL,'Úvod','co je CendurOFF a jak funguje')}
     ${M('atlas','atlas',ATLAS_URL,'Atlas','mapa tras a navigace')}
     <button class="sm-i" id="menu-route-new" type="button">${inner('add','Přidat trasu','nakreslit nebo nahrát GPX')}</button>
@@ -307,7 +306,7 @@ window.CendurPickGpx = function(){
 <div class="modal-overlay" id="about-overlay">
   <div class="modal about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <button class="detail-close" id="about-close" type="button" aria-label="Zavřít">×</button>
-    <img class="about-logo" src="public/img/pms-logo.png" alt="CendurOFF">
+    <img class="about-logo" src="public/img/cenduroff-logo.png" alt="CendurOFF">
     <h2 id="about-title">O projektu</h2>
     <p class="sub">CendurOFF vytvořila a spravuje parta <strong>Petrol Machine Silesia</strong> —
       skupina lidí, které baví offroad, enduro a objevování tras, které nenajdete na žádné
@@ -470,7 +469,7 @@ window.CendurPickGpx = function(){
   }
   (function(){
     const st = document.createElement('style');
-    st.textContent = '.scope-opts[hidden]{display:none;}.scope-row{display:flex;gap:4px;padding:2px 8px 6px;}.scope-btn{flex:1;padding:3px 0;border:1px solid var(--line,#e5dcc0);border-radius:5px;background:var(--surface,#fff);font:600 var(--fs-xs) Roboto,sans-serif;color:var(--ink,#1d2b1f);cursor:pointer;}.scope-btn.active{background:var(--moss,#4b6b4b);border-color:var(--moss,#4b6b4b);color:#fff;}';
+    st.textContent = '.scope-opts[hidden]{display:none;}.scope-row{display:flex;gap:4px;padding:2px 8px 6px;}.scope-btn{flex:1;padding:3px 0;border:1px solid var(--line,#D2D2D2);border-radius:0;background:var(--surface,#fff);font:600 var(--fs-xs) Barlow,sans-serif;color:var(--ink,#12291F);cursor:pointer;}.scope-btn.active{background:var(--moss,#0E3B2A);border-color:var(--moss,#0E3B2A);color:#fff;}';
     document.head.appendChild(st);
   })();
 

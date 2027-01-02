@@ -798,15 +798,17 @@ function isRouteMarked(id){
 const ROUTE_HIT_PX = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 14 : 0;
 // v5.256: velmi jemné tmavé obtažení (cca 1 px z každé strany), aby barevná čára byla vidět i na světlé cestě (např. bílá cesta
 // v mapě vypadala jako asfalt). Je to druhá čára sdílející body té první, bez interakce a bez dalších dat.
-const CASING_EXTRA = 2, CASING_OPACITY = 0.28;
+// v5.324: obtažení je tmavší odstín barvy samotné trasy (CendurMaps.shade)
+const CASING_EXTRA = 3, CASING_OPACITY = 0.9;
+const casingColor = line => CendurMaps.shade(line.options.color);
 function addRouteCasing(line){
-  const cs = L.polyline(line.getLatLngs(), { pane:'route-casing', color:'#101810', weight:(line.options.weight || 4) + CASING_EXTRA, opacity:CASING_OPACITY, interactive:false, lineCap:'round', lineJoin:'round' });
+  const cs = L.polyline(line.getLatLngs(), { pane:'route-casing', color:casingColor(line), weight:(line.options.weight || 4) + CASING_EXTRA, opacity:CASING_OPACITY, interactive:false, lineCap:'round', lineJoin:'round' });
   line._casing = cs;
   line.on('add', () => { if(!map.hasLayer(cs)) cs.addTo(map); });
   line.on('remove', () => { if(map.hasLayer(cs)) map.removeLayer(cs); });
   if(map.hasLayer(line)) line.fire('add');
 }
-function syncRouteCasing(line){ if(line && line._casing) line._casing.setStyle({ weight:(line.options.weight || 4) + CASING_EXTRA }); }
+function syncRouteCasing(line){ if(line && line._casing) line._casing.setStyle({ color:casingColor(line), weight:(line.options.weight || 4) + CASING_EXTRA }); }
 function addRouteHit(line){
   if(!ROUTE_HIT_PX) return;
   const hit = L.polyline(line.getLatLngs(), { pane: line.options.pane, weight: 2 * ROUTE_HIT_PX + 6, opacity: 0, interactive: true, bubblingMouseEvents: false });
@@ -856,7 +858,7 @@ function hoverRouteFromList(id, on){
   if(on){
     // dočasně do nejvyšší vrstvy, ať zvýrazněná trasa není schovaná pod ostatními
     setLayerPane(layer, SELECTED_PANE);
-    layer.setStyle(STYLE_HOVER);
+    layer.setStyle(STYLE_HOVER); syncRouteCasing(layer);
     layer.bringToFront();
   } else {
     applyRouteStyle(id);
@@ -877,7 +879,7 @@ function drawRoute(route){
   line.bindTooltip(routeTipHtml(route), { sticky:true, className:'trail-tip' });
   // v4.15.2: při navigaci se štítek s názvem trasy neukazuje (na otočené mapě by zůstal viset bokem)
   line.on('tooltipopen', ()=>{ if(navOn) line.closeTooltip(); });
-  line.on('mouseover', ()=>{ if(!isRouteMarked(route.id)) line.setStyle(STYLE_HOVER); });
+  line.on('mouseover', ()=>{ if(!isRouteMarked(route.id)) { line.setStyle(STYLE_HOVER); syncRouteCasing(line); } });
   line.on('mouseout', ()=> applyRouteStyle(route.id));
   line.on('click', ()=>{
     if(selectMode) toggleSelected(route.id);
@@ -1274,8 +1276,8 @@ function renderElevationProfile(points){
   const areaD = pathD + ` L${scaleX(series[series.length-1][0]).toFixed(1)},${H-PAD} L${scaleX(0).toFixed(1)},${H-PAD} Z`;
   return `
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <path d="${areaD}" fill="#4F7048" fill-opacity="0.18" stroke="none"></path>
-      <path d="${pathD}" fill="none" stroke="#4F7048" stroke-width="2"></path>
+      <path d="${areaD}" fill="#0E3B2A" fill-opacity="0.18" stroke="none"></path>
+      <path d="${pathD}" fill="none" stroke="#0E3B2A" stroke-width="2"></path>
     </svg>
     <div style="display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--ink-soft);margin-top:4px;">
       <span>${Math.round(minEle)} m</span><span>${Math.round(maxEle)} m</span>
@@ -2064,7 +2066,7 @@ function ensureGpsMarker(latlng, accuracy){
       iconSize:[34,34], iconAnchor:[17,17]
     });
     gpsMarker = L.marker(latlng, { icon, zIndexOffset:1000 }).addTo(map);
-    gpsAccuracyCircle = L.circle(latlng, { radius:accuracy||20, color:'#4F7048', fillColor:'#4F7048', fillOpacity:0.15, weight:1 }).addTo(map);
+    gpsAccuracyCircle = L.circle(latlng, { radius:accuracy||20, color:'#0E3B2A', fillColor:'#0E3B2A', fillOpacity:0.15, weight:1 }).addTo(map);
   } else {
     gpsMarker.setLatLng(latlng);
     gpsAccuracyCircle.setLatLng(latlng);

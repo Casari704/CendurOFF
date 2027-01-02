@@ -67,7 +67,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
 
   app.get('/api/admin/races/:id', admin, async (req, res) => {
     try {
-      const r = (await pool.query(`SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.join_code, r.code_approves, r.route_id, r.opened_at, r.closed_at,
+      const r = (await pool.query(`SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.join_code, r.code_approves, r.allow_repeat, r.route_id, r.opened_at, r.closed_at,
           COALESCE(r.route_name, t.name) AS route_name, COALESCE(r.route_points, t.points) AS route_points, COALESCE(r.route_km, t.distance_km) AS route_km
         FROM races r LEFT JOIN routes t ON t.id = r.route_id AND t.deleted_at IS NULL WHERE r.id = $1`, [idOf(req.params.id)])).rows[0];
       if (!r) return res.status(404).json({ error: 'Závod nenalezen.' });
@@ -180,7 +180,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin }) {
   }));
 
   // ---------- závody pro členy ----------
-  const PUBLIC = `SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.live_public, r.join_code IS NOT NULL AS needs_code, (r.code_approves AND r.join_code IS NOT NULL) AS code_approves, r.event_id, e.title AS event_title, e.date_from::text AS date_from, e.date_to::text AS date_to,
+  const PUBLIC = `SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.live_public, r.allow_repeat, r.join_code IS NOT NULL AS needs_code, (r.code_approves AND r.join_code IS NOT NULL) AS code_approves, r.event_id, e.title AS event_title, e.date_from::text AS date_from, e.date_to::text AS date_to,
       (SELECT COUNT(*)::int FROM race_entries x WHERE x.race_id = r.id) AS entries, me.id IS NOT NULL AS joined, me.start_no
     FROM races r JOIN events e ON e.id = r.event_id LEFT JOIN race_entries me ON me.race_id = r.id AND me.user_id = $1`;
 

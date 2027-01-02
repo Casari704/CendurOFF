@@ -8,7 +8,7 @@
 (function(){
   const API = window.CENDUROFF_API_URL || '';
   const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
-  const TYPES = { transport:{ label:'Transportní', color:'#00C853' }, cenduro:{ label:'Cenduro', color:'#FF8800' }, offroad:{ label:'Offroad', color:'#FF1744' } };
+  const TYPES = { transport:{ label:'Transportní', color:'#00C853', edge:'#007C33' }, cenduro:{ label:'Cenduro', color:'#FF8800', edge:'#9E5400' }, offroad:{ label:'Offroad', color:'#FF1744', edge:'#9E0E2A' } };
   const SORTS = [['new', 'Nejnovější'], ['rating', 'Nejlépe hodnocené'], ['long', 'Nejdelší'], ['climb', 'Nejvíc stoupání']];
   const KRAJE = { CZ10:'Praha', CZ20:'Středočeský', CZ31:'Jihočeský', CZ32:'Plzeňský', CZ41:'Karlovarský', CZ42:'Ústecký', CZ51:'Liberecký', CZ52:'Královéhradecký',
     CZ53:'Pardubický', CZ63:'Vysočina', CZ64:'Jihomoravský', CZ71:'Olomoucký', CZ72:'Zlínský', CZ80:'Moravskoslezský' };
@@ -106,7 +106,7 @@
   function shapeBox(shape, color){
     const a = shape.split(' '), f = a[0].split(','), l = a[a.length - 1].split(',');
     return '<div class="tr-c-img tr-c-shape"><svg viewBox="-10 -10 220 220" aria-hidden="true"><polyline points="' + shape + '" fill="none" stroke="' + color + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="' + f[0] + '" cy="' + f[1] + '" r="7" fill="#4b6b4b"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="7" fill="#b33"/></svg></div>';
+      '<circle cx="' + f[0] + '" cy="' + f[1] + '" r="7" fill="#0E3B2A"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="7" fill="#b33"/></svg></div>';
   }
   function card(r){
     const ty = TYPES[typeOf(r)];
@@ -176,12 +176,12 @@
     const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
     const es = pr.pts.map(p => p[1]), lo = Math.min(...es), hi = Math.max(...es), span = Math.max(hi - lo, 10);
     const X = d => 34 + d / (pr.total || 1) * (W - 40), Y = e => 8 + (1 - (e - lo) / span) * (H - 22);
-    g.fillStyle = 'rgba(199,154,62,.25)'; g.strokeStyle = color; g.lineWidth = 2;
+    g.fillStyle = 'rgba(14,59,42,.25)'; g.strokeStyle = color; g.lineWidth = 2;
     g.beginPath(); g.moveTo(X(pr.pts[0][0]), H - 14);
     pr.pts.forEach(p => g.lineTo(X(p[0]), Y(p[1])));
     g.lineTo(X(pr.pts[pr.pts.length - 1][0]), H - 14); g.closePath(); g.fill();
     g.beginPath(); pr.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
-    g.fillStyle = '#5a6a5a'; g.font = '11px sans-serif'; g.textAlign = 'right';
+    g.fillStyle = '#4F5B54'; g.font = '11px sans-serif'; g.textAlign = 'right';
     g.fillText(Math.round(hi) + ' m', 30, 16); g.fillText(Math.round(lo) + ' m', 30, H - 16);
     g.textAlign = 'right'; g.fillText(num(pr.total) + ' km', W - 2, H - 2);
     return { X, Y };
@@ -310,6 +310,7 @@
       map = L.map('tr-map', { scrollWheelZoom:false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
       const ll = pts.map(p => [p[0], p[1]]);
+      L.polyline(ll, { color:ty.edge, weight:8, opacity:.9, interactive:false }).addTo(map);   // v5.324: obtah vždy tmavším odstínem trasy, nikdy bíle
       const line = L.polyline(ll, { color:ty.color, weight:5, opacity:.95 }).addTo(map);
       L.circleMarker(ll[0], { radius:7, color:'#fff', weight:2, fillColor:'#2E7D32', fillOpacity:1 }).addTo(map);
       L.circleMarker(ll[ll.length - 1], { radius:7, color:'#fff', weight:2, fillColor:'#C62828', fillOpacity:1 }).addTo(map);

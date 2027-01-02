@@ -104,11 +104,11 @@ window.CendurNet = (function(){
     ctx.fillStyle = '#000';
     drawn.forEach(d => { const n = d.pts.length; [[0, 1], [n - 2, n - 1]].forEach(i => { ctx.beginPath(); ctx.arc(d.pts[i[0]] * k, d.pts[i[1]] * k, 2.3 * k, 0, 6.2832); ctx.fill(); }); });
     // štítky: nejdřív delší trasy, každý na nejbližším volném místě podél čáry
-    const placed = [], fs = 12 * k;
-    ctx.font = '700 ' + fs + 'px "Exo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const placed = [], fs = 11.5 * k;
+    ctx.font = fs + 'px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const labeled = drawn.filter(d => d.x.label).sort((a, b) => b.pts.length - a.pts.length); let hidden = 0;
     labeled.forEach(d => {
-      const tw = ctx.measureText(d.x.label).width, w = tw + 10 * k, h = 18 * k;
+      const tw = ctx.measureText(d.x.label).width, w = tw + 20 * k, h = 18 * k;
       // kandidáti: body podél trasy od středu ke krajům, pak totéž s posunem kolmo na čáru; co se nevejde, se skryje
       const fr = []; for(let i = 0; i <= 18; i++){ const o = ((i + 1) >> 1) * .05 * (i % 2 ? 1 : -1); fr.push(.5 + o); }
       const tryBox = (c, dx, dy) => { const box = { x: c.x * k + dx - w / 2, y: c.y * k + dy - h / 2, w, h };
@@ -120,11 +120,12 @@ window.CendurNet = (function(){
         outer: for(const f of fr){ const c = pointAt(d.pts, f); for(const o of off){ pick = tryBox(c, o[0], o[1]); if(pick) break outer; } } }
       if(!pick){ hidden++; return; }
       pick.box.r = d.x.r; placed.push(pick.box);
-      const b = pick.box, rad = 4 * k;
-      ctx.beginPath(); ctx.moveTo(b.x + rad, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, rad); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, rad); ctx.arcTo(b.x, b.y + b.h, b.x, b.y, rad); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, rad); ctx.closePath();
-      ctx.fillStyle = '#FFFFFF'; ctx.fill();
-      ctx.lineWidth = (numCol ? 2.2 : 1.6) * k; ctx.strokeStyle = numCol ? numCol(d.x.label) : '#1E2A1E'; ctx.stroke();
-      ctx.fillStyle = '#1E2A1E'; ctx.fillText(d.x.label, b.x + b.w / 2, b.y + b.h / 2 + .5 * k);
+      // v5.324: zkosený zelený štítek s pruhem v barvě trasy
+      const b = pick.box, sk = 3.6 * k, bar = 5 * k, para = (x, y, w2, h2, s2) => { ctx.beginPath(); ctx.moveTo(x + s2, y); ctx.lineTo(x + w2, y); ctx.lineTo(x + w2 - s2, y + h2); ctx.lineTo(x, y + h2); ctx.closePath(); ctx.fill(); };
+      ctx.fillStyle = '#FFFFFF'; para(b.x - k, b.y - k, b.w + 2 * k, b.h + 2 * k, sk);
+      ctx.fillStyle = '#0E3B2A'; para(b.x, b.y, b.w, b.h, sk);
+      ctx.fillStyle = numCol ? numCol(d.x.label) : '#FF6600'; para(b.x, b.y, bar + sk, b.h, sk);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText(d.x.label, b.x + b.w / 2 + 2 * k, b.y + b.h / 2 + .8 * k);
     });
     return { routes: drawn.length, labels: labeled.length - hidden, hidden, drawn, placed };
   }

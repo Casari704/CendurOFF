@@ -192,6 +192,43 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
     assert.strictEqual((await call('POST', R + '/join', A, {}, o)).code, 403);
   });
 
+  await t.test('odstoupení nic nenechá, opakovaná jízda jen zlepšuje výsledek', async () => {
+    const id = await make('Opakovaný', 'orientacni'), r = '/api/races/' + id, ar = '/api/admin/races/' + id, e = Date.now();
+    await call('PUT', ar, admin, { title: 'Opakovaný', points: P }); await state('open', ar); await call('POST', r + '/join', X, {});
+    const me = async () => (await call('GET', r + '/me', X)).data, cancel = d => call('POST', r + '/cancel', X, { device: d }), fin = (d, t) => call('POST', r + '/finish', X, { device: d, t });
+    const ride = async (d, more) => { assert.strictEqual((await start(X, d, more, r)).code, 200); await back(60); await send(X, d, 1, line(0, 3000, e - 50 * MIN, 0, 30), r); };
+    // omylem spuštěná jízda zmizí celá
+    await start(X, dev(70), {}, r); await send(X, dev(70), 1, [[Date.now(), ...pos(0), 5]], r);
+    assert.strictEqual((await cancel(dev(71))).code, 200); assert.ok((await me()).ride);            // cizí telefon jízdu nezruší
+    assert.strictEqual((await cancel(dev(70))).code, 200); assert.strictEqual((await cancel(dev(70))).code, 200);
+    assert.deepStrictEqual([(await me()).ride, (await me()).result, (await res(r)).results], [null, null, []]);
+    assert.strictEqual((await send(X, dev(70), 2, [[Date.now(), ...pos(0), 5]], r)).data.noRide, true);
+    assert.deepStrictEqual((await call('GET', ar + '/log', admin)).data.map(x => x.kind), ['cancel', 'state']);
+    // první pokus bez bodů, druhý se všemi, třetí zase nedokončený: platí druhý
+    await start(X, dev(72), {}, r); await fin(dev(72)); assert.strictEqual((await me()).repeat, true);
+    assert.strictEqual((await start(X, dev(73), {}, r)).code, 409);                                 // bez výslovného opakování ne
+    await ride(dev(73), { again: true });
+    let m = await me(); assert.deepStrictEqual([m.currentHits, m.result.hits, m.repeat], [[1, 2, 3], [], false]);
+    assert.strictEqual((await send(X, dev(72), 9, line(0, 3000, e - 40 * MIN), r)).data.finished, true);   // opožděná dávka patří ke svému pokusu
+    assert.strictEqual((await q('SELECT COUNT(*)::int AS n FROM race_track WHERE device = $1', [dev(72)]))[0].n, 0);
+    await fin(dev(73), e - 10 * MIN); m = await me(); assert.deepStrictEqual([m.result.done, m.result.rank, m.tries, m.currentHits], [true, 1, 2, null]);
+    await start(X, dev(74), { again: true }, r);
+    m = await me(); assert.deepStrictEqual([m.result.rank, m.result.again, m.currentHits], [1, true, []]);
+    assert.strictEqual((await call('GET', ar + '/board', admin)).data.riders[0].tries.length, 3);
+    await cancel(dev(74)); m = await me(); assert.deepStrictEqual([m.result.rank, m.tries, m.result.again], [1, 2, undefined]);   // dřívější výsledek zůstal
+    const zip = await call('GET', ar + '/tracks', admin); assert.strictEqual(zip.data.riders[0].tries.length, 2);
+    // vypnuté opakování a vyřazený jezdec
+    await call('PUT', ar + '/repeat', admin, { allow: false }); assert.strictEqual((await me()).repeat, false);
+    assert.strictEqual((await start(X, dev(75), { again: true }, r)).code, 409);
+    await call('PUT', ar + '/repeat', admin, { allow: true });
+    const en = (await q('SELECT id FROM race_entries WHERE race_id = $1', [id]))[0].id, fx = kind => call('POST', ar + '/entries/' + en + '/fix', admin, { kind, reason: 'zkouška' });
+    await fx('out'); assert.match((await start(X, dev(75), { again: true }, r)).data.error, /vyřadil/);
+    await fx('in'); assert.strictEqual((await start(X, dev(75), { again: true }, r)).code, 200);
+    assert.strictEqual((await fx('unfinish')).code, 409);
+    await state('closed', ar); await state('confirmed', ar);
+    const last = (await res(r)).results; assert.deepStrictEqual(last.map(x => [x.rank, x.points]), [[1, 3]]); assert.ok(!('tries' in last[0]));
+  });
+
   await t.test('tabulka, smazání účtu a úklid stop', async () => {
     const x = await fetch(URL_ + AR + '/export', { headers: { Authorization: 'Bearer ' + admin } });
     const rows = require('../race-import').parseTable(Buffer.from(await x.arrayBuffer()));

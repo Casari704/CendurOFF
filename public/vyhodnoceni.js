@@ -9,7 +9,7 @@
   const color = i => COLORS[i] || 'hsl(' + Math.round(i * 137.5 % 360) + ' 75% ' + (i % 2 ? 32 : 42) + '%)';   // barva zůstává jezdci, i když se změní pořadí
   const FLAG = { gap:f => 'Výpadek GPS ' + Math.max(1, Math.round(f.s / 60)) + ' min, ' + km(f.m / 1000) + ' km', jump:f => 'Skok v poloze ' + km(f.m / 1000) + ' km', speed:f => 'Nereálná rychlost ' + f.kmh + ' km/h' };
   const STATE = { draft:'V přípravě', open:'Závod běží', closed:'Ukončený, výsledky čekají na potvrzení', confirmed:'Výsledky potvrzené' };
-  let race = null, riders = [], map = null, layers = null, pins = null, shown = null, sel = 0, play = null, fitted = false;
+  let race = null, riders = [], map = null, layers = null, pins = null, rest = null, shown = null, sel = 0, play = null, fitted = false; const hideTry = new Set();
   const lines = new Map(), dots = new Map(), colors = new Map();
 
   function toast(m, ms){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, ms || 4000); }
@@ -48,7 +48,7 @@
     $('v-list').innerHTML = (!on.length ? '<p class="v-note">Zatím nikdo nevyjel. Stopy se tu objeví samy, jakmile první jezdec odstartuje.</p>' : '<ul>' + on.map(r => {
       const bad = r.out ? 'mimo pořadí' : orient() && r.status !== 'na trase' && r.hits < r.total ? 'nemá všechny body (chybí ' + (r.total - r.hits) + ')' : '';
       return '<li class="v-it' + (r.entry === sel ? ' on' : '') + '" style="--c:' + r.c + '"><div class="v-head"><label class="v-show"><input type="checkbox" data-show="' + r.entry + '"' + (shown.has(r.entry) ? ' checked' : '') + (has(r) ? '' : ' disabled') + ' aria-label="Ukázat stopu: ' + esc(name(r)) + '"><i></i></label>' +
-        '<button type="button" class="v-pick" data-pick="' + r.entry + '" aria-expanded="' + (r.entry === sel) + '"><span class="v-rank">' + (r.rank ? r.rank + '.' : '–') + '</span><span><b>' + esc(name(r)) + '</b><small' + (bad ? ' class="bad"' : '') + '>' + esc(bad || r.status) + '</small>' + (r.flags && r.flags.length ? '<small>⚠ ' + r.flags.length + '× ke kontrole</small>' : '') + '</span>' +
+        '<button type="button" class="v-pick" data-pick="' + r.entry + '" aria-expanded="' + (r.entry === sel) + '"><span class="v-rank">' + (r.rank ? r.rank + '.' : '–') + '</span><span><b>' + esc(name(r)) + '</b><small' + (bad ? ' class="bad"' : '') + '>' + esc((bad || r.status) + (r.again ? ', jede znovu' : '')) + (r.tries.length > 1 ? ' · pokusů ' + r.tries.length : '') + '</small>' + (r.flags && r.flags.length ? '<small>⚠ ' + r.flags.length + '× ke kontrole</small>' : '') + '</span>' +
         '<span class="v-num"><b>' + km(r.km) + ' km</b><small>' + (orient() ? r.hits + '/' + r.total + ' bodů' : String(r.percent).replace('.', ',') + ' %') + '</small>' + (r.seconds != null ? '<small>' + dur(r.seconds * 1000) + '</small>' : '') + '</span></button></div>' + (r.entry === sel ? detail(r) : '') + '</li>';
     }).join('') + '</ul>') + (off.length ? '<p class="v-note">Nevyjeli (' + off.length + '): ' + off.map(r => esc(name(r))).join(', ') + '</p>' : '') + (riders.some(r => r.deleted) ? '<p class="v-note">Podrobné stopy se mažou měsíc po akci, výsledky zůstávají.</p>' : on.length ? '<p class="v-note">Podrobné stopy se mažou měsíc po akci. Do té doby si stáhni GPX.</p>' : '');
   }
@@ -66,24 +66,26 @@
       }).join('') + miss.map(p => '<tr class="miss"><td><b>' + p.no + '</b> ' + esc(p.name) + '</td><td class="n" colspan="3">' + ((f.remove || []).includes(p.no) ? 'odebral admin' : 'chybí') + '</td>' + (can ? '<td class="n">' + fix('add', 'Uznat', p.no, 'v-mini') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
     } else html += '<p class="v-note">Start ' + clock(r.started) + (r.finished ? ', cíl ' + clock(r.finished) : '') + ', projeto ' + String(r.percent).replace('.', ',') + ' %.' + (r.accepted ? ' Uznáno jako dokončené.' : '') + '</p>';
     if(r.flags && r.flags.length) html += '<ul class="v-flags">' + r.flags.slice(0, 30).map(x => '<li><button type="button" data-at="' + x.t + '">⚠ ' + clock(x.t) + ' ' + esc(FLAG[x.type](x)) + '</button></li>').join('') + '</ul>';
-    return html + '<div class="v-row">' + (has(r) ? '<button type="button" class="v-btn" data-gpx="' + r.entry + '">Stáhnout GPX</button>' : '') + (can ? (orient() ? '' : fix(r.accepted ? 'unaccept' : 'accept', r.accepted ? 'Zrušit uznání' : 'Uznat jako dokončené')) + (race.state === 'open' && r.finished ? fix('unfinish', 'Vrátit na trasu') : '') + fix(r.out ? 'in' : 'out', r.out ? 'Vrátit do pořadí' : 'Vyřadit', 0, r.out ? '' : 'v-red') : '') + '</div></div>';
+    if(r.tries.length > 1) html += '<h3 class="v-h3">Pokusy</h3><ul class="v-tries">' + r.tries.map(x => '<li' + (x.ride === r.ride ? ' class="best"' : '') + '><label><input type="checkbox" data-try="' + x.ride + '"' + (x.ride === r.ride || !hideTry.has(x.ride) ? ' checked' : '') + (x.ride === r.ride || !(x.track && x.track.length) ? ' disabled' : '') + '><span><b>' + x.n + '. pokus</b> ' + clock(x.started) + (x.ride === r.ride ? ', počítá se' : x.riding ? ', právě jede' : '') + '<small>' + km(x.km) + ' km, ' + (orient() ? x.hits + '/' + r.total + ' bodů' : String(x.percent).replace('.', ',') + ' %') + (x.seconds != null ? ', ' + dur(x.seconds * 1000) : '') + '</small></span></label>' + (x.ride !== r.ride && x.track && x.track.length ? '<button type="button" class="v-btn v-mini" data-gpx="' + r.entry + '" data-ride="' + x.ride + '" data-n="' + x.n + '">GPX</button>' : '') + '</li>').join('') + '</ul>';
+    return html + '<div class="v-row">' + (has(r) ? '<button type="button" class="v-btn" data-gpx="' + r.entry + '">Stáhnout GPX</button>' : '') + (can ? (orient() ? '' : fix(r.accepted ? 'unaccept' : 'accept', r.accepted ? 'Zrušit uznání' : 'Uznat jako dokončené')) + (race.state === 'open' && r.finished && !r.again ? fix('unfinish', 'Vrátit na trasu') : '') + fix(r.out ? 'in' : 'out', r.out ? 'Vrátit do pořadí' : 'Vyřadit', 0, r.out ? '' : 'v-red') : '') + '</div></div>';
   }
 
   // ---------- mapa ----------
   async function initMap(){
     if(map) return; await window.CendurPeople.loadLeaflet();
     if(!window.CendurMaps) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'public/basemaps.js?v=' + window.CENDUROFF_WEB_VERSION; s.onload = ok; s.onerror = () => no(new Error('Mapu se nepodařilo načíst.')); document.body.appendChild(s); });   // až po Leafletu
-    map = L.map('v-map', { renderer:L.canvas({ tolerance:8 }), zoomControl:false, zoomSnap:.5 }).setView([49.9, 18.1], 11); L.control.zoom({ position:'bottomright' }).addTo(map);
+    map = L.map('v-map', { renderer:L.canvas({ tolerance:8 }), preferCanvas:true, zoomControl:false, zoomSnap:.5 }).setView([49.9, 18.1], 11); L.control.zoom({ position:'bottomright' }).addTo(map);
     const base = window.CendurMaps.attach(map, { toast }); $('v-base').addEventListener('click', () => base.toggle());
-    pins = L.layerGroup().addTo(map); layers = L.layerGroup().addTo(map);
+    pins = L.layerGroup().addTo(map); rest = L.layerGroup().addTo(map); layers = L.layerGroup().addTo(map);
   }
   function drawMap(){
     pins.clearLayers(); layers.clearLayers(); lines.clear(); dots.clear(); const box = [];
-    if(race.route.length){ L.polyline(race.route, { color:'#1E2A1E', weight:7, opacity:.35, interactive:false }).addTo(pins); race.route.forEach(p => box.push(p)); }
-    race.points.forEach(p => { box.push([p.lat, p.lon]); L.circle([p.lat, p.lon], { radius:p.radius, color:'#1E2A1E', weight:2, fillOpacity:.1, interactive:false }).addTo(pins); L.marker([p.lat, p.lon], { title:p.name, icon:L.divIcon({ className:'', iconSize:[28, 28], iconAnchor:[14, 14], html:'<div class="v-pin">' + p.no + '</div>' }) }).addTo(pins); });
+    if(race.route.length){ L.polyline(race.route, { color:window.CendurMaps.shade('#FF6600'), weight:10, opacity:.55, interactive:false }).addTo(pins); L.polyline(race.route, { color:'#FF6600', weight:6, opacity:.55, interactive:false }).addTo(pins); race.route.forEach(p => box.push(p)); }
+    race.points.forEach(p => { box.push([p.lat, p.lon]); L.circle([p.lat, p.lon], { radius:p.radius, color:'#0E3B2A', weight:2, fillOpacity:.1, interactive:false }).addTo(pins); L.marker([p.lat, p.lon], { title:p.name, icon:L.divIcon({ className:'', iconSize:[28, 28], iconAnchor:[14, 14], html:'<div class="v-pin">' + p.no + '</div>' }) }).addTo(pins); });
     riders.filter(has).forEach(r => {
       const ll = r.track.map(p => [p[1], p[2]]); ll.forEach(p => box.push(p));
       const line = L.polyline(ll, { color:r.c, weight:4, opacity:.85 }).on('click', () => pick(r.entry, true));
+      window.CendurMaps.casing(map, line, 399);
       const dot = L.marker(ll[0], { interactive:false, zIndexOffset:600, icon:L.divIcon({ className:'', iconSize:[0, 0], html:'<div class="v-rider" style="--c:' + r.c + '">' + esc(r.start_no || r.nick || '') + '</div>' }) });
       lines.set(r.entry, line); dots.set(r.entry, dot);
     });
@@ -105,6 +107,8 @@
       if(!map.hasLayer(l)) l.addTo(layers);
     });
     if(sel && lines.has(sel)) lines.get(sel).bringToFront();
+    rest.clearLayers(); const r = full && riders.find(x => x.entry === sel);   // další pokusy vybraného jezdce čárkovaně
+    if(r && shown.has(sel)) r.tries.filter(x => x.track && x.track.length && !hideTry.has(x.ride)).forEach(x => window.CendurMaps.casing(map, L.polyline(x.track.map(p => [p[1], p[2]]), { color:r.c, weight:3, dashArray:'9 8', interactive:false }).addTo(rest), 399));
   }
   function pick(entry, scroll){ sel = sel === entry && !scroll ? 0 : entry; if(sel) shown.add(sel); drawList(); paint(); if(scroll){ const x = document.querySelector('.v-it.on'); if(x) x.scrollIntoView({ block:'nearest' }); } }
 
@@ -133,11 +137,11 @@
   $('v-sync').addEventListener('change', () => { setRange(); paint(); });
 
   // ---------- ovládání ----------
-  $('v-list').addEventListener('change', ev => { const e = Number(ev.target.dataset.show); if(!e) return; if(ev.target.checked) shown.add(e); else shown.delete(e); paint(); });
+  $('v-list').addEventListener('change', ev => { const t = Number(ev.target.dataset.try); if(t){ if(ev.target.checked) hideTry.delete(t); else hideTry.add(t); return paint(); } const e = Number(ev.target.dataset.show); if(!e) return; if(ev.target.checked) shown.add(e); else shown.delete(e); paint(); });
   $('v-list').addEventListener('click', ev => {
     const b = ev.target.closest('button'), r = riders.find(x => x.entry === sel); if(!b) return;
     if(b.dataset.pick) pick(Number(b.dataset.pick));
-    else if(b.dataset.gpx) busy(b, () => save(AR + '/gpx?entry=' + r.entry, file(name(r)) + '.gpx'));
+    else if(b.dataset.gpx) busy(b, () => save(AR + '/gpx?entry=' + r.entry + (b.dataset.ride ? '&ride=' + b.dataset.ride : ''), file(name(r)) + (b.dataset.n ? '-pokus-' + b.dataset.n : '') + '.gpx'));
     else if(b.dataset.at){ const p = r.track.reduce((a, x) => Math.abs(x[0] - b.dataset.at) < Math.abs(a[0] - b.dataset.at) ? x : a); map.setView([p[1], p[2]], 16); }
     else if(b.dataset.fix) busy(b, async () => {
       const no = Number(b.dataset.no) || undefined, reason = await ask(b.textContent + (no ? ' bod ' + no : '') + ': ' + name(r), '', b.textContent, true); if(!reason) return;
@@ -151,10 +155,10 @@
     else { shown = new Set(v === 'none' ? [] : riders.filter(r => has(r) && (v === 'all' || r.done)).map(r => r.entry)); if(sel && !shown.has(sel)) sel = 0; drawList(); paint(); }
   });
   $('v-state').addEventListener('click', ev => busy(ev.currentTarget, async () => {
-    const to = race.state === 'open' ? 'closed' : 'confirmed', riding = riders.filter(r => r.status === 'na trase').length;
+    const to = race.state === 'open' ? 'closed' : 'confirmed', riding = riders.filter(r => r.status === 'na trase' || r.again).length;
     if(!await ask(to === 'closed' ? 'Ukončit závod?' : 'Potvrdit výsledky?', to === 'closed' ? (riding ? 'Na trase je ještě ' + riding + ' jezdců, záznam jim skončí. ' : '') + 'Výsledky pak ještě můžeš opravit.' : 'Výsledky budou konečné a uvidí je všichni. Další data z telefonů už se nepřijmou.', to === 'closed' ? 'Ukončit závod' : 'Potvrdit výsledky')) return;
     await api(AR + '/state', { state:to }); await load(); toast(to === 'closed' ? 'Závod je ukončený.' : 'Výsledky jsou potvrzené.');
   }));
-  const start = () => load().catch(e => { const login = e.status === 401 || e.status === 403; $('v-list').innerHTML = '<p class="v-note">' + esc(login ? 'Vyhodnocení vidí jen admin. Přihlas se svým účtem.' : e.message) + '</p>' + (login ? '<a class="v-back" style="color:#2D523A" href="index.html?next=' + encodeURIComponent('vyhodnoceni.html?zavod=' + id) + '">Přihlásit se</a>' : ''); });
+  const start = () => load().catch(e => { const login = e.status === 401 || e.status === 403; $('v-list').innerHTML = '<p class="v-note">' + esc(login ? 'Vyhodnocení vidí jen admin. Přihlas se svým účtem.' : e.message) + '</p>' + (login ? '<a class="v-back" href="index.html?next=' + encodeURIComponent('vyhodnoceni.html?zavod=' + id) + '">Přihlásit se</a>' : ''); });
   start(); setInterval(() => { if(race && race.state === 'open' && document.visibilityState === 'visible' && !play && !replay && !$('v-ask').open) load().catch(() => {}); }, 60000);
 })();
