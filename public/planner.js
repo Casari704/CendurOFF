@@ -474,7 +474,7 @@ window.CendurZoom.indicator(map, 'pl-zoom-in');
 // v5.296: nabídka map a vrstev je společná s Atlasem (public/map-menu.js)
 const mapMenu = CendurMapMenu.create({ button: document.getElementById('pl-maps-btn') });
 CendurMapMenu.base(mapMenu, baseCtl);
-const shownRoutes = () => allRoutes.filter(r => !(editing && Number(editing.id) === Number(r.id)) && !joinedHidden.has(Number(r.id)));
+const shownRoutes = () => allRoutes.filter(r => !(editing && Number(editing.id) === Number(r.id)) && !joinedHidden.has(Number(r.id)) && (joinMode || listShows(r)));
 CendurMapMenu.layers(mapMenu, { map, visible: shownRoutes, user: () => currentUser, routes: () => Object.fromEntries(allRoutes.map(r => [r.id, r])),
   pos: () => meArrow && meArrow.latlng ? [meArrow.latlng.lat, meArrow.latlng.lng] : null, nav: () => false, toast });
 
@@ -1518,6 +1518,64 @@ const placeSearch = window.CendurSearch.init({
 // ---------------------------------------------------------------
 // Ostatní trasy CendurOFF (podklad + výběr k úpravě)
 // ---------------------------------------------------------------
+// v5.336: nabídka TRASY – stejný seznam a filtry jako v Atlasu (Veřejné / Soukromé / Vše, typ, jen vlastní, zobrazit na mapě)
+const plList = { hidden:new Set(), typeOff:new Set(), mine:false, el:document.getElementById('route-list') };
+const plType = r => ROUTE_TYPES[r.route_type] ? r.route_type : 'offroad';
+const plMine = r => !!currentUser && Number(r.owner_id) === Number(currentUser.id);
+function listHas(r){ return !plList.typeOff.has(plType(r)) && (!plList.mine || plMine(r)); }   // je v seznamu
+function listShows(r){ return listHas(r) && !plList.hidden.has(Number(r.id)); }                // je i na mapě
+const plNarrow = () => matchMedia('(max-width:1320px),(max-height:520px)').matches;
+function plListOpen(on){
+  plList.el.classList.toggle('collapsed', !on);
+  document.body.classList.toggle('list-open', on);
+  document.getElementById('route-list-tab').setAttribute('aria-expanded', String(on));
+  if(on) renderRouteList();
+}
+function renderRouteList(){
+  const box = document.getElementById('route-items'), list = allRoutes.filter(listHas), isEd = r => !!editing && Number(editing.id) === Number(r.id);
+  const base = allRoutes.filter(r => !plList.mine || plMine(r)), personal = !!(window.CendurHeader && CendurHeader.scopeMode() === 'mine');
+  document.getElementById('route-count').textContent = allRoutes.length ? '(' + allRoutes.length + ')' : '';
+  document.getElementById('master-mine').hidden = !currentUser || personal;   // soukromé trasy jsou vždy vlastní
+  document.getElementById('master-mine-n').textContent = allRoutes.length ? allRoutes.filter(plMine).length + ' z ' + allRoutes.length : '';
+  document.querySelectorAll('#route-legend [data-t]').forEach(b => {
+    const on = !plList.typeOff.has(b.dataset.t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    b.querySelector('small').textContent = base.filter(r => plType(r) === b.dataset.t).length;
+  });
+  const vis = list.filter(listShows).length, show = document.getElementById('master-show-cb');
+  show.checked = list.length > 0 && vis === list.length; show.indeterminate = vis > 0 && vis < list.length;
+  document.getElementById('master-show-n').textContent = list.length ? vis + ' z ' + list.length : '';
+  box.innerHTML = list.length ? list.map(r => `<div class="route-item${isEd(r) ? ' picked' : ''}" data-route-id="${r.id}">
+      <label class="visibility-toggle" title="Zobrazit/skrýt trasu na mapě"><input type="checkbox"${listShows(r) ? ' checked' : ''}${isEd(r) ? ' disabled' : ''}><span class="visibility-box"></span></label>
+      <div class="route-item-info" role="button" tabindex="0" title="${escapeHtml(r.name)}"><div class="r-name"><span class="type-dot" style="background:${ROUTE_TYPES[plType(r)].color}"></span>${window.CendurDiff ? CendurDiff.img(plType(r)) : ''}<span class="r-nm">${escapeHtml(r.name)}</span>${isEd(r) ? '<span class="ridden-tag">Upravuješ</span>' : ''}</div>
+      <div class="r-meta">${Number(r.distance_km).toFixed(1).replace('.', ',')} km</div></div></div>`).join('')
+    : '<div class="empty-note">' + (allRoutes.length ? 'Žádná trasa nevyhovuje zvolenému filtru.' : personal ? 'Zatím nemáš žádnou soukromou trasu.' : 'Zatím tu nejsou žádné trasy.') + '</div>';
+}
+(function(){
+  const el = plList.el, items = document.getElementById('route-items'), legend = document.getElementById('route-legend');
+  if(window.CendurHeader && CendurHeader.addScopeSwitch) CendurHeader.addScopeSwitch(document.getElementById('route-master'));
+  legend.innerHTML = ['transport', 'cenduro', 'offroad'].map(t => `<button type="button" class="dif-flt on" data-t="${t}" aria-pressed="true" title="Zobrazit / skrýt: ${ROUTE_TYPES[t].label}">${window.CendurDiff ? CendurDiff.img(t) : ''}<span class="dif-flt-t">${ROUTE_TYPES[t].label} <small></small></span></button>`).join('');
+  const redraw = () => { renderRouteList(); drawOthers(); };
+  CendurZoom.tap(document.getElementById('route-list-tab'), () => plListOpen(el.classList.contains('collapsed')));
+  document.getElementById('pl-list-back').addEventListener('click', () => plListOpen(false));   // na telefonu klepnutí vedle panelu jen zavře, nepřidá bod
+  legend.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b) return; const t = b.dataset.t; if(!plList.typeOff.delete(t)) plList.typeOff.add(t); redraw(); });
+  document.getElementById('master-mine-cb').addEventListener('change', e => { plList.mine = e.target.checked; redraw(); });
+  document.getElementById('master-show-cb').addEventListener('change', e => { allRoutes.filter(listHas).forEach(r => e.target.checked ? plList.hidden.delete(Number(r.id)) : plList.hidden.add(Number(r.id))); redraw(); });
+  items.addEventListener('change', e => { const id = Number(e.target.closest('.route-item').dataset.routeId); if(e.target.checked) plList.hidden.delete(id); else plList.hidden.add(id); redraw(); });
+  function go(e){
+    const it = e.target.closest('.route-item-info'); if(!it) return;
+    const r = allRoutes.find(x => Number(x.id) === Number(it.parentElement.dataset.routeId)); if(!r || !r.points || !r.points.length) return;
+    const ed = !!editing && Number(editing.id) === Number(r.id), narrow = plNarrow();
+    if(plList.hidden.delete(Number(r.id))) redraw();
+    if(narrow) plListOpen(false);
+    map.fitBounds(L.latLngBounds(r.points.map(p => [p[0], p[1]])), { maxZoom:14, animate:false, paddingTopLeft:[narrow ? 20 : 360, 90], paddingBottomRight:[20, 110] });
+    if(!ed){ const m = r.points[Math.floor(r.points.length / 2)]; openOtherPopup(r, L.latLng(m[0], m[1]), true); }
+  }
+  items.addEventListener('click', go);
+  items.addEventListener('keydown', e => { if(e.key === 'Enter') go(e); });
+  let sx = 0, sy = 0;   // přejetím doleva se panel schová jako v Atlasu
+  el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive:true });
+  el.addEventListener('touchend', e => { const t = e.changedTouches[0], dx = t.clientX - sx; if(dx < -70 && Math.abs(dx) > Math.abs(t.clientY - sy) * 1.8) plListOpen(false); }, { passive:true });
+})();
 let allRoutes = [];
 async function loadRouteList(){
   const sel = document.getElementById('pl-route-select') || document.createElement('select');
@@ -1547,6 +1605,7 @@ async function loadRouteList(){
 }
 window.addEventListener('cendur:scope', () => { loadRouteList(); });   // v5.15: přepnutí Atlas / Moje trasy v menu
 function drawOthers(){
+  if(!plList.el.classList.contains('collapsed')) renderRouteList();
   scheduleArrows();
   othersLayer.clearLayers();
   if(!settings.showRoutes && !joinMode) return;
@@ -1563,21 +1622,22 @@ function drawOthers(){
     hit.on('click', e=>{ L.DomEvent.stopPropagation(e); if(gpxPickMode) return; if(splitMode){ splitAt(e.latlng); return; } if(joinMode){ if(!joinCand || joinOpts.length) joinPick(r); return; } openOtherPopup(r, e.latlng); });
   });
 }
-function openOtherPopup(r, latlng){
+function openOtherPopup(r, latlng, fromList){   // fromList = ťuknutí v nabídce TRASY: bez přidání bodu, cizí trasu jen ukáže
   const el = document.createElement('div');
   el.className = 'pl-popup';
   const own = currentUser && Number(currentUser.id) === Number(r.owner_id);
   el.innerHTML = `<b>${escapeHtml(r.name)}</b>
-    <div class="pl-pop-row">${window.CendurDiff ? CendurDiff.img(ROUTE_TYPES[r.route_type] ? r.route_type : 'offroad', 18) + ' ' : ''}${(ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).label} · ${Number(r.distance_km).toFixed(1)} km${own ? '' : ' · ' + escapeHtml(r.owner_display || 'jiný uživatel')}</div>
+    <div class="pl-pop-row">${window.CendurDiff ? CendurDiff.img(ROUTE_TYPES[r.route_type] ? r.route_type : 'offroad', 18) + ' ' : ''}${(ROUTE_TYPES[r.route_type] || ROUTE_TYPES.offroad).label} · ${Number(r.distance_km).toFixed(1).replace('.', ',')} km${own ? '' : ' · ' + escapeHtml(r.owner_display || 'jiný uživatel')}</div>
     <div class="pl-pop-btns pl-pop-other">
-      <button type="button" class="pl-pop-edit">✎ Upravit tuto trasu</button>
-      <button type="button" class="pl-pop-add">+ Přidat bod sem</button>
+      ${canEditRoute(r.owner_id) ? '<button type="button" class="pl-pop-edit">✎ Upravit tuto trasu</button>' : ''}
+      ${fromList ? '' : '<button type="button" class="pl-pop-add">+ Přidat bod sem</button>'}
     </div>`;
-  el.querySelector('.pl-pop-edit').addEventListener('click', ()=>{
+  const edB = el.querySelector('.pl-pop-edit'), addB = el.querySelector('.pl-pop-add');
+  if(edB) edB.addEventListener('click', ()=>{
     map.closePopup();
     openRouteById(r.id);
   });
-  el.querySelector('.pl-pop-add').addEventListener('click', ()=>{ map.closePopup(); addPoint(latlng); });
+  if(addB) addB.addEventListener('click', ()=>{ map.closePopup(); addPoint(latlng); });
   L.popup({ closeButton:true, autoPanPadding:[30,30] }).setLatLng(latlng).setContent(el).openOn(map);
 }
 

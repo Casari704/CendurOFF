@@ -16,9 +16,9 @@
 <title>CendurOFF GPX planner</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="public/style.css?v=5.335">
-<link rel="stylesheet" href="public/planner.css?v=5.335">
-<link rel="stylesheet" href="public/theme.css?v=5.335">
+<link rel="stylesheet" href="public/style.css?v=5.336">
+<link rel="stylesheet" href="public/planner.css?v=5.336">
+<link rel="stylesheet" href="public/theme.css?v=5.336">
 <style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto;}}</style><!-- plynulé prolnutí Atlas ↔ plánovač -->
 </head>
 <body class="planner-page auth-pending">
@@ -28,6 +28,29 @@
 
   <main class="mapwrap">
     <div id="map"></div>
+
+    <!-- v5.336: nabídka TRASY jako v Atlasu (public/planner.js) -->
+    <div id="pl-list-back" aria-hidden="true"></div>
+    <div id="route-list" class="collapsed">
+      <button class="panel-tab" id="route-list-tab" type="button" title="Skrýt/zobrazit seznam tras" aria-label="Skrýt/zobrazit seznam tras" aria-expanded="false"><span class="tab-arrow">‹</span><span class="tab-txt">TRASY</span></button>
+      <h2><span>Trasy <span class="count" id="route-count"></span></span></h2>
+      <div id="route-scroll">
+        <div id="route-tools">
+          <div id="route-master">
+            <div id="route-legend"></div>
+            <label class="master-row" id="master-mine" title="Jen trasy, které jsi přidal(a) ty">
+              <span class="visibility-toggle"><input type="checkbox" id="master-mine-cb"><span class="visibility-box"></span></span>
+              <span class="master-txt">Jen vlastní trasy<small id="master-mine-n"></small></span>
+            </label>
+            <label class="master-row" title="Zobrazit všechny / žádné trasy na mapě">
+              <span class="visibility-toggle"><input type="checkbox" id="master-show-cb" checked><span class="visibility-box"></span></span>
+              <span class="master-txt">Zobrazit na mapě<small id="master-show-n"></small></span>
+            </label>
+          </div>
+        </div>
+        <div id="route-items"></div>
+      </div>
+    </div>
 
     <!-- ovládání mapy vpravo – stejná tlačítka jako v Atlasu -->
     <!-- vlevo nahoře: 1. Změnit mapu, 2. Hledání (stejně jako v Atlasu) -->
@@ -160,29 +183,29 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="public/config.js?v=5.335"></script>
-<script src="public/errors.js?v=5.335"></script>
-<script src="public/rider.js?v=5.335"></script>
-<script src="public/header.js?v=5.335"></script>
-<script src="public/pwa.js?v=5.335"></script>
-<script src="public/planner-profile.js?v=5.335"></script>
-<script src="public/regiondata.js?v=5.335"></script>
-<script src="public/fuel.js?v=5.335"></script>
-<script src="public/osmpoints.js?v=5.335"></script>
-<script src="public/chko.js?v=5.335"></script>
-<script src="public/issues.js?v=5.335"></script>
-<script src="public/places-layer.js?v=5.335"></script>
-<script src="public/route-numbers.js?v=5.335"></script>
-<script src="public/grid-layer.js?v=5.335"></script>
-<script src="public/zoom.js?v=5.335"></script>
-<script src="public/basemaps.js?v=5.335"></script>
-<script src="public/map-menu.js?v=5.335"></script>
-<script src="public/placesearch.js?v=5.335"></script>
-<script src="public/route-alpha.js?v=5.335"></script>
-<script src="public/status.js?v=5.335"></script>
-<script src="public/gps.js?v=5.335"></script>
-<script src="public/difficulty.js?v=5.335"></script>
-<script src="public/prechod.js?v=5.335"></script>
-<script src="public/planner.js?v=5.335"></script>
+<script src="public/config.js?v=5.336"></script>
+<script src="public/errors.js?v=5.336"></script>
+<script src="public/rider.js?v=5.336"></script>
+<script src="public/header.js?v=5.336"></script>
+<script src="public/pwa.js?v=5.336"></script>
+<script src="public/planner-profile.js?v=5.336"></script>
+<script src="public/regiondata.js?v=5.336"></script>
+<script src="public/fuel.js?v=5.336"></script>
+<script src="public/osmpoints.js?v=5.336"></script>
+<script src="public/chko.js?v=5.336"></script>
+<script src="public/issues.js?v=5.336"></script>
+<script src="public/places-layer.js?v=5.336"></script>
+<script src="public/route-numbers.js?v=5.336"></script>
+<script src="public/grid-layer.js?v=5.336"></script>
+<script src="public/zoom.js?v=5.336"></script>
+<script src="public/basemaps.js?v=5.336"></script>
+<script src="public/map-menu.js?v=5.336"></script>
+<script src="public/placesearch.js?v=5.336"></script>
+<script src="public/route-alpha.js?v=5.336"></script>
+<script src="public/status.js?v=5.336"></script>
+<script src="public/gps.js?v=5.336"></script>
+<script src="public/difficulty.js?v=5.336"></script>
+<script src="public/prechod.js?v=5.336"></script>
+<script src="public/planner.js?v=5.336"></script>
 </body>
 </html>

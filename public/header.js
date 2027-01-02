@@ -448,8 +448,8 @@ window.CendurPickGpx = function(){
     if(m === 'all') return list;
     return list.filter(r => m === 'mine' ? r.scope === 'personal' : r.scope !== 'personal');
   }
-  // v5.154: přepínač je v nabídce vrstev na mapě (Atlas, plánovač) a vedle výběru mapy v roadbooku; společný kód:
-  //  CendurHeader.addScopeMenu(menu) – blok „Zobrazené trasy“ v nabídce vrstev;  CendurHeader.bindScopeSelect(select) – výběr (roadbook)
+  // v5.336: přepínač je v nabídce TRASY (Atlas, plánovač) a vedle výběru mapy v roadbooku; společný kód:
+  //  CendurHeader.addScopeSwitch(prvek) – přepínač na začátek nabídky TRASY;  CendurHeader.bindScopeSelect(select) – výběr (roadbook)
   const SCOPE_BTNS = [['atlas', 'Veřejné'], ['mine', 'Soukromé'], ['all', 'Vše']];
   const scopeBoxes = [], scopeSels = [];
   function showScope(){
@@ -465,14 +465,13 @@ window.CendurPickGpx = function(){
     showScope();
     window.dispatchEvent(new CustomEvent('cendur:scope'));
   }
-  function addScopeMenu(menu){
-    if(!menu || menu.querySelector('.scope-opts')) return;
+  function addScopeSwitch(host){   // přepínač Veřejné / Soukromé / Vše na začátek prvku host (nabídka TRASY v Atlasu a v plánovači)
+    if(!host || host.querySelector('.scope-opts')) return;
     const box = document.createElement('div');
     box.className = 'scope-opts'; box.hidden = !user;
-    box.innerHTML = '<div class="layer-menu-title layer-menu-sep2">Zobrazené trasy</div><div class="scope-row" role="group" aria-label="Které trasy zobrazit">' +
-      SCOPE_BTNS.map(x => '<button type="button" class="scope-btn" data-scope="' + x[0] + '" role="menuitemradio">' + x[1] + '</button>').join('') + '</div>';
-    const base = menu.querySelector('.base-opts');
-    if(base) base.after(box); else menu.appendChild(box);
+    box.innerHTML = '<div class="scope-row" role="radiogroup" aria-label="Které trasy zobrazit">' +
+      SCOPE_BTNS.map(x => '<button type="button" class="scope-btn" data-scope="' + x[0] + '" role="radio" title="' + x[1] + ': ' + SCOPE_NOTE[x[0]] + '">' + x[1] + '</button>').join('') + '</div>';
+    host.prepend(box);
     box.addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if(b) setScope(b.dataset.scope); });
     scopeBoxes.push(box); showScope();
   }
@@ -678,7 +677,7 @@ window.CendurPickGpx = function(){
   }
   const askOpen = () => !!(askEl && !askEl.hidden);
 
-  window.CendurHeader = { userLink, addScopeMenu, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openMenu, closeMenu, openAdd, ask, askClose: () => askClose(false), askOpen };
+  window.CendurHeader = { userLink, addScopeSwitch, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openMenu, closeMenu, openAdd, ask, askClose: () => askClose(false), askOpen };
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));
