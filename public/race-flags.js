@@ -6,28 +6,26 @@
 // app.js volá attach({ map, panel(), nav() }); odkaz index.html?zavod-info=ID otevře detail rovnou
 // ---------------------------------------------------------------
 (function(){
-  const PARAM = 'zavod-info', DONE_DAYS = 60, NEAR_M = 3000, KEY = 'cenduroff.racesOff';
+  const PARAM = 'zavod-info', KEY = 'cenduroff.racesOff';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const FLAG = '<svg viewBox="0 0 40 44" width="40" height="44" aria-hidden="true"><path d="M6 3v40" stroke="#0E3B2A" stroke-width="4" stroke-linecap="round"/><path d="M8 4h28l-5 9 5 9H8z" fill="#fff" stroke="#0E3B2A" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 5h6v5.5H9zM21 5h6v5.5h-6zM15 10.5h6V16h-6zM27 10.5h4.5L31 13l1.5 3H27zM9 16h6v5H9zM21 16h6v5h-6z" fill="#12291F"/></svg>';
-  let o = null, layer = null, task = null, groups = [], opened = 0, turn = 0, libs = null, on = true;
+  let o = null, layer = null, task = null, races = [], groups = [], opened = 0, turn = 0, libs = null, on = true;
   try{ on = localStorage.getItem(KEY) !== '1'; }catch(e){}
 
   async function load(){
     const R = window.CendurRaceRide; if(!R) return;
     let list; try{ list = await R.api('/api/races'); }catch(e){ return; }   // bez signálu Atlas funguje dál, jen bez vlaječek
-    const old = new Date(Date.now() - DONE_DAYS * 864e5).toISOString().slice(0, 10);
-    groups = [];
-    list.filter(r => r.area && (!['closed', 'confirmed'].includes(r.state) || r.date_to >= old)).forEach(r => {
-      const g = groups.find(x => o.map.distance(x.at, r.area) < NEAR_M); if(g) g.races.push(r); else groups.push({ at:r.area, races:[r] });   // závody na stejném místě mají jednu vlaječku
-    });
     const order = { open:0, draft:1, closed:2, confirmed:3 };
+    races = list.filter(r => r.area).sort((a, b) => order[a.state] - order[b.state]); place();
+  }
+  // vidět jsou všechny závody, i dojeté; kde by se vlaječky v daném přiblížení překrývaly, je jedna a pod ní názvy všech
+  function place(){
+    const px = r => o.map.latLngToContainerPoint(r.area); groups = [];
+    races.forEach(r => { const g = groups.find(x => { const d = px(x.races[0]).subtract(px(r)); return Math.abs(d.x) < 150 && Math.abs(d.y) < 70; }); if(g) g.races.push(r); else groups.push({ at:r.area, races:[r] }); });
     layer.clearLayers();
-    groups.forEach(g => {
-      g.races.sort((a, b) => order[a.state] - order[b.state]);
-      const t = g.races[0].title, more = g.races.length - 1, name = 'Závod ' + t + (more ? ' a další ' + more : '');
-      L.marker(g.at, { title:name, alt:name, zIndexOffset:600, icon:L.divIcon({ className:'race-flag', iconSize:[40, 44], iconAnchor:[6, 43], html:FLAG + '<b>' + esc(t) + (more ? ' +' + more : '') + '</b>' }) })
-        .on('click', () => { if(!o.nav()) open(g.races[0].id); }).addTo(layer);
-    });
+    groups.forEach(g => L.marker(g.at, { alt:'Závody: ' + g.races.map(r => r.title).join(', '), zIndexOffset:600, icon:L.divIcon({ className:'race-flag', iconSize:[40, 44], iconAnchor:[6, 43],
+      html:FLAG + '<div>' + g.races.map(r => '<b data-race="' + r.id + '" title="' + esc(r.title) + '">' + esc(r.title) + (r.ridden ? ' ✓' : '') + '</b>').join('') + '</div>' }) })
+      .on('click', e => { const b = e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest('[data-race]'); if(!o.nav()) open(b ? Number(b.dataset.race) : g.races[0].id); }).addTo(layer));
   }
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + '?v=' + window.CENDUROFF_WEB_VERSION; s.onload = ok; s.onerror = () => no(new Error('Detail závodu se nepodařilo načíst.')); document.body.appendChild(s); });
   function getLibs(){
@@ -76,6 +74,7 @@
   async function attach(x){
     if(o) return; o = x;
     o.map.createPane('race-info').style.zIndex = 470; layer = L.layerGroup(); if(on) layer.addTo(o.map); task = L.layerGroup().addTo(o.map);
+    o.map.on('zoomend', () => { if(!opened) place(); });   // otevřený detail drží svou skupinu
     window.addEventListener('cendur:detail-close', closed);
     const want = Number(new URLSearchParams(location.search).get(PARAM)) || 0;
     await load(); if(groups.length || want) addToggle(document.getElementById('layer-menu')); if(want) open(want);

@@ -235,7 +235,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   const AREA = `(CASE WHEN r.type = 'orientacni' THEN (SELECT jsonb_build_array(round(avg(p.lat)::numeric, 2), round(avg(p.lon)::numeric, 2)) FROM race_points p WHERE p.race_id = r.id HAVING COUNT(*) > 0)
       ELSE (SELECT jsonb_build_array(round((x.p->0->>0)::numeric, 2), round((x.p->0->>1)::numeric, 2)) FROM (SELECT COALESCE(r.route_points, (SELECT t.points FROM routes t WHERE t.id = r.route_id AND t.deleted_at IS NULL)) AS p) x WHERE x.p->0 IS NOT NULL) END)`;
   const PUBLIC = `SELECT r.id, r.title, r.type, r.state, r.timed, r.min_percent, r.live_public, r.allow_repeat, r.join_code IS NOT NULL AS needs_code, (r.code_approves AND r.join_code IS NOT NULL) AS code_approves, r.date_from::text AS date_from, r.date_to::text AS date_to, r.place, r.description, ${AREA} AS area,
-      (SELECT COUNT(*)::int FROM race_entries x WHERE x.race_id = r.id) AS entries, me.id IS NOT NULL AS joined, me.start_no
+      (SELECT COUNT(*)::int FROM race_entries x WHERE x.race_id = r.id) AS entries, me.id IS NOT NULL AS joined, EXISTS (SELECT 1 FROM race_rides d WHERE d.entry_id = me.id AND d.finished_at IS NOT NULL) AS ridden, me.start_no
     FROM races r LEFT JOIN race_entries me ON me.race_id = r.id AND me.user_id = $1`;
 
   // seznam a průběžné pořadí vidí i nepřihlášený, zadání (body, trasu) jen jezdec závodu
