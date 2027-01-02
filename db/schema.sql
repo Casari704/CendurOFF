@@ -3,7 +3,7 @@
 --
 -- Zdroj pravdy jsou migrace ve složce migrations/ – tenhle soubor je jen čitelný přehled,
 -- jak databáze vypadá po všech migracích. Nespouští se.
--- Stav: po migraci 008_race_always_timed.sql (web v5.337).
+-- Stav: po migraci 009_race_point_radius.sql (web v5.341).
 --
 -- Po přidání nové migrace ho přegeneruj (potřebuje pg_dump a prázdnou databázi):
 --   DATABASE_URL=postgres://…/prazdna npm run migrate
@@ -689,7 +689,7 @@ CREATE TABLE public.race_points (
     lon double precision NOT NULL,
     radius_m integer DEFAULT 35 NOT NULL,
     CONSTRAINT race_points_no_check CHECK ((no > 0)),
-    CONSTRAINT race_points_radius_m_check CHECK (((radius_m >= 10) AND (radius_m <= 500)))
+    CONSTRAINT race_points_radius_m_check CHECK (((radius_m >= 5) AND (radius_m <= 500)))
 );
 
 

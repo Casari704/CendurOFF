@@ -82,6 +82,13 @@
   let saveT = 0, ver = 0;
   const savedText = (t, bad) => { const x = $('rc-dirty'); x.textContent = t; x.classList.toggle('bad', !!bad); };
   const setDirty = v => { clearTimeout(saveT); dirty = v; if(v){ ver++; savedText('Ukládám…'); saveT = setTimeout(autosave, 900); } else savedText(''); };
+  // bod se špatnou hodnotou se označí přímo v tabulce; vrátí první z nich
+  function badPoint(){
+    const bad = p => !String(p.name).trim() ? 'name' : !Number.isInteger(p.radius) || p.radius < 5 || p.radius > 500 ? 'radius' : null, ori = race.type === 'orientacni' && race.state === 'draft'; let first = null;
+    $('rc-points').querySelectorAll('tr[data-i]').forEach(tr => { const p = pts[tr.dataset.i], f = ori && p && bad(p); tr.querySelectorAll('input').forEach(x => { const on = !!f && x.dataset.f === f; x.classList.toggle('bad', on); x.setAttribute('aria-invalid', on); if(on && !first) first = { input:x, text:'Bod ' + p.no + ': ' + (f === 'name' ? 'doplň název.' : 'do metrů zadej celé číslo 5 až 500.') }; }); });
+    const n = $('rc-pt-note'); if(n){ const tiny = ori ? pts.filter(p => p.radius >= 5 && p.radius < 15).map(p => p.no) : []; n.className = first ? 'rc-pt-bad' : 'a-note'; n.textContent = first ? first.text : tiny.length ? 'Bod' + (tiny.length > 1 ? 'y ' : ' ') + tiny.join(', ') + ': GPS v telefonu se běžně plete o 3 až 10 m, takže se průjezd nemusí vždy uznat. Spolehlivější je aspoň 15 m.' : ''; n.hidden = !n.textContent; }
+    return first;
+  }
   async function autosave(){
     if(!dirty || !race) return;
     try{ await saveRace(); }
@@ -162,8 +169,8 @@
     if(race.type === 'trasa') return;
     const ro = race.state === 'draft' ? '' : ' disabled';
     $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Číslo</th><th>Název</th><th title="Na jakou vzdálenost se bod uzná">Do metrů</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
-      '<tr data-i="' + i + '"><td><input data-f="no" aria-label="Číslo bodu" type="number" min="1" max="9999" value="' + esc(p.no) + '"' + ro + '></td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="10" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show" title="Ukázat v mapě" aria-label="Ukázat v mapě">◎</button>' +
-      (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '" title="Vložit nový bod před tenhle" aria-label="Vložit nový bod před tenhle">+</button><button class="a-btn red" type="button" data-pt="del" title="Smazat bod" aria-label="Smazat bod">×</button>') + '</td></tr>').join('') + '</tbody></table></div>';
+      '<tr data-i="' + i + '"><td><input data-f="no" aria-label="Číslo bodu" type="number" min="1" max="9999" value="' + esc(p.no) + '"' + ro + '></td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="5" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show" title="Ukázat v mapě" aria-label="Ukázat v mapě">◎</button>' +
+      (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '" title="Vložit nový bod před tenhle" aria-label="Vložit nový bod před tenhle">+</button><button class="a-btn red" type="button" data-pt="del" title="Smazat bod" aria-label="Smazat bod">×</button>') + '</td></tr>').join('') + '</tbody></table></div><p id="rc-pt-note" role="status" hidden></p>'; badPoint();
   }
   let whenDirty = false;
   async function saveRace(){
@@ -174,13 +181,15 @@
     }
     if(race.state === 'draft'){
       if($('rc-e-title').value.trim().length < 3) throw new Error('napiš název závodu (aspoň 3 znaky).');
+      const bad = badPoint(); if(bad) throw Object.assign(new Error(bad.text), { input:bad.input });
       await api('/api/admin/races/' + id, { title:$('rc-e-title').value, minPercent:Number($('rc-min').value), routeId:Number($('rc-route').value) || null, points:pts }, 'PUT');
       if(id === raceId) $('rc-name').textContent = race.title = $('rc-e-title').value.trim();
     }
     if(id === raceId && v === ver){ setDirty(false); savedText('✓ Uloženo'); }   // mezitím další úprava se uloží zvlášť
   }
   async function changeState(to){
-    if(to !== 'delete' && dirty) await saveRace();
+    // chyba v bodu se ukáže u něj, ne v hlášce dole
+    if(to !== 'delete' && dirty) try{ await saveRace(); }catch(e){ if(!e.input) throw e; savedText('Neuloženo: ' + e.message, true); tab('edit'); e.input.scrollIntoView({ block:'center' }); e.input.focus(); return; }
     if(!await confirmState(race, to)) return;
     setDirty(false); if(to === 'delete'){ raceId = 0; location.hash = '#zavody'; return; }
     await openRace();

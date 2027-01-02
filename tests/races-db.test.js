@@ -116,6 +116,7 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     assert.strictEqual((await state('open')).code, 400);   // bez bodů otevřít nejde
     assert.match((await put([pts[0], { ...pts[1], no: 1 }])).data.error, /dvakrát/);
     assert.match((await put([{ ...pts[0], lat: null }])).data.error, /polohu/);
+    assert.match((await put([{ ...pts[0], radius: 4 }])).data.error, /5 až 500/); assert.strictEqual((await put([{ ...pts[0], radius: 5 }])).code, 200);
     assert.strictEqual((await put(pts)).code, 200);
     await q(`INSERT INTO users (username, password_hash, display_name, is_approved) SELECT 'cizi@x.cz', password_hash, 'Cizi', true FROM users WHERE username = 'admin@x.cz'`);
     const cizi = (await login('cizi@x.cz', 'heslo')).data.token, jezdec = (await login('stary@x.cz', 'nove-heslo')).data.token;

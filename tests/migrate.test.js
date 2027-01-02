@@ -15,7 +15,8 @@ const DEPLOYED = {
   5: '558d6ca6af28dd74660af61f7a8c5f627c0d8dd7f92a35ed0907a04c9f12a83e',   // 005_race_repeat.sql (v5.337)
   6: 'bcb824ec184accf35626d5baf9c6a49a6d0b7b82c6cc0739825d6a181bb45889',   // 006_app_settings.sql (v5.337)
   7: '3347b6e87127c2efd4afc95363ddc31f8ba28b3ce5bd27864c1081852cea3dee',   // 007_race_own_date.sql (v5.337)
-  8: '9df250475da4b5a25a158b4a7f4b92922ba5d4efe9fa8ef31168d3254f27247c'   // 008_race_always_timed.sql (v5.337)
+  8: '9df250475da4b5a25a158b4a7f4b92922ba5d4efe9fa8ef31168d3254f27247c',   // 008_race_always_timed.sql (v5.337)
+  9: 'dff57317026ae113ace8174fd12d56c058ef90fb62e9eb6a09568c2725b9a648'   // 009_race_point_radius.sql (v5.341)
 };
 
 const tmp = files => {
