@@ -14,6 +14,8 @@ const DEFAULT_ORIGINS = [
   'https://www.cenduroff.cz',
   'https://casari704.github.io'
 ];
+// smí jen číst veřejné výsledky závodu (readOnlyCors), nic dalšího
+const READ_ORIGINS = ['https://cendurko.cz', 'https://www.cendurko.cz'];
 const LOCAL_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 
 function originList(env) {
@@ -37,6 +39,12 @@ function corsOptions(list, onBlocked) {
     },
     credentials: true
   };
+}
+
+function readOnlyCors(req, res, next) {
+  res.vary('Origin');
+  if (READ_ORIGINS.includes(req.headers.origin)) res.set('Access-Control-Allow-Origin', req.headers.origin);
+  next();
 }
 
 // zápisy (POST/PUT/PATCH/DELETE) z cizího webu server vůbec nevykoná
@@ -91,7 +99,7 @@ function anonLimiter({ windowMs, max, isLoggedIn }) {
 }
 
 module.exports = {
-  originList, isAllowedOrigin, corsOptions, originGuard,
+  READ_ORIGINS, readOnlyCors, originList, isAllowedOrigin, corsOptions, originGuard,
   IMAGE_TYPES, detectImageType, isSafeDataUrl, SAFE_DATA_URL,
   anonLimiter
 };

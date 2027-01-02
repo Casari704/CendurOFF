@@ -17,6 +17,7 @@ const { zipBuild, zipRead, xlsxBuild } = require('./export-zip');
 
 const FORMAT = 1;
 const SKIP = new Set(['region_cache', 'route_terrain', 'osm_cell', 'route_osm', 'osm_roads',   // mezipaměti z OpenStreetMap – server si je stáhne sám znovu
+  'race_track',   // podrobné stopy závodníků se mažou měsíc po akci, v záloze by zůstaly (výsledky v ní jsou)
   'schema_migrations']);   // v5.185: záznam o migracích patří ke struktuře databáze, ne k datům – obnova ho nesmí přepsat
 const qi = n => '"' + String(n).replace(/"/g, '""') + '"';
 

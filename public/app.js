@@ -270,7 +270,7 @@ function runLinkAction(act, id){
 // Povolené jsou jen naše vlastní stránky, ať se odkaz nedá zneužít k přesměrování jinam.
 function nextPageAfterLogin(){
   const n = new URLSearchParams(location.search).get('next');
-  return (n && /^(planovac|prehled|merch|faq|komunita|admin|nastaveni|roadbook-planner)\.html(\?[^#]*)?$/.test(n)) ? n : null;
+  return (n && /^(planovac|prehled|merch|faq|komunita|admin|nastaveni|roadbook-planner|zavod|vyhodnoceni)\.html(\?[^#]*)?$/.test(n)) ? n : null;
 }
 // ---------------------------------------------------------------
 // v4.2: Atlas bez přihlášení – host vidí mapu a trasy; navigace, záznam jízdy, nahrávání,
@@ -359,6 +359,7 @@ const API_URL = window.CENDUROFF_API_URL || 'https://api.cenduroff.cz'; // práz
 
 // přihlašovací token uložený v prohlížeči – posílá se v hlavičce Authorization, takže přihlášení
 // funguje i tam, kde prohlížeč blokuje cookies serveru (anonymní okno, Safari na iPhonu)
+const RACE = window.CendurRaceAtlas || null;   // index.html?zavod=ID: jízda závodu místo tras (public/race-atlas.js), jinak null
 const TOKEN_KEY = 'cenduroff.token';
 function getToken(){ try{ return localStorage.getItem(TOKEN_KEY); }catch(e){ return null; } }
 function setToken(t){ try{ if(t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }catch(e){} }
@@ -674,7 +675,7 @@ function initMap(){
   map.createPane(SELECTED_PANE).style.zIndex = 440;
   { const cp = map.createPane('route-casing'); cp.style.zIndex = 405; cp.style.pointerEvents = 'none'; }   // v5.256: jemné obtažení pod trasami
   // volná jízda: klepnutí do prázdné mapy pustí vybranou trasu
-  map.on('click', ()=>{ if(navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
+  map.on('click', ()=>{ if(!RACE && navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
   const legend = document.getElementById('route-legend');
   // v5.268: „legenda“ typů je filtr (Transportní / Cenduro / Offroad); filtr i tlačítko Stáhnout více tras jsou hned pod přepínačem Veřejné / Soukromé / Vše
   if(legend){
@@ -698,11 +699,11 @@ async function loadRoutes(){
   const countEl = document.getElementById('route-count');
   let routes = [];
   try{
-    routes = await api('/api/routes');
-    if(window.CendurHeader && window.CendurHeader.filterScope) routes = window.CendurHeader.filterScope(routes);   // v5.14: Atlas / Moje trasy / Vše
+    routes = RACE ? RACE.routes() : await api('/api/routes');
+    if(!RACE && window.CendurHeader && window.CendurHeader.filterScope) routes = window.CendurHeader.filterScope(routes);   // v5.14: Atlas / Moje trasy / Vše
     // seznam tras abecedně podle názvu (česká abeceda: Č po C, Ch po H; čísla podle hodnoty)
     routes.sort((a,b)=> String(a.name||'').localeCompare(String(b.name||''), 'cs', { sensitivity:'base', numeric:true }));
-    if(window.CendurRides) window.CendurRides.setRoutes(routes);   // v2.5: počítání projetí tras
+    if(!RACE && window.CendurRides) window.CendurRides.setRoutes(routes);   // v2.5: počítání projetí tras
     window.dispatchEvent(new CustomEvent('cendur:routes', { detail: routes }));   // v5.292: živá mapa na úvodní stránce
   }catch(e){
     listEl.innerHTML = '<div class="empty-note">Trasy se nepodařilo načíst ze serveru.</div>';
@@ -768,7 +769,7 @@ async function loadRoutes(){
   Object.keys(layersById).forEach(applyRouteStyle);
   updateSelectionBar();
   applyMyOnly();
-  loadRoadbookTags();
+  if(!RACE) loadRoadbookTags();
 }
 
 const ROUTE_COLOR_SELECTED = '#1E64D6';
@@ -882,6 +883,7 @@ function drawRoute(route){
   line.on('mouseout', ()=> applyRouteStyle(route.id));
   line.on('click', ()=>{
     if(selectMode) toggleSelected(route.id);
+    else if(RACE) return;
     else if(navOn){ freeRouteClickTs = Date.now(); freePick(freePickedId === route.id ? null : route.id); }
     else openDetail(route.id);
   });
@@ -1393,7 +1395,18 @@ window.addEventListener('cendur:ride', ev => {
   refreshRidden();
 });
 
+// detail závodu používá stejný panel jako detail trasy (public/race-flags.js)
+function openRacePanel(){
+  if(selectMode) setSelectMode(false);
+  closeDetail();
+  document.getElementById('detail-panel').classList.add('open');
+  if(isMobileViewport()) routeListEl.classList.add('collapsed');
+  syncMobilePanelTabs();
+  return document.getElementById('detail-inner');
+}
 async function openDetail(id){
+  if(RACE) return;   // trasa závodu nemá detail
+  window.dispatchEvent(new Event('cendur:detail-close'));   // otevřený detail závodu nahradí trasa
   if(selectMode) setSelectMode(false);
   activeRouteId = id;
   setUrlRoute(id);
@@ -1794,6 +1807,7 @@ lightbox.addEventListener('touchend', (e)=>{
 
 function closeDetail(){
   lastDetailClose = Date.now();
+  window.dispatchEvent(new Event('cendur:detail-close'));
   closeLightbox();
   setUrlRoute(null);
   document.getElementById('detail-panel').classList.remove('open');
@@ -2183,11 +2197,12 @@ function onPosition(pos){
   updateTilt(currentSpeedKmh);
   // dopočtená poloha (výpadek signálu) se do záznamu jízdy ani projetí tras nepočítá
   if(pos.predicted) return;
+  if(RACE) RACE.onFix(pos);
   recOnPosition(pos);
   // v4.3: najeté km do profilu jezdce (jen přihlášený, navigace nebo záznam jízdy)
   if(currentUser && window.CendurRider && (navOn || rec.state === 'recording')) window.CendurRider.track(pos);
   // v2.5: projetí tras se počítá jen při navigaci nebo záznamu jízdy a jen přihlášeným
-  if(window.CendurRides && currentUser && (navOn || rec.state === 'recording')){
+  if(!RACE && window.CendurRides && currentUser && (navOn || rec.state === 'recording')){
     window.CendurRides.track(latlng[0], latlng[1], navOn ? 'atlas' : 'record');
   }
 }
@@ -2255,6 +2270,7 @@ function onPositionError(err){
     if(gpsW){ gpsW.stop(); gpsW = null; }
     watchId = null;
   }
+  if(RACE) RACE.onGpsError();
   toast('Polohu se nepodařilo získat: ' + (err.message || 'neznámá chyba'));
   setNavMode(false);
 }
@@ -2271,6 +2287,7 @@ function onGpsStatus(st){
 }
 // v4.58: úplné vypnutí GPS (odběr polohy, kompas, šipka na mapě) – volá se po ukončení navigace
 function stopGpsWatch(){
+  if(RACE && RACE.active()) return;   // závod se zaznamenává i bez navigace
   if(gpsW){ try{ gpsW.stop(); }catch(e){} gpsW = null; }
   watchId = null;
   stopOrientation();
@@ -2382,7 +2399,7 @@ function freeDistM(route, la, lo, limit){
 // v5.39: lišta Stopaře za jízdy drží pevné místo nahoře (neposkakuje) a hlášky (Volná jízda, GPS, mimo trasu) i toasty jsou pod ní.
 //  Dřív ležela lišta pod hláškami, takže každá nová hláška ji posunula nebo ji překryla.
 function placeRecPanel(){
-  const rp = document.getElementById('rec-panel'), hud = document.getElementById('free-hud');
+  const rp = document.getElementById(RACE ? 'race-panel' : 'rec-panel'), hud = document.getElementById('free-hud');
   if(!rp) return;
   const root = document.documentElement;
   rp.style.top = '';
@@ -2399,7 +2416,7 @@ function placeRecPanel(){
   if(hud){ const t = (b + 8) + 'px'; if(hud.style.top !== t) hud.style.top = t; }
 }
 (function(){
-  const rp = document.getElementById('rec-panel'); if(!rp) return;
+  const rp = document.getElementById(RACE ? 'race-panel' : 'rec-panel'); if(!rp) return;
   let raf = 0; const soon = () => { if(!raf) raf = requestAnimationFrame(() => { raf = 0; placeRecPanel(); }); };
   if(window.ResizeObserver) new ResizeObserver(soon).observe(rp);
   new MutationObserver(soon).observe(rp, { attributes:true, attributeFilter:['class'] });
@@ -2428,6 +2445,7 @@ function freeEnsureHud(){
 async function freeStart(){
   freeEnsureHud();
   freeCaughtId = null; freePickedId = null;
+  if(RACE) freeSums = {};
   if(!freeSums && window.CendurRB){
     try{ const list = await api('/api/roadbooks'); freeSums = {}; (list || []).forEach(x=>{ freeSums[x.route_id] = x; }); }
     catch(e){ freeSums = {}; }
@@ -2470,6 +2488,7 @@ function freeCatch(latlng){
 }
 function freeUpdate(latlng){
   if(!navOn) return;
+  if(RACE && !dest && freePickedId == null && routesCache[RACE.id]) freePick(RACE.id);   // trasa závodu se sleduje pořád
   const old = freeActiveId();
   freeCatch(latlng);
   const now = freeActiveId();
@@ -2524,17 +2543,20 @@ function destLatLngAt(cx, cy){
 
 function destTmpPinOff(){ if(destTmpPin){ destTmpPin.remove(); destTmpPin = null; } }
 function destLongPress(x, y){
+  if(RACE && RACE.planning()) return;
   if(currentSpeedKmh > DEST_MAX_KMH) return;   // za jízdy ticho
   if((window.CendurHeader && CendurHeader.askOpen()) || (window.CendurRide && CendurRide.isOpen())) return;
   if(!requireLogin('navigaci')) return;
   const p = destLatLngAt(x, y), pt = [p.lat, p.lng];
   destLpFired = Date.now();
   try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
+  destAsk(pt, 'Navigovat sem', pt[0].toFixed(5) + ', ' + pt[1].toFixed(5));
+}
+function destAsk(pt, title, msg){
   destTmpPinOff();
   destTmpPin = destMakePin(pt);
   CendurHeader.ask({
-    title: 'Navigovat sem',
-    msg: pt[0].toFixed(5) + ', ' + pt[1].toFixed(5),
+    title, msg,
     choices: [
       { label:'Navigovat sem offroadem', sub:'po stezkách a značených cestách', cls:'atlas', fn: () => { destTmpPinOff(); destStart(pt, 'teren'); } },
       { label:'Navigovat sem po cestách', sub:'po silnicích, nejkratší cesta', cls:'rb', fn: () => { destTmpPinOff(); destStart(pt, 'silnice'); } },
@@ -2778,7 +2800,7 @@ function freeRender(){
   const RB = window.CendurRB;
   const picked = freePickedId != null ? routesCache[freePickedId] : null;
   const caught = freeCaughtId != null ? routesCache[freeCaughtId] : null;
-  freeStatus.set('mode', {
+  if(!RACE) freeStatus.set('mode', {
     title: picked ? 'Trasa: ' + freeShort(picked.name) : 'Volná jízda',
     sub: picked ? 'ťukni = volná jízda' : caught ? 'na trase: ' + freeShort(caught.name) + ' · ťukni' : '',
     tone: picked ? 'blue' : 'dark', prio: 10 });
@@ -2840,7 +2862,7 @@ function freeRender(){
       routeNote = { title:'Mimo trasu · ' + RB.fmtDist(p.dist), tone:'bad', prio:5 };
       // v4.49: daleko (500 m) nebo dlouho (1 min) mimo trasu → sledování trasy se samo vypne
       if(!freeOffSince) freeOffSince = Date.now();
-      if(!freePosPredicted && (p.dist > FREE_GIVEUP_M || Date.now() - freeOffSince > FREE_GIVEUP_MS)){
+      if(!RACE && !freePosPredicted && (p.dist > FREE_GIVEUP_M || Date.now() - freeOffSince > FREE_GIVEUP_MS)){
         freeOffSince = 0;
         setTimeout(() => { if(freePickedId === id){ freePick(null); toast('Trasa opuštěna – pokračuje volná jízda.', 3500); } }, 0);
       }
@@ -2899,7 +2921,7 @@ function endRideSession(){
   if(rec.state !== 'idle'){
     if(rec.points.length < 2) recClear(); else openRideDialog();
   }
-  if(rec.state !== 'recording'){ gpsRelease(); releaseWakeLock(); }
+  if(rec.state !== 'recording' && !(RACE && RACE.active())){ gpsRelease(); releaseWakeLock(); }
 }
 
 // ---------------------------------------------------------------
@@ -2939,7 +2961,7 @@ if(posBtn) window.CendurZoom.tap(posBtn, onPosTap);
 document.addEventListener('visibilitychange', () => {
   if(!posDot) return;
   // pauza jen zastaví odběr polohy; tečka na mapě zůstane (poslední známá poloha), po návratu se obnoví novým fixem
-  if(document.hidden){ if(!navOn && rec.state !== 'recording' && gpsW){ try{ gpsW.stop(); }catch(e){} gpsW = null; watchId = null; stopOrientation(); posPaused = true; } }
+  if(document.hidden){ if(!navOn && rec.state !== 'recording' && !(RACE && RACE.active()) && gpsW){ try{ gpsW.stop(); }catch(e){} gpsW = null; watchId = null; stopOrientation(); posPaused = true; } }
   else if(posPaused){
     posPaused = false; posStale = true;
     if(startGpsWatch() && lastLatLng && map) ensureGpsMarker(shownLatLng || lastLatLng);
@@ -3148,20 +3170,30 @@ function setMapRotation(on){
 // mapě, kde vestavěná gesta Leafletu nefungují správně). Po 4 s bez dotyku se mapa sama vrátí
 // na sledování polohy; přiblížení zůstává, jak si ho nastavíš (stejně jako v Roadbook NAVI).
 // ---------------------------------------------------------------
-const NAV_MANUAL_MS = 4000;
+const NAV_MANUAL_MS = RACE ? 10000 : 4000;
 let navManualUntil = 0, navBackTimer = null;
-function navManualActive(){ return navManualUntil > Date.now(); }
+// v závodě se mapa nevrací, dokud jezdec stojí a čte ji (vrátí ji tlačítko Zpět na mě nebo rozjezd)
+function navManualActive(){ return navManualUntil > Date.now() || !!(RACE && navManualUntil && currentSpeedKmh < 8); }
 function navManualTouch(){
   navManualUntil = Date.now() + NAV_MANUAL_MS;
   clearTimeout(navBackTimer);
   navBackTimer = setTimeout(navManualBack, NAV_MANUAL_MS + 30);
 }
 function navManualBack(){
-  if(navManualActive()){ navBackTimer = setTimeout(navManualBack, navManualUntil - Date.now() + 30); return; }
+  if(navManualActive()){ navBackTimer = setTimeout(navManualBack, Math.max(1000, navManualUntil - Date.now() + 30)); return; }
   navManualUntil = 0;
   // mapa se znovu natočí po směru jízdy a vystředí na polohu
   if(headingMode === 'heading' && !panelCoversMap()) setMapRotation(true);
   if(followMode && lastLatLng) setFollowView(shownLatLng || lastLatLng, true);
+}
+// závod: kreslení plánu a pohled na všechny body. Sever nahoře a mapa neutíká za polohou, dokud se jezdec nevrátí
+let raceZoom = 0;
+function raceStill(on){
+  if(!navOn || on === (headingMode === 'north')) return;
+  clearTimeout(navBackTimer); stopGlide(); headingMode = on ? 'north' : 'heading';
+  if(on){ raceZoom = map.getZoom(); navManualUntil = Date.now() + 864e5; tiltCur = tiltTarget = 0; } else navManualUntil = 0;
+  layoutMapForMode(); setMapRotation(!on);
+  if(!on){ map.setZoom(raceZoom, { animate:false }); if(lastLatLng) setFollowView(shownLatLng || lastLatLng, false); }
 }
 (function navGestures(){
   const wrap = mapEl.parentElement;
@@ -3245,7 +3277,7 @@ function releaseWakeLock(){
   if(wakeLock){ wakeLock.release(); wakeLock = null; }
 }
 document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState === 'visible' && currentUser && (navOn || rec.state === 'recording')) requestWakeLock();
+  if(document.visibilityState === 'visible' && currentUser && (navOn || rec.state === 'recording' || (RACE && RACE.active()))) requestWakeLock();
 });
 
 // ---------------------------------------------------------------
@@ -3768,6 +3800,18 @@ async function enterApp(){
       showSharedPlace(bod, misto, nazev);
     }
   }catch(e){}
+  if(RACE){
+    RACE.attach({ map, toast, nav: on => { if(navOn !== on) setNavMode(on); else if(!on) endRideSession(); }, look: ll => { if(navOn) navManualTouch(); map.setView(ll, Math.max(map.getZoom(), 15)); },
+      me: () => lastLatLng && (Array.isArray(lastLatLng) ? lastLatLng : [lastLatLng.lat, lastLatLng.lng]), latLngAt: destLatLngAt, goTo: destAsk,
+      away: () => navOn && navManualActive(), back: () => { if(headingMode === 'north') raceStill(false); else { navManualUntil = 0; navManualBack(); } },
+      still: raceStill, rolling: () => navOn && currentSpeedKmh >= 8 && headingMode === 'north',
+      view: (box, low, right) => {
+        raceStill(true); const wide = innerWidth > innerHeight;
+        map.options.zoomSnap = .25; map.fitBounds(box, { paddingTopLeft:[wide ? 90 : 30, wide ? 80 : 125], paddingBottomRight:[right, wide ? 30 : low], maxZoom:15 }); map.options.zoomSnap = 1;
+      } });
+    return;
+  }
+  if(window.CendurRaceFlags) CendurRaceFlags.attach({ map, panel: openRacePanel, nav: () => navOn });
   if(rec.state==='idle' && currentUser) restoreRecording();
   if(pendingLinkId){
     const linked = pendingLinkId;
@@ -3790,6 +3834,10 @@ async function enterApp(){
 }
 
 (async function boot(){
+  if(RACE){
+    currentUser = await RACE.open(); if(!currentUser) return;
+    document.body.classList.remove('auth-pending'); enterApp(); return;
+  }
   try{
     const user = await api('/api/auth/me');
     currentUser = user; loadMyRides();

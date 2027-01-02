@@ -15,7 +15,7 @@
   const KEY = 'cenduroff.gridOn';
   const COLOR = '#1E2A1E';
   const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M3 8h18M3 16h18" fill="none" stroke="#1E2A1E" stroke-width="1.8" stroke-linecap="round"/></svg>';
-  let on = (() => { try{ return localStorage.getItem(KEY) === '1'; }catch(e){ return false; } })();
+  let on = !/[?&]zavod=/.test(location.search) && (() => { try{ return localStorage.getItem(KEY) === '1'; }catch(e){ return false; } })();
   let map = null, group = null, vMarks = [], hMarks = [];
   const say = (m, ms) => { if(typeof window.toast === 'function') window.toast(m, ms); };
 

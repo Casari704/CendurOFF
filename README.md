@@ -39,6 +39,16 @@ profile-api.js        profil jezdce, odznaky, hlášení chyb
 chat-api.js           skupinový chat v Komunitě (jen přihlášení)
 posts-api.js          články v Komunitě: Aktuality (admin) a Články (reporter a výš), komentáře pod články
 events-api.js         Akce v Komunitě: přehled 5 nejbližších akcí, přidání akce, potvrzení účasti (až 3 fotky)
+races-api.js          Závody (vlastní datum, místo a popis, na akcích nezávisí): body a trasa, otevření a ukončení, závodníci z tabulky, jednorázové kódy, přihlášení do závodu
+race-ride-api.js      jízda v závodě: Start, příjem stopy, Hotovo, živá mapa se zpožděním 5 minut, výsledky, opravy s deníkem, tabulka; odstoupení bez záznamu a opakované pokusy (počítá se nejlepší, `races.allow_repeat`)
+public/race-score.js  výpočet splněných bodů, trasy, km a pořadí (stejný soubor používá server i telefon, rozhoduje server)
+public/race-ride.js   záznam jízdy v telefonu (GPS, ukládání bez signálu, odesílání), bez vzhledu
+public/race-atlas.js  jízda závodu přímo v Atlasu (`index.html?zavod=ID`): jen trasa nebo body závodu, navigace a podklady z Atlasu
+public/zavod.js       velké panely závodů v Komunitě (`komunita.html#zavody`, jeden závod `#zavody/ID`): přihlášení, start, výsledek, pořadí; `zavod.html` sem jen přesměruje
+public/zavod-sprava.* správa závodu na stejném místě pro moderátora a admina (`#zavody/novy`, `#zavody/ID/upravit`); zrušit rozjetý závod a smazat výsledky smí jen admin
+public/race-flags.js  cílové vlaječky závodů v Atlasu a detail závodu v panelu trasy (`index.html?zavod-info=ID`); poloha jen přibližná, na kilometr
+vyhodnoceni.html      vyhodnocení závodu pro moderátora a admina: všechny stopy v jedné mapě, pořadí, mezičasy, přehrání, opravy, GPX (public/vyhodnoceni.js)
+race-import.js        čtení tabulky závodníků (.xlsx, .csv) a tvorba kódů
 places-api.js         Místa v Komunitě: zajímavá místa (POI) s fotkami, kategoriemi a komentáři
 photo-util.js         společné ověření a úprava fotek (články, místa, akce)
 backup-api.js         záloha a obnova databáze (jen admin)
@@ -61,6 +71,7 @@ download/             APK a číslo jeho verze
 | `CORS_ORIGINS` | další povolené adresy webu, oddělené čárkou (cenduroff.cz, www, GitHub Pages a localhost jsou povolené vždy) |
 | `PORT` | nastaví Railway |
 | `NODE_ENV=production` | nastavení SSL k databázi |
+| `TEST_WEB=1` | **jen zkušební kopie, nikdy na ostrém serveru**: server dává i web, první registrovaný účet je admin (`test-web.js`) |
 | `MIGRATE_ALLOW_RISKY` | jen dočasně: číslo rizikové migrace, kterou povoluješ spustit (viz Databáze a migrace) |
 
 Vzor je v `.env.example`.
@@ -72,6 +83,8 @@ npm install
 cp .env.example .env     # doplň DATABASE_URL (běžící PostgreSQL)
 npm start                # http://localhost:3000
 npm test                 # automatické testy (bez databáze)
+TEST_DATABASE_URL=postgres://… npm test   # navíc testy závodů proti prázdné zkušební databázi (nikdy ne ostré)
+# TEST_DATABASE_URL_2 = druhá prázdná databáze pro testy jízdy a výsledků (tests/race-ride-db.test.js)
 ```
 
 ## Databáze a migrace
@@ -113,6 +126,10 @@ Záloha (admin → Záloha) tabulku `schema_migrations` neobsahuje a obnova ji n
 - Admina nastavíš v databázi: `UPDATE users SET role = 'admin' WHERE username = 'tvuj@email.cz';`
 - Role (sloupec `users.role`): `user` (Uživatel), `reporter` (smí psát Články), `moderator` (+ maže cizí chat, články a recenze, schvaluje registrace, mění role Uživatel/Reporter), `admin` (vše). Nepřihlášený je host. Role se mění v Admin sekci.
 - Zapomenuté heslo: člen klepne na „Zapomněl jsem heslo“ (žádost se ukáže v `admin.html`), admin u něj klikne na „Resetovat heslo“, předá mu vygenerované dočasné heslo a člen si po přihlášení musí zvolit nové.
+- Dočasné heslo i jednorázový kód závodníka pustí server jen na změnu hesla. Po ní přestanou platit starší přihlášení k účtu.
+- Nový jezdec se může zaregistrovat přímo ze závodu (`zavod.html?id=ID&kod=KÓD`). Když admin u kódu závodu zapne „Nový účet s tímhle kódem nečeká na schválení“ (`races.code_approves`), účet se schválí sám.
+- Závodníci: Komunita → Závody → Spravovat závod → Jezdci → nahrát tabulku (e-mail, jméno, startovní číslo, motorka), zkontrolovat náhled, uložit, vytvořit a vytisknout kódy. Kódy se ukážou jen jednou.
+- Celý modul Závody jde vypnout nahoře v záložce Závody (jen admin, `app_settings.races`). Vypnuté závody vidí jen správci, kdo je na trase, ten dojede.
 - Smazané trasy zůstávají v archivu (jen admin je vidí, obnoví nebo smaže natrvalo).
 - Záloha a obnova databáze: `admin.html` (ZIP s přehledem v Excelu, GPX, fotkami a daty pro obnovu).
 

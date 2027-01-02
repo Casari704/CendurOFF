@@ -51,7 +51,7 @@ window.CendurPickGpx = function(){
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'public/komunita.css' + vq;
       const th = document.querySelector('link[href*="theme.css"]');       // před theme.css, aby motiv zůstal poslední
       if(th) th.parentNode.insertBefore(css, th); else document.head.appendChild(css);
-      const TABS = [['aktuality','Aktuality'],['top10','TOP 10'],['trasy','Trasy'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
+      const TABS = [['aktuality','Aktuality'],['top10','TOP 10'],['trasy','Trasy'],['zpravy','Zprávy'],['lide','Lidé'],['recenze','Recenze'],['srazy','Akce'],['zavody','Závody'],['mista','Místa'],['merch','Merch'],['napoveda','Nápověda']];
       const wrap = document.createElement('div');
       wrap.className = 'k-wrap k-navbar';
       wrap.style.paddingBottom = '0';
@@ -174,6 +174,7 @@ window.CendurPickGpx = function(){
     ${M('roadbook','roadbook','roadbook-planner.html','Roadbook editor','jen na počítači')}
     <hr class="sm-sep">
     ${M('komunita','komunita','komunita.html','Komunita','aktuality, zprávy, nápověda, merch')}
+    ${M('zavod','prehled','komunita.html#zavody','Závody','přihlášení, jízda a výsledky')}
     ${M('fb','fb','https://www.facebook.com/groups/1752507855311941','Facebook','',true)}
     <hr class="sm-sep">
     <button class="sm-i${page==='nastaveni' ? ' cur' : ''}" id="sm-account" type="button">${inner('ucet','Můj účet')}</button>
@@ -678,6 +679,16 @@ window.CendurPickGpx = function(){
   const askOpen = () => !!(askEl && !askEl.hidden);
 
   window.CendurHeader = { userLink, addScopeSwitch, bindScopeSelect, linkify, refreshUnread, ptsRules, bodu, scopeMode, filterScope, setPoints, refreshPoints, setUser, page, openMenu, closeMenu, openAdd, ask, askClose: () => askClose(false), askOpen };
+
+  // vypnutý modul Závody: položka v menu i záložka zmizí (správci závodů je vidí dál); ptá se nejvýš jednou za 10 minut
+  (async () => {
+    const KEY = 'cenduroff.zavody', who = hasLogin() ? 1 : 0; let m = null;
+    try{ m = JSON.parse(sessionStorage.getItem(KEY)); }catch(e){}
+    if(!m || m.who !== who || Date.now() - m.t > 600000) try{
+      const r = await api('/api/races/module'); m = { off:!r.on && !r.manage, who, t:Date.now() }; sessionStorage.setItem(KEY, JSON.stringify(m));
+    }catch(e){ /* bez signálu zůstane, co je */ }
+    if(m && m.off) document.querySelectorAll('a[href$="#zavody"]').forEach(a => { a.hidden = true; a.style.display = 'none'; });
+  })();
 
   if(header.dataset.auth === 'auto'){
     api('/api/auth/me').then(setUser).catch(()=> setUser(null));

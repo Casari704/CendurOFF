@@ -84,7 +84,9 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
         if (!t.rows[0]) return res.status(400).json({ error: 'Trasy jde převést jen na schválený účet.' });
       }
       const r = await pool.query(
-        `WITH moved AS (UPDATE routes SET owner_id = $2 WHERE owner_id = $1 AND $2::int IS NOT NULL RETURNING id)
+        `WITH moved AS (UPDATE routes SET owner_id = $2 WHERE owner_id = $1 AND $2::int IS NOT NULL RETURNING id),
+         anon AS (UPDATE race_entries SET full_name = NULL, bike = NULL WHERE user_id = $1),
+         track AS (DELETE FROM race_track k USING race_rides d, race_entries x WHERE k.ride_id = d.id AND d.entry_id = x.id AND x.user_id = $1)
          DELETE FROM users WHERE id = $1 RETURNING (SELECT COUNT(*)::int FROM moved) AS moved`, [id, routes > 0 ? to : null]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen.' });
       res.json({ ok: true, moved: r.rows[0].moved });
@@ -117,7 +119,7 @@ function mount(app, { pool, requireAuth, isAdmin, atLeast }) {
       let pw = ''; for (let i = 0; i < 8; i++) pw += alphabet[bytes[i] % alphabet.length];
       const hash = await require('bcryptjs').hash(pw, 10);
       const r = await pool.query(
-        'UPDATE users SET password_hash = $2, must_change_password = true, reset_requested_at = NULL WHERE id = $1 AND is_approved = true RETURNING id, username, display_name', [id, hash]);
+        'UPDATE users SET password_hash = $2, must_change_password = true, import_pending = false, reset_requested_at = NULL WHERE id = $1 AND is_approved = true RETURNING id, username, display_name', [id, hash]);
       if (!r.rows[0]) return res.status(404).json({ error: 'Uživatel nenalezen (nebo ještě není schválený).' });
       console.log('Admin ' + req.user.id + ' resetoval heslo uživateli ' + id);
       res.json({ ok: true, password: pw, username: r.rows[0].username, display_name: r.rows[0].display_name });

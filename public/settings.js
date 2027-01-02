@@ -121,7 +121,7 @@
     if(user.mustChangePassword){
       showTab('nastaveni');   // v5.249: formulář hesla je v záložce Nastavení – bez přepnutí by zůstal skrytý
       setPw(true);
-      $('cp-msg').textContent = 'Přihlásil ses dočasným heslem. Do „Současné heslo“ napiš to dočasné a nastav si vlastní. Do té doby se ostatní stránky (i zprávy) neotevřou.';
+      $('cp-msg').textContent = 'Přihlásil ses dočasným heslem nebo kódem k závodu. Do „Současné heslo“ ho napiš ještě jednou a nastav si vlastní. Do té doby se ostatní stránky (i zprávy) neotevřou.';
       setTimeout(() => $('s-pw').scrollIntoView({ block:'center' }), 60);
     }
     loadProfile();
@@ -270,10 +270,13 @@
     if(next !== conf){ msg.textContent = 'Nová hesla se neshodují.'; return; }
     msg.textContent = 'Ukládám…';
     try{
-      await api('/api/auth/change-password', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      const done = await api('/api/auth/change-password', { method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ currentPassword: cur, newPassword: next }) });
+      if(done.token) try{ localStorage.setItem('cenduroff.token', done.token); }catch(e){}   // první vlastní heslo odhlásilo starší přihlášení, server poslal nové
       msg.className = 's-msg ok'; msg.textContent = 'Heslo bylo změněno.';
       if(me) me.mustChangePassword = false;   // v5.249: dál už jde normálně přepínat záložky
+      let back = null; try{ back = done.token && sessionStorage.getItem('cenduroff.afterPw'); sessionStorage.removeItem('cenduroff.afterPw'); }catch(e){}
+      if(back && /^zavod\.html(\?id=\d+)?$/.test(back)){ setTimeout(() => location.replace(back), 900); return; }   // závodník s kódem pokračuje k závodu
       setTimeout(() => setPw(false), 1200);
     }catch(err){ msg.textContent = err.message || 'Heslo se nepodařilo změnit.'; }
   });
