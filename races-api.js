@@ -67,7 +67,7 @@ function mount(app, { pool, requireAuth, optionalAuth, isAdmin, atLeast }) {
   // datum, místo a popis; was = dosavadní datum, které se znovu nekontroluje (popis jde doplnit i po závodě)
   function readInfo(b, was) {
     const day = x => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(x || '')); if (!m) return null; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCMonth() === +m[2] - 1 ? { t: d.getTime(), s: m[0] } : null; };
-    const from = day(b.dateFrom), to = b.dateTo ? day(b.dateTo) : from, place = clean(b.place, 160), description = clean(b.description, 3000);
+    const from = day(b.dateFrom), to = b.dateTo ? day(b.dateTo) : from, place = clean(b.place, 160), description = String(b.description == null ? '' : b.description).replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 3000);   // řádky popisu zůstanou
     if (!from || !to) return { error: 'Zadej datum závodu.' };
     if (place.length < 2) return { error: 'Napiš, kde se závod jede.' };
     if (!was || was.f !== from.s || was.t !== to.s) {

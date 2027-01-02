@@ -35,10 +35,10 @@
     const tools = document.getElementById('route-tools');
     if(tools) tools.insertAdjacentHTML('afterbegin', `
       <div id="route-master">
-        <div class="master-seg" id="master-mine" role="radiogroup" aria-label="Čí trasy zobrazit" hidden>
-          <button type="button" role="radio" data-mine="0" aria-checked="true">Všechny trasy<small id="master-all-n"></small></button>
-          <button type="button" role="radio" data-mine="1" aria-checked="false">Jen vlastní trasy<small id="master-mine-n"></small></button>
-        </div>
+        <label class="master-row" id="master-mine" hidden title="Jen trasy, které jsi přidal(a) ty">
+          <span class="visibility-toggle"><input type="checkbox" id="master-mine-cb"><span class="visibility-box"></span></span>
+          <span class="master-txt">Jen vlastní trasy<small id="master-mine-n"></small></span>
+        </label>
         <label class="master-row" id="master-rb" title="Jen trasy s hotovým roadbookem (Roadbook Ready) – jde podle nich rovnou jet v roadbook navigaci">
           <span class="visibility-toggle"><input type="checkbox" id="master-rb-cb"><span class="visibility-box"></span></span>
           <span class="master-txt"><span>Trasy s roadbookem <i class="rr-tag">RR</i></span><small id="master-rb-n"></small></span>
@@ -677,7 +677,7 @@ function initMap(){
   // volná jízda: klepnutí do prázdné mapy pustí vybranou trasu
   map.on('click', ()=>{ if(!RACE && navOn && freePickedId != null && Date.now() - freeRouteClickTs > 300) freePick(null); });
   const legend = document.getElementById('route-legend');
-  // v5.268: „legenda“ typů je filtr (Transportní / Cenduro / Offroad); filtr i tlačítko Stáhnout více tras jsou hned pod přepínačem Všechny / Jen vlastní
+  // v5.268: „legenda“ typů je filtr (Transportní / Cenduro / Offroad); filtr i tlačítko Stáhnout více tras jsou hned pod přepínačem Veřejné / Soukromé / Vše
   if(legend){
     legend.innerHTML = ROUTE_TYPE_ORDER.map(t=>`<button type="button" class="dif-flt on" data-t="${t}" aria-pressed="true" title="Zobrazit / skrýt: ${ROUTE_TYPES[t].label}">${diffIco(t) || typeDot(t)}<span class="dif-flt-t">${ROUTE_TYPES[t].label} <small data-n="${t}"></small></span></button>`).join('');
     legend.addEventListener('click', e=>{
@@ -686,7 +686,8 @@ function initMap(){
       if(typeOff.has(t)) typeOff.delete(t); else typeOff.add(t);
       applyMyOnly();
     });
-    const master = document.getElementById('route-master'), rbRow = document.getElementById('master-rb');
+    const master = document.getElementById('route-master'), rbRow = document.getElementById('master-mine');
+    if(window.CendurHeader && CendurHeader.addScopeSwitch) CendurHeader.addScopeSwitch(master);   // v5.336: Veřejné / Soukromé / Vše
     const dlBtn = document.getElementById('select-mode-btn');
     if(master && rbRow){ if(dlBtn) master.insertBefore(dlBtn, rbRow); master.insertBefore(legend, rbRow); }
   }
@@ -709,14 +710,13 @@ async function loadRoutes(){
     return;
   }
   if(routes.length===0){
-    listEl.innerHTML = '<div class="empty-note">Zatím tu nejsou žádné trasy. Buďte první, kdo nějakou nahraje.</div>';
     countEl.textContent='';
   }
   routesCache = {};
   Object.values(layersById).forEach(l=>map.removeLayer(l));
   for(const k in endMarkers){ endMarkers[k].forEach(m => m.remove()); delete endMarkers[k]; }
   for(const k in layersById) delete layersById[k];
-  listEl.innerHTML='';
+  listEl.innerHTML = routes.length ? '' : '<div class="empty-note">' + (window.CendurHeader && CendurHeader.scopeMode() === 'mine' ? 'Zatím nemáš žádnou soukromou trasu.' : 'Zatím tu nejsou žádné trasy.') + '</div>';
   countEl.textContent = routes.length ? '('+routes.length+')' : '';
   routes.forEach(route=>{
     routesCache[route.id] = route;
@@ -954,7 +954,7 @@ function applyMyOnly(){
       if(selectedIds.has(Number(id))){ selectedIds.delete(Number(id)); if(item) item.classList.remove('picked'); }
     } else if(cb && cb.checked && !map.hasLayer(l)) l.addTo(map);
   });
-  document.querySelectorAll('#master-mine [data-mine]').forEach(b => b.setAttribute('aria-checked', String((b.dataset.mine === '1') === on)));
+  document.getElementById('master-mine-cb').checked = on;
   const list = document.getElementById('route-items');
   let none = document.getElementById('route-none');
   const empty = Object.keys(routesCache).length > 0 && !listedIds().length;
@@ -968,7 +968,7 @@ function syncMasters(){
   if(!show) return;
   const ids = listedIds();
   const mine = document.getElementById('master-mine');
-  if(mine){ mine.hidden = !currentUser; const all = Object.keys(routesCache); document.getElementById('master-mine-n').textContent = currentUser ? all.filter(isMine).length : ''; document.getElementById('master-all-n').textContent = all.length; }
+  if(mine){ mine.hidden = !currentUser || !!(window.CendurHeader && CendurHeader.scopeMode() === 'mine'); const all = Object.keys(routesCache); document.getElementById('master-mine-n').textContent = all.length ? all.filter(isMine).length + ' z ' + all.length : ''; }   // soukromé trasy jsou vždy vlastní
   const base = Object.keys(routesCache).filter(id => !(myOnly && currentUser && !isMine(id)));
   document.getElementById('master-rb-n').textContent = base.length ? base.filter(id => rbReady[id]).length + ' z ' + base.length : '';
   // tlačítka filtru podle typu: zapnuto/vypnuto a počet tras daného typu (při ostatních filtrech)
@@ -1041,11 +1041,7 @@ selectToggleBtn.addEventListener('click', async ()=>{
   if(selectMode){ setSelectMode(false); return; }
   if(await multiDlGuard()) setSelectMode(true);
 });
-document.getElementById('master-mine').addEventListener('click', e=>{
-  const b = e.target.closest('[data-mine]'); if(!b) return;
-  myOnly = b.dataset.mine === '1';
-  applyMyOnly();
-});
+document.getElementById('master-mine-cb').addEventListener('change', e=>{ myOnly = e.target.checked; applyMyOnly(); });
 document.getElementById('master-rb-cb').addEventListener('change', e=>{ rbOnly = e.target.checked; loadRoadbookTags(); });
 document.getElementById('master-show-cb').addEventListener('change', e=> setAllVisible(e.target.checked));
 document.getElementById('master-dl-cb').addEventListener('change', e=> setAllSelected(e.target.checked));

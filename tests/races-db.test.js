@@ -192,8 +192,8 @@ test('závodníci z tabulky, jednorázové kódy a povinná změna hesla', { ski
     assert.strictEqual((await call('PUT', b, mod, { title: 'Daleký 2029', points })).code, 200);
     assert.deepStrictEqual((await call('GET', '/api/races/' + id)).data.area, [49.91, 18.11]);
     assert.strictEqual((await call('PUT', b + '/info', old, { dateFrom: soon, place: 'Opava' })).code, 403);
-    assert.strictEqual((await call('PUT', b + '/info', mod, { dateFrom: soon, place: 'Opava', description: 'Sraz v 8' })).code, 200);
-    assert.strictEqual((await ev()).place + (await ev()).description, 'OpavaSraz v 8');
+    assert.strictEqual((await call('PUT', b + '/info', mod, { dateFrom: soon, place: 'Opava', description: 'Sraz v 8\nStart v 9 ' })).code, 200);
+    assert.strictEqual((await ev()).place + (await ev()).description, 'OpavaSraz v 8\nStart v 9');
     await call('POST', '/api/races/' + id + '/join', old, {});
     await st(mod, { state: 'open' });
     assert.strictEqual((await call('POST', '/api/races/' + id + '/start', old, { device: 'telefon-aaaa', rules: true, location: true })).code, 200);
