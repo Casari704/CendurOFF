@@ -60,3 +60,10 @@ body.race-on .c-ask-ch{justify-content:center;} body.race-on .c-ask-ch-i{display
 body.race-detail [class*="leaflet-route-"],body.race-detail .leaflet-ends-pane,body.race-detail .leaflet-cendurArrows-pane,body.race-detail .iss-marker,body.race-detail .plc-marker,body.race-task .race-flag{display:none !important;}
 .race-dot{width:30px;height:30px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;background:#0E3B2A;color:#fff;border:2px solid #FF6600;font:700 13px 'Barlow',sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4);} .race-dot.ok{background:#14804A;border-color:#fff;}
 .race-pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;} .race-pick button{flex:1 1 auto;min-height:44px;padding:6px 12px;border:2px solid #0E3B2A;background:#fff;color:#0E3B2A;font:700 var(--fs-sm)/1.2 'Barlow',sans-serif;cursor:pointer;} .race-pick [aria-pressed=true]{background:#0E3B2A;color:#fff;}
+
+/* okruh: rozdíl proti minulému kolu, seznam kol a okno po dojetí kola pod lištou nahoře */
+#rp-diff{text-transform:none !important;} #rp-diff.fast{color:#7FE0A6;} #rp-diff.slow{color:#FFB680;} #rp-diff,#rp-time{min-width:3.2em;} .rp-stats span{white-space:nowrap;}
+.rp-laps{width:100%;border-collapse:collapse;margin:0 0 6px;font-variant-numeric:tabular-nums;} .rp-laps td{padding:6px 8px 6px 0;border-bottom:1px solid rgba(255,255,255,.2);} .rp-laps td:nth-child(2){font-weight:700;} .rp-laps .best{color:#7FE0A6;}
+.z-hit.lap{padding:12px 16px 14px;font-size:54px;line-height:1.1;max-width:420px;} .z-hit.lap small{display:block;font:700 17px/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;} .z-hit.lap span{font:700 21px/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;margin-top:4px;} .z-hit.lap em{display:block;font:500 16px/1.35 'Barlow',sans-serif;letter-spacing:0;text-transform:none;}
+.z-hit.lap.fast{background:#14804A;border-top-color:#F7F3E3;} .z-hit.lap.slow span{color:#FFB680;}
+@media (orientation:landscape) and (max-height:520px){.z-hit.lap{padding:8px 16px 10px;font-size:42px;}}

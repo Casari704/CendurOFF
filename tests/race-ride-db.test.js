@@ -238,4 +238,24 @@ test('závod od startu po potvrzené výsledky', { skip: !DB && 'chybí TEST_DAT
     const r = (await res()).results;
     assert.deepStrictEqual(r.map(y => y.km), km); assert.strictEqual(r.find(y => y.startNo === 3).nick, null);
   });
+
+  await t.test('okruh: platí nejrychlejší kolo, dřív spočtená jízda se přepočítá, bez opakování jen první kolo', async () => {
+    await q(`UPDATE race_rides SET finished_at = now() WHERE finished_at IS NULL`);
+    const SQ = [[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 0]].map(p => pos(...p)), at = d => { const i = Math.floor(d % 4000 / 1000), f = d % 1000 / 1000; return [0, 1].map(k => SQ[i][k] + (SQ[i + 1][k] - SQ[i][k]) * f); };
+    const rid = (await q(`INSERT INTO routes (owner_id, name, points, distance_km, elev_gain_m) SELECT id, 'Okruh', $1, 4, 0 FROM users WHERE role = 'admin' RETURNING id`, [JSON.stringify(SQ)]))[0].id;
+    const id = await make('Kola', 'trasa'), r = '/api/races/' + id, ar = '/api/admin/races/' + id;
+    assert.strictEqual((await call('PUT', ar, admin, { title: 'Kola', routeId: rid, minPercent: 80 })).code, 200);
+    await state('open', ar); await call('POST', r + '/join', A, {}); await call('POST', r + '/join', B, {});
+    for (const [tk, d, v2] of [[A, dev('kola-a'), 20], [B, dev('kola-b'), 0]]) {
+      assert.strictEqual((await start(tk, d, {}, r)).code, 200); await back(50); const t0 = Date.now() - 49 * MIN, pts = [];
+      for (let m = 0, s = 0; m < (v2 ? 8100 : 3000); m += m < 4000 ? 10 : v2, s++) pts.push([t0 + s * 1000, ...at(m), 5]);
+      assert.strictEqual((await send(tk, d, 0, pts, r)).code, 200);
+    }
+    const get = async () => (await call('GET', ar + '/board', admin)).data.riders.map(x => [x.nick, x.rank, x.seconds, x.laps, x.status]);
+    assert.deepStrictEqual(await get(), [['Alena', 1, 200, 2, 'na trase'], ['Bohous', null, null, 0, 'na trase']]);
+    assert.deepStrictEqual((await call('GET', r + '/me', A)).data.result.lapTimes, [400, 200]);
+    await q(`UPDATE race_rides SET result = result - 'loop' - 'laps' WHERE entry_id IN (SELECT id FROM race_entries WHERE race_id = $1)`, [id]);
+    assert.strictEqual((await get())[0][2], 200);
+    await call('PUT', ar + '/repeat', admin, { allow: false }); assert.strictEqual((await get())[0][2], 400);
+  });
 });

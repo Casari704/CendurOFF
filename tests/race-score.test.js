@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { score, at, rank } = require('../public/race-score');
+const { score, at, rank, isLoop } = require('../public/race-score');
 
 const LAT = 49.9, LON = 18.1, KX = 111195 * Math.cos(LAT * Math.PI / 180);
 const pos = (x, y = 0) => [LAT + y / 111195, LON + x / KX];
@@ -62,4 +62,34 @@ test('celodenní stopa se spočítá rychle', () => {
   const route = Array.from({ length: 4000 }, (_, i) => pos(i * 50)), pts = ride(0, 200000, 7), t0 = Date.now();
   score(pts, { route, points: Array.from({ length: 20 }, (_, i) => P(i + 1, i * 5000)) });
   assert.ok(Date.now() - t0 < 1500, (Date.now() - t0) + ' ms');
+});
+
+// okruh 4 km: čtverec 1 × 1 km, start v rohu
+const SQ = [[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 0]], sq = d => { const k = ((d % 4000) + 4000) % 4000, i = Math.floor(k / 1000), f = k - i * 1000; return [SQ[i][0] + (SQ[i + 1][0] - SQ[i][0]) * f / 1000, SQ[i][1] + (SQ[i + 1][1] - SQ[i][1]) * f / 1000]; };
+const LOOP = SQ.map(p => pos(...p));
+// úseky [odkud m, kam m, m/s] nebo [stání s]; poloha jednou za sekundu
+const lapRide = parts => { const out = []; let t = 0, d = parts[0][0]; for (const p of parts) { if (p.length === 1) { for (let i = 0; i < p[0]; i++) out.push(pt(t++, ...sq(d))); continue; } for (d = p[0]; d < p[1]; d += p[2]) out.push(pt(t++, ...sq(d))); d = p[1]; } out.push(pt(t, ...sq(d))); return out; };
+const secs = r => r.laps.map(l => Math.round((l[1] - l[0]) / 1000)), near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= 3);
+
+test('okruh se pozná podle konce u začátku', () => {
+  assert.deepStrictEqual([isLoop(LOOP), isLoop(LOOP.slice(0, 4)), isLoop([pos(0), pos(10000)]), isLoop([])], [true, false, false, false]);
+});
+test('okruh: kola se počítají sama při průjezdu startem, zastávka na startu se nepočítá', () => {
+  const r = score(lapRide([[-300, 4000, 10], [4000, 8000, 20], [8000, 8600, 16]]), { route: LOOP, min_percent: 80 });
+  assert.ok(near(secs(r), [400, 200]), String(secs(r))); assert.strictEqual(r.laps[0][1], r.laps[1][0]);
+  assert.ok(r.now.percent > 12 && r.now.percent < 20, String(r.now.percent)); assert.ok(r.now.delta > 3 && r.now.delta < 12, String(r.now.delta)); assert.strictEqual(r.now.t0, r.laps[1][1]);
+  const s = score(lapRide([[0, 0, 1], [120], [0, 4000, 10], [300], [4000, 8000, 10]]), { route: LOOP, min_percent: 80 });
+  assert.ok(near(secs(s), [400, 400]), String(secs(s)));
+});
+test('okruh: nedojeté kolo ani návrat na start po kousku se nepočítá, procenta se neposčítají z různých kol', () => {
+  assert.deepStrictEqual(score(lapRide([[0, 3900, 10]]), { route: LOOP, min_percent: 80 }).laps, []);
+  const back = [...lapRide([[0, 1000, 10]]), ...Array.from({ length: 101 }, (_, i) => pt(101 + i, 1000 - i * 10)), ...lapRide([[0, 4000, 10]]).map(p => [p[0] + 205000, ...p.slice(1)])];
+  const r = score(back, { route: LOOP, min_percent: 80 }); assert.ok(near(secs(r), [400]), String(secs(r)));
+  // půlka okruhu tam a zpátky nikdy nedá celé kolo
+  const half = d => pt(d / 10, ...sq(d % 4000 < 2000 ? d % 2000 : 2000 - d % 2000)); assert.deepStrictEqual(score(Array.from({ length: 1200 }, (_, i) => half(i * 10)), { route: LOOP, min_percent: 80 }).laps, []);
+});
+test('okruh: dřívější stav neprozradí novější kolo; v pořadí je jezdec hned po prvním kole', () => {
+  const r = score(lapRide([[0, 8000, 10]]), { route: LOOP, min_percent: 80 }); assert.strictEqual(r.laps.length, 2); assert.strictEqual(at(r, 500000).laps.length, 1);
+  const rows = [{ id: 'a', percent: 100, seconds: 300, laps: 2, riding: true }, { id: 'b', percent: 99, laps: 0 }, { id: 'c', percent: 100, seconds: 290, laps: 1 }, { id: 'd', percent: 70, seconds: 400, laps: 0, accepted: true }];
+  assert.deepStrictEqual(rank(rows, { type: 'trasa', timed: true, min_percent: 80 }).map(x => [x.id, x.rank]), [['c', 1], ['a', 2], ['d', 3], ['b', null]]);
 });
