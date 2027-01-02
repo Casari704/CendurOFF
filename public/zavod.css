@@ -1,5 +1,5 @@
 /* Závody: záložka v Komunitě (zavod.js). Mapa a jízda mají vlastní race-atlas.css */
-#zv-root{max-width:820px;} #zv-root [hidden]{display:none !important;} #z-race,.z-list{display:grid;gap:10px;min-width:0;}
+#zv-root [hidden]{display:none !important;} #z-race,.z-list{display:grid;gap:10px;min-width:0;}
 .z-card{background:#fff;border:1px solid #D2D2D2;border-radius:0;padding:14px;min-width:0;}
 .z-card h1,.z-card h2{font-family:'Barlow',sans-serif;margin:0 0 6px;color:#12291F;text-transform:none;letter-spacing:0;border:0;padding:0;} .z-card h1{font-size:22px;} .z-card h2{font-size:18px;} .z-card p{margin:0 0 10px;line-height:1.45;} .z-card p:last-child{margin-bottom:0;}
 .z-head p{color:#4F5B54;} .z-run{margin-bottom:10px;border-color:#14804A;}
@@ -28,3 +28,9 @@
 .z-head h1{display:table;background:#FF6600;color:#0B2B1F;padding:.14em .62em;margin:2px 0 10px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);overflow-wrap:anywhere;}
 .z-sec,.z-seg button{border:2px solid #0E3B2A;} .z-sec:hover{background:#E4EDE8;} .z-warn{border:0;border-left:6px solid #FF6600;} .z-back{color:#B34700;} .z-chip{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:3px 14px;} .z-chip.z-open{background:#FF6600;color:#0B2B1F;} .z-chip.z-confirmed{color:#fff;}
 .z-place{display:table;background:#0E3B2A;color:#fff;padding:.1em .7em;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);} .z-tab th{background:#0E3B2A;color:#fff;} .z-field input{border-color:#7C8A82;} .z-run{border-color:#FF6600;}
+/* v5.333: velikosti podle theme.css; název položky Barlow, nadpis karty Anton */
+.z-card h1{font-size:var(--t-sec);line-height:1.35;} .z-card h2{font-size:var(--t-card);line-height:1.35;} .z-item b{font:700 var(--t-item)/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:#B34700;margin:0 0 2px;}
+.z-item div span,.z-note,.z-steps li,.z-tab small,.z-field small{font-size:var(--fs-sm);} .z-item strong{color:#0B2B1F;} .z-tab table,.z-card p{font-size:var(--fs-md);} .z-tab th{font-size:var(--fs-xs);} .z-card .z-note{font-size:var(--fs-sm);} .z-card h2 small{font:500 var(--fs-sm)/1.4 'Barlow',sans-serif;letter-spacing:0;text-transform:none;} .z-card .z-place{font-size:var(--t-sec);}
+.z-card{padding:12px 16px;} #z-step .z-big{max-width:460px;} .z-how,#z-step p{max-width:80ch;}
+/* na počítači je otevřený závod přes celou šířku: vlevo přihláška nebo výsledek, vpravo pořadí */
+@media (min-width:900px){#z-race{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;} #z-race .z-head,#z-points{grid-column:1/-1;} #z-step:has(+ #z-results[hidden]){grid-column:1/-1;}}

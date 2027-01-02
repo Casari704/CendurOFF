@@ -47,3 +47,6 @@ body.ride-ui .rp-btns button{padding:4px 4px;font-size:14px;}
 #race-start,#race-card,#race-plan{border:0;border-top:6px solid #FF6600;} #race-start .rs-warn,#race-start .rs-more{border:0;border-left:6px solid #FF6600;padding:8px 10px;background:#FFF0E5;} #race-start .rs-more{background:#E4EDE8;border-color:#0E3B2A;} .rs-sec,#race-plan button{border-width:2px;}
 #race-me{border:0;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);padding:8px 26px;font:400 17px/1.3 var(--head);letter-spacing:var(--ls);text-transform:uppercase;} body.ride-ui .rp-stats b{line-height:1.15;} .rc-x{color:#0E3B2A;}
 body.race-on .c-ask-ch{justify-content:center;} body.race-on .c-ask-ch-i{display:none;}
+/* v5.333: velikosti podle theme.css; název bodu a kilometry plánu Barlow */
+#race-start h2{font-size:var(--t-card);line-height:1.35;} #race-card b{font:700 var(--t-item)/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:#B34700;} .pl-tabs b{font:700 1.1rem/1.25 'Barlow',sans-serif;letter-spacing:0;text-transform:none;}
+#race-start p,#race-start label{font-size:var(--fs-md);} .rp-stats span{font-size:var(--fs-xs);}
