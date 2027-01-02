@@ -164,14 +164,42 @@
   function pointsChanged(){ renumber(); snap(); setDirty(true); renderPoints(); drawMap(); }
   function renderPoints(){
     $('rc-t-edit').textContent = race.type === 'orientacni' ? pts.length + (pts.length === 1 ? ' bod' : pts.length > 1 && pts.length < 5 ? ' body' : ' bodů') : '';
-    if(race.type === 'orientacni' && race.state === 'draft') $('rc-map-hint').textContent = insertAt == null ? 'Klepnutím do mapy přidáš bod na konec, tažením ho posuneš. Tlačítkem + vložíš nový bod před vybraný. Pořadí změníš přepsáním čísla. Oranžový kroužek ukazuje, jak blízko musí jezdec dojet, aby se bod uznal.' : 'Klepni do mapy, kde má být nový bod. Dostane číslo ' + (insertAt + 1) + ' a další se posunou.';
+    if(race.type === 'orientacni' && race.state === 'draft') $('rc-map-hint').textContent = insertAt == null ? 'Klepnutím do mapy přidáš bod na konec, tažením ho posuneš. Tlačítkem + vložíš nový bod před vybraný. Pořadí změníš v tabulce přetažením bodu za číslo. Oranžový kroužek ukazuje, jak blízko musí jezdec dojet, aby se bod uznal.' : 'Klepni do mapy, kde má být nový bod. Dostane číslo ' + (insertAt + 1) + ' a další se posunou.';
     $('rc-map-hint').classList.toggle('rc-arm', insertAt != null);
     if(race.type === 'trasa') return;
     const ro = race.state === 'draft' ? '' : ' disabled';
-    $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Číslo</th><th>Název</th><th title="Jak blízko k bodu musí jezdec dojet, aby se uznal">Uznat do (m)</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
-      '<tr data-i="' + i + '"><td><input data-f="no" aria-label="Číslo bodu" type="number" min="1" max="9999" value="' + esc(p.no) + '"' + ro + '></td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="5" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show" title="Ukázat v mapě" aria-label="Ukázat v mapě">◎</button>' +
-      (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '" title="Vložit nový bod před tenhle" aria-label="Vložit nový bod před tenhle">+</button><button class="a-btn red" type="button" data-pt="del" title="Smazat bod" aria-label="Smazat bod">×</button>') + '</td></tr>').join('') + '</tbody></table></div><p id="rc-pt-note" role="status" hidden></p>'; badPoint();
+    const top = ($('rc-points').querySelector('.rc-tab') || {}).scrollTop || 0;
+    $('rc-points').innerHTML = !pts.length ? '<p class="a-note">Zatím žádný bod.</p>' : '<div class="rc-tab"><table class="a-t"><thead><tr><th>Pořadí</th><th>Název</th><th title="Jak blízko k bodu musí jezdec dojet, aby se uznal">Uznat do (m)</th><th></th></tr></thead><tbody>' + pts.map((p, i) =>
+      '<tr data-i="' + i + '"><td>' + (ro ? '<b class="rc-no">' + p.no + '</b>' : '<button type="button" class="rc-grip" data-grip title="Přetáhni a změníš pořadí" aria-label="Bod ' + p.no + ', přetáhni nebo posuň šipkami nahoru a dolů"><i aria-hidden="true"></i><b class="rc-no">' + p.no + '</b></button>') + '</td><td><input data-f="name" aria-label="Název bodu" maxlength="80" value="' + esc(p.name) + '"' + ro + '></td><td><input data-f="radius" aria-label="Uznat do metrů" type="number" min="5" max="500" value="' + esc(p.radius) + '"' + ro + '></td><td><button class="a-btn" type="button" data-pt="show" title="Ukázat v mapě" aria-label="Ukázat v mapě">◎</button>' +
+      (ro ? '' : '<button class="a-btn" type="button" data-pt="ins" aria-pressed="' + (insertAt === i) + '" title="Vložit nový bod před tenhle" aria-label="Vložit nový bod před tenhle">+</button><button class="a-btn red" type="button" data-pt="del" title="Smazat bod" aria-label="Smazat bod">×</button>') + '</td></tr>').join('') + '</tbody></table></div><p id="rc-pt-note" role="status" hidden></p>'; if(top) $('rc-points').querySelector('.rc-tab').scrollTop = top; badPoint();
   }
+  // přetažení bodu v tabulce; tažený řádek zůstává na místě v dokumentu a přeskupují se ostatní, jinak by dotyk skončil
+  function moveTo(from, to){ if(to < 0 || to >= pts.length || to === from) return; pts.splice(to, 0, pts.splice(from, 1)[0]); insertAt = null; pointsChanged(); }
+  function drag(ev, grip){
+    if(ev.button) return; ev.preventDefault(); grip.focus({ preventScroll:true });
+    const row = grip.closest('tr'), body = row.parentNode, box = body.closest('.rc-tab'), from = Number(row.dataset.i), ptr = ev.pointerId; let y = ev.clientY, raf = 0;
+    row.classList.add('rc-drag'); document.body.classList.add('rc-dragging');
+    const mid = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+    const place = () => {
+      for(let r; (r = row.nextElementSibling) && y > mid(r);) body.insertBefore(r, row);
+      for(let r; (r = row.previousElementSibling) && y < mid(r);) body.insertBefore(r, row.nextElementSibling);
+      [...body.children].forEach((r, i) => { r.querySelector('.rc-no').textContent = i + 1; });
+    };
+    // u kraje tabulky nebo okna se posouvá sama
+    const scroll = () => {
+      const b = box.getBoundingClientRect(), up = Math.max(b.top, 70) + 36, down = Math.min(b.bottom, innerHeight) - 36, d = y < up ? -9 : y > down ? 9 : 0;
+      if(d){ const was = box.scrollTop; box.scrollTop += d; if(box.scrollTop === was && (d < 0 ? b.top < 70 : b.bottom > innerHeight)) scrollBy(0, d); place(); }
+      raf = requestAnimationFrame(scroll);
+    };
+    const move = e => { if(e.pointerId === ptr){ y = e.clientY; place(); } };
+    const stop = ok => {
+      cancelAnimationFrame(raf); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('keydown', esc1, true); document.body.classList.remove('rc-dragging');
+      const to = [...body.children].indexOf(row); if(!body.isConnected) return; if(ok && to !== from) moveTo(from, to); else renderPoints(); focusGrip(ok ? to : from);
+    };
+    const up = e => { if(e.pointerId === ptr) stop(true); }, cancel = e => { if(e.pointerId === ptr) stop(false); }, esc1 = e => { if(e.key === 'Escape'){ e.stopPropagation(); stop(false); } };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('keydown', esc1, true); raf = requestAnimationFrame(scroll);
+  }
+  const focusGrip = i => { const g = $('rc-points').querySelectorAll('[data-grip]')[i]; if(g) g.focus({ preventScroll:true }); };
   let whenDirty = false;
   async function saveRace(){
     const id = raceId, v = ver;
@@ -254,13 +282,13 @@
       if('when' in ev.target.dataset) whenDirty = true;
       setDirty(true);
       const f = ev.target.dataset.f, tr = ev.target.closest('tr'); if(!f || !tr) return;
-      if(f === 'no') return;   // přesun až po dopsání čísla
       pts[tr.dataset.i][f] = f === 'name' ? ev.target.value : Number(ev.target.value); drawMap();
     });
-    $('rc-edit').addEventListener('change', ev => {
-      const tr = ev.target.closest('tr'); if(ev.target.dataset.f !== 'no' || !tr) return;
-      const i = Number(tr.dataset.i), n = Math.round(Number(ev.target.value)), to = n >= 1 ? Math.min(n, pts.length) - 1 : i;
-      pts.splice(to, 0, pts.splice(i, 1)[0]); insertAt = null; pointsChanged();
+    $('rc-points').addEventListener('pointerdown', ev => { const g = ev.target.closest('[data-grip]'); if(g) drag(ev, g); });
+    $('rc-points').addEventListener('keydown', ev => {
+      const g = ev.target.closest('[data-grip]'), d = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0; if(!g || !d) return;
+      ev.preventDefault(); const i = Number(g.closest('tr').dataset.i), to = Math.max(0, Math.min(pts.length - 1, i + d)); moveTo(i, to); focusGrip(to);
+      const r = $('rc-points').querySelectorAll('tr[data-i]')[to]; if(r) r.scrollIntoView({ block:'nearest' });
     });
     $('rc-edit').addEventListener('change', ev => { if(['name', 'radius'].includes(ev.target.dataset.f)) snap(); });
     $('rc-route').addEventListener('change', () => busy($('rc-route'), async () => {
