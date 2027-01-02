@@ -133,7 +133,7 @@ window.CendurPickGpx = function(){
       .sm-x:hover{background:rgba(255,255,255,.08);}
       .sm-sep{border:0;border-top:1px solid rgba(255,255,255,0.14);margin:7px 6px;width:auto;}
       .sm-i{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:0;background:none;color:#FFFFFF;
-        font:400 var(--fs-lg)/1.3 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.015em;text-align:left;text-decoration:none;cursor:pointer;}
+        font:400 var(--fs-lg)/1.3 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.05em;text-align:left;text-decoration:none;cursor:pointer;}
       .sm-i svg{flex:none;width:22px;height:22px;fill:none;stroke:#F7F3E3;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
       .sm-i span{flex:1;min-width:0;} .sm-i small{display:block;margin-top:1px;font:500 var(--fs-sm)/1.3 'Barlow',sans-serif;text-transform:none;letter-spacing:0;color:#CFDDD4;}
       .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:#F7F3E3;color:#0E3B2A;} .sm-i.cur svg{stroke:#0E3B2A;} .sm-i.cur small{color:#3E4B44;}
