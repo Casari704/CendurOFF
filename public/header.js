@@ -133,7 +133,7 @@ window.CendurPickGpx = function(){
       .sm-x:hover{background:rgba(255,255,255,.08);}
       .sm-sep{border:0;border-top:1px solid rgba(255,255,255,0.14);margin:7px 6px;width:auto;}
       .sm-i{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:0;background:none;color:#FFFFFF;
-        font:400 var(--fs-lg)/1.3 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.015em;text-align:left;text-decoration:none;cursor:pointer;}
+        font:400 var(--fs-lg)/1.3 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.05em;text-align:left;text-decoration:none;cursor:pointer;}
       .sm-i svg{flex:none;width:22px;height:22px;fill:none;stroke:#F7F3E3;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
       .sm-i span{flex:1;min-width:0;} .sm-i small{display:block;margin-top:1px;font:500 var(--fs-sm)/1.3 'Barlow',sans-serif;text-transform:none;letter-spacing:0;color:#CFDDD4;}
       .sm-i:hover{background:rgba(255,255,255,.07);} .sm-i.cur{background:#F7F3E3;color:#0E3B2A;} .sm-i.cur svg{stroke:#0E3B2A;} .sm-i.cur small{color:#3E4B44;}
@@ -143,7 +143,10 @@ window.CendurPickGpx = function(){
       .sm-ver{margin-top:auto;padding:12px 10px 0;font-size:var(--fs-xs);color:#CFDDD4;} .sm-ver a{color:#F7F3E3;font-weight:700;text-decoration:none;}
       @media (max-height:560px){ .sm-i{min-height:42px;padding:4px 10px;} }
       /* + Přidat trasu: Nakreslit / Nahrát GPX */
-      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:1px solid rgba(255,255,255,0.3);border-radius:0;background:#0E3B2A;box-shadow:0 10px 26px rgba(0,0,0,.45);}
+      .route-new-pop{position:fixed;z-index:5050;width:270px;box-sizing:border-box;padding:6px;border:0;border-top:5px solid #FF6600;border-radius:0;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.55);}
+      /* v5.328: podnabídka je bílá, aby nesplývala se zeleným menu */
+      .route-new-pop .sm-i{color:#0E3B2A;} .route-new-pop .sm-i svg{stroke:#0E3B2A;} .route-new-pop .sm-i small{color:#4F5B54;}
+      .route-new-pop .sm-i:hover{background:#FFE3CF;} .route-new-pop .sm-i:focus-visible{outline-color:#0E3B2A;}
       .route-new-pop[hidden]{display:none;}
       body.uvod-in #uvod [data-uv="login"]{display:none !important;} body:not(.uvod-in) #uvod .uv-close{display:none !important;}
     </style>`);
