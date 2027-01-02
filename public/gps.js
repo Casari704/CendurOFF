@@ -203,7 +203,7 @@
       set(latlng, acc, heading){
         if(!m){
           const icon = L.divIcon({ className:'gps-marker-icon', html:'<div class="gps-heading-icon"><img src="public/img/gps-arrow.png" alt="Moje poloha"><span class="gps-dot"></span></div>', iconSize:[34,34], iconAnchor:[17,17] });
-          circle = L.circle(latlng, { radius:acc || 20, color:'#4F7048', fillColor:'#4F7048', fillOpacity:0.15, weight:1, interactive:false }).addTo(map);
+          circle = L.circle(latlng, { radius:acc || 20, color:'#0E3B2A', fillColor:'#0E3B2A', fillOpacity:0.15, weight:1, interactive:false }).addTo(map);
           m = L.marker(latlng, { icon, zIndexOffset:1000, interactive:false }).addTo(map);
           if(opt && opt.dot && m.getElement()) m.getElement().classList.add('gps-as-dot');
         } else { m.setLatLng(latlng); circle.setLatLng(latlng); circle.setRadius(acc || 20); }
