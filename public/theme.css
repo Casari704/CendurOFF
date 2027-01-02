@@ -13,10 +13,10 @@ body{font-weight:500;}
 
 /* ---- písmo nadpisů a hlavních tlačítek ---- */
 h1,h2,.brand,.k-panel h3.k-more-title,.s-wrap h1,.co-logo,
-.tr-c-name,.tr-d-name,.k-post-t,.m-card h3,.m-section > h2,.sm-t,.k-tab,.k-apps a,.ev-d b,
+.tr-d-name,.m-section > h2,.sm-t,.k-tab,.k-apps a,.ev-d b,
 .primary-btn,.k-btn,.btn.solid,.s-btn.primary,.a-btn.go,.a-btn.green,.detail-go .go-atlas,.detail-go .go-rb,.m-btn,.f-dl,
-.stat b,.rec-stats b,.fc-d,.m-price,.m-step-n,.m-step-t,.c-ask-row button,.c-ask-ch-t b,.c-ask-rwb,.c-ask-box > b,
-#locate-btn .map-btn-label,#rec-btn .map-btn-label,#route-list-tab .tab-txt,#menu-btn .menu-t,.k-t .big,.tr-c-stats b,.tr-d-stats b,.pl-qb-save
+.rec-stats b,.fc-d,.m-price,.m-step-n,.c-ask-row button,.c-ask-ch-t b,.c-ask-rwb,.c-ask-box > b,
+#locate-btn .map-btn-label,#rec-btn .map-btn-label,#route-list-tab .tab-txt,#menu-btn .menu-t,.pm-go,.s-slotcard summary,.zp-side-h,.tr-h,.pl-qb-save
 {font-family:var(--head);font-weight:400;font-style:normal;text-transform:uppercase;letter-spacing:var(--ls);}
 h1,h2{line-height:1.25;}
 .co-logo{letter-spacing:.012em;}
@@ -237,8 +237,8 @@ a.u-link:hover{color:var(--rust-dark);text-decoration-style:solid;}
    Velikosti písma se berou jen z těchto 7 stupňů – žádné další hodnoty v kódu nepřidávat. */
 :root{
   --chk:20px;        /* v5.258: velikost vlastních zaškrtávátek (čtverečky v seznamech tras apod.) */
-  --fs-xs:0.75rem;   /* drobné popisky, štítky, nápovědy */
-  --fs-sm:0.85rem;   /* sekundární text, pole, tlačítka, tabulky */
+  --fs-xs:0.8125rem;   /* drobné popisky, štítky, nápovědy */
+  --fs-sm:0.92rem;   /* sekundární text, pole, tlačítka, tabulky */
   --fs-md:1rem;      /* běžný text */
   --fs-lg:1.15rem;   /* malý nadpis, název položky */
   --fs-xl:1.35rem;   /* nadpis sekce */
@@ -272,3 +272,78 @@ h1{font-size:var(--fs-2xl);} h2{font-size:var(--fs-xl);} h3{font-size:var(--fs-l
 /* v5.304: transportní typ nabízíme jen moderátorům a adminovi */
 html:not(.may-network) .dif-tile[data-t="transport"]:not(.on){display:none;}
 /* v5.327 */ .detail-go .go-atlas{font-size:var(--fs-lg);}
+
+/* ================================================================
+   v5.333 – jedno pravidlo pro nadpisy, texty a karty na celém webu
+   Anton = nadpis stránky, nadpis oddílu, menu a hlavní tlačítka.
+   Barlow = všechno ostatní: názvy položek v seznamech, čísla s jednotkami, popisy, údaje.
+   Stránka 2rem > oddíl 1.5rem > nadpis v kartě 1.25rem > název položky 1.2rem > text 1rem > údaje .92rem > štítky .8125rem
+   ================================================================ */
+:root{--t-page:2rem;--t-sec:1.5rem;--t-card:1.25rem;--t-item:1.2rem;}
+@media (max-width:760px){ :root{--t-page:1.7rem;--t-sec:1.35rem;--t-card:1.15rem;--t-item:1.1rem;} }
+small{font-size:max(.8125rem,.85em);}
+.k-panel > h2:first-child,.s-wrap > h1,.a-wrap h1{font-size:var(--t-page);line-height:1.35;margin:0 0 4px;}
+.k-panel .k-h2b,.f-wrap h2,.m-section > h2,#merch .m-head h2,.m-order > h2,.a-wrap h2{font-size:var(--t-sec);line-height:1.35;}
+.k-panel .k-h2b{margin:32px 0 4px;} .f-wrap h2{margin:0 0 8px;}
+.s-card h2,.s-slotcard summary,#a-main > section h2,.zp-side-h,.tr-h,.k-todo h3,#rb-list h2,#rb-editor h2,#route-list h2{font:400 var(--t-card)/1.35 var(--head);letter-spacing:var(--ls);text-transform:uppercase;color:#0E3B2A;}
+.s-card h2 small,.s-slotcard summary small,#a-main > section h2 small{font:500 var(--fs-sm)/1.4 'Barlow',sans-serif;letter-spacing:0;text-transform:none;}
+.detail-terrain h3,.elev-profile h3,.owner-controls h3,.pl-section h3,.pl-sheet .elev-profile h3{font-size:1.05rem;font-weight:700;color:#0E3B2A;}
+/* texty */
+.k-panel > .k-note,.k-panel > p,.f-lead,.pm-cta,.tr-hint,.k-rv-text,.k-nx,.detail-desc,.m-section > p{font-size:var(--fs-md);line-height:1.5;}
+.k-panel > .k-note{margin:0 0 12px;max-width:80ch;}
+.k-panel .k-nx{-webkit-line-clamp:2;}
+.k-t th,.k-t td{font-size:var(--fs-md);padding:8px 12px;}
+.k-t th{font-size:var(--fs-xs);}
+.k-t .big{font:700 var(--fs-md)/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;}
+.k-panel a:not([class]),.f-wrap a:not([class]),.s-wrap p a:not([class]){color:#B34700;}
+.k-t .top1 td a{color:#0B2B1F;}
+/* karta položky: obrázek vlevo, název, řádky údajů, text. Aktuality, Trasy, Akce, Místa i Recenze */
+.k-post,.tr-card,.k-review{padding:12px 16px;}
+.k-ni{padding:0;gap:16px;border-bottom:0;}
+.k-nth,.tr-card .tr-c-img{flex:none;width:136px;height:102px;aspect-ratio:auto;box-sizing:border-box;padding:3px;border:1px solid #D2D2D2;}
+.tr-card .tr-c-shape{border-color:#E4EDE8;padding:6px;}
+.k-nt{gap:3px;}
+.k-nt > b,.tr-c-name,.k-rv-route a,.k-post h3{font:700 var(--t-item)/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:#B34700;margin:0 0 2px;overflow-wrap:anywhere;}
+.tr-card:hover .tr-c-name{text-decoration:underline;}
+.k-nl,.tr-c-l,.k-rv-head{font-size:var(--fs-sm);line-height:1.45;color:#4F5B54;}
+.k-nl strong,.tr-c-l b,.k-rv-head b{color:#0B2B1F;font-weight:700;}
+.tr-card{display:flex;gap:16px;align-items:flex-start;}
+.tr-c-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.tr-c-l{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center;}
+.tr-c-type{color:#0B2B1F;font-weight:600;gap:0 7px;flex-wrap:nowrap;align-items:flex-start;}
+.tr-c-type .dif-ico{height:20px;}
+.k-rv-route{font-size:var(--fs-md);gap:2px 12px;}
+.k-rv-text{margin-top:6px;color:#0B2B1F;}
+.k-rv-rode{border-radius:0;}
+.m-card h3,.m-step-t{font:700 1.35rem/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;} .m-step-t{font-size:var(--t-item);}
+/* čísla s jednotkami */
+.tr-d-stats b,.stat b{font:700 1.1rem/1.3 'Barlow',sans-serif;letter-spacing:0;text-transform:none;}
+/* tlačítka */
+.k-ghost,.k-chip,.k-postbar .k-btn,.k-fbtns .k-btn,.k-morewrap .k-btn,.k-join,.k-cform .k-btn,.pm-cta .pm-go,.pm-msg{font-size:var(--fs-md);}
+.pm-cta .pm-go{color:#0B2B1F;padding:8px 18px;clip-path:var(--skew);}
+.k-chip,.k-rfilters .k-chip{padding:7px 14px;font-size:var(--fs-sm);}
+.k-postbar{margin:0 0 14px;} .k-chips{margin-bottom:12px;}
+/* Zprávy: nadpis jako v ostatních záložkách */
+#zpravy .zp-side-h{display:none;}
+#zpravy .zp-app{height:calc(100dvh - 305px);}
+@media (max-width:760px){
+  #zpravy .zp-app{height:calc(100dvh - 285px);}
+  #zpravy:has(.zp-open) > h2{display:none;} #zpravy:has(.zp-open) .zp-app{height:calc(100dvh - 235px);}
+  .k-nth,.tr-card .tr-c-img{width:96px;height:72px;} .k-ni,.tr-card{gap:12px;} .k-post,.tr-card,.k-review{padding:12px;}
+  .k-nt > b{font-size:var(--t-item);}
+}
+@media (max-width:480px){ .detail-go small{font-size:.75rem;} }
+#pl-km{font-size:12px;}
+/* Můj účet: přepínač přes celou šířku, v jedné ose s menu nad ním */
+.s-wrap{max-width:1100px;padding:10px 14px 60px;box-sizing:border-box;}
+.s-tabs{display:flex;flex-wrap:nowrap;gap:0;align-items:stretch;margin:2px 0 6px;padding:4px;background:#fff;border:1px solid #D2D2D2;box-shadow:none;}
+.s-tabs .s-tab,.s-tabs .s-tab:not(.active){flex:1;justify-content:center;min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:#0E3B2A;clip-path:none;text-align:center;}
+.s-tabs .s-tab:not(.active):hover{background:#FFF0E5;color:#0E3B2A;}
+.s-tabs .s-tab.active,.s-tabs .s-tab.active:hover{background:#0E3B2A;color:#fff;}
+.s-tabs .s-tab[hidden]{display:none;}
+@media (max-width:480px){ .s-tabs .s-tab{font-size:.95rem;padding:0 4px;line-height:1.2;} }
+/* Admin: styly se načítají až za tímto souborem */
+body #a-main .a-fold,body #a-main .a-pfold > summary,body #a-main > section h2{color:#0E3B2A;}
+body #a-main > section h2{font:400 var(--t-card)/1.35 var(--head);letter-spacing:var(--ls);color:#0E3B2A;}
+body #a-main > section h2 small{font:500 var(--fs-sm)/1.45 'Barlow',sans-serif;color:#4F5B54;}
+@media (max-width:700px){ .k-t.k-tn td{padding:1px 0;} }
